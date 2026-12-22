@@ -1,0 +1,22 @@
+---
+id: 0004
+title: Release this fork as its own version
+status: planned
+created: 2026-12-22
+---
+
+# Release this fork as its own version
+
+Decided by the user on 2026-12-22 (Fedora): this fork is released as a version of its own and listed on RecompLauncher.
+
+- It comes after the Xbox layout (done) and the simpler menu of plan 0002.
+- Working name: **Wind Waker HD Revamped**. The fedora coordinator picked it and the user may still change it, so the
+  build takes it from one place.
+- The MPL-2.0 licence and every notice stay, and the fork's source stays public.
+- The README credits ZeldaWWHDRecomp and lists what this version adds.
+- The packages follow the shared release rules, with what RecompLauncher asks of a listed port.
+- The coordinator submits it on the RecompLauncher website once the release exists.
+
+## Progress
+
+Nothing built yet.
