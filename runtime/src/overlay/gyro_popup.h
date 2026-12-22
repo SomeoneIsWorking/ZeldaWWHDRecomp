@@ -35,13 +35,7 @@ inline bool dialog(bool open, motion::Settings& g, bool back) {
 #ifndef __ANDROID__
         if (i == motion::kAuto && g.source != i) continue;  // Automatic picks this device for touch play (Android)
 #endif
-        if (radio(motion::source_label(i), g.source == i)) {
-            // an untouched sensitivity follows the new source's default (the device's own sensors: 1.0)
-            const float was = motion::default_sensitivity(g.source), now = motion::default_sensitivity(i);
-            if (g.tuning.sensitivity_x == was) g.tuning.sensitivity_x = now;
-            if (g.tuning.sensitivity_y == was) g.tuning.sensitivity_y = now;
-            g.source = i;
-        }
+        if (radio(motion::source_label(i), g.source == i)) g = motion::with_source(g, i);
     }
     if (motion::env_override()) note("WWHD_GYRO=%s overrides the saved source.", getenv("WWHD_GYRO"));
     if (g.source == motion::kOff && motion::gyro_controllers() > 0) note("A controller with a gyro is connected: choose Controller gyro to use it.");

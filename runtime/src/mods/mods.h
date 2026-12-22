@@ -355,6 +355,7 @@ void aim_stick_filter(input::PadState& s);
 bool host_key_down(uint16_t code);
 
 // ---- mouse (mouse.mm -> camera.cpp) ----
+bool mouse_used();                   // the captured mouse moved since the start: a player with a mouse
 void mouse_add(float dx, float dy);  // points moved while captured (dy > 0 = down)
 void mouse_wheel(float dy);          // wheel / scroll (dy > 0 = forward)
 // swipe camera (Android touch controls): a finger moved by (dx, dy) pixels on a display of `dpi`

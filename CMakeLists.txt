@@ -275,7 +275,7 @@ endif()
 # exactly runtime/include and the generated game code as its include paths, because code mods compile
 # against its flags on the player's machine (tools/release/package.py refuses anything else).
 # include_directories() would also add it to the targets created before this line.
-set_property(DIRECTORY APPEND PROPERTY INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated)
+set_property(DIRECTORY APPEND PROPERTY INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated ${CMAKE_BINARY_DIR}/product)
 # Windows: VERSIONINFO + application manifest (wwhd_windows_resources: included above, before tools/rando); release
 # builds strip the shipped programs' debug information (WWHD_STRIP_RELEASE: -s for GNU-style linkers in Release/MinSizeRel)
 if(WIN32 AND NOT MSVC AND NOT CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")

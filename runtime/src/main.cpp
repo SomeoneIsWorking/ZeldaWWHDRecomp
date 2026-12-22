@@ -961,7 +961,7 @@ int main(int argc, char** argv) {
         mods::required::Context rc;
         std::string version = build::version();
         rc.catalogue = mods::required::catalogue_url(version);
-        rc.port = mods::catalogue::port_version_from_build(version);  // ahead of a release: the next one
+        rc.port = mods::catalogue::port_version_from_build(WWHD_PORT_VERSION);  // mods name ZeldaWWHDRecomp's releases
         rc.fetch = host::download_https;
         rc.build = g_guest_build_name;
         const std::string dir = mods::packages::directory();

@@ -42,6 +42,7 @@ inline constexpr uint32_t kPadA = 0x8000, kPadB = 0x4000, kPadUp = 0x0200, kPadD
 // geometry (1280 x 720)
 inline constexpr float kWinX = 70, kWinY = 34, kWinW = 1060, kWinH = 652;
 inline constexpr float kRowX = kWinX + 60, kRowY = kWinY + 122, kRowW = kWinW - 120, kRowH = 56;
+inline constexpr float kHelpSize = 27;  // read on a handheld too: about the rows' size
 inline constexpr unsigned kRowsShown = 7;
 inline constexpr float kTabY = kWinY + 30, kTabH = 50;  // the tab row
 inline constexpr float kValueW = 300, kValueX = kRowX + kRowW - kValueW - 10;
@@ -95,7 +96,7 @@ public:
     ArrowPlace game_arrow;  // the game's right page arrow
     bool nested = false;    // the page was opened from another one: B goes back to it, + closes
     // the page's own words (the driver translates them: game_settings_text.h)
-    struct Texts { std::string title = "Settings", change = "Change", back = "Back", tabs = "L / R: tabs", more = "More in Settings (Esc / hold Select)"; } texts;
+    struct Texts { std::string title = "Settings", change = "Change", back = "Back", tabs = "L / R: tabs"; } texts;
 
     float entry_x() const { return 1280 - game_arrow.x; }
     bool on_arrow(float x, float y, bool entry) const {
@@ -299,6 +300,7 @@ public:
                 chevron(out, kValueX + kValueW - 26, y + kRowH / 2, 9, true, ink);
                 continue;
             }
+            if (r.action && r.value.empty()) continue;
             // the value: a plate (lit when on), with step marks on numbers
             // On: the game's strong green plate with white letters; Off and dimmed rows: the muted tab plate;
             // numbers and choices: the light plate
@@ -328,18 +330,14 @@ public:
         }
         // the selected row's help, and the prompts along the bottom
         const float hy = kWinY + kWinH - 66;
-        if (!rows.empty() && !on_tabs_) {  // (two lines at most; a longer help ends with "...")
-            const std::vector<std::string> lines = wrap(rows[size_t(selected_)].help, 21, kWinW - 120, 2);
-            for (size_t i = 0; i < lines.size(); i++)
-                out.push_back(text(kWinX + 60, hy - 44 + 24 * float(i) - (lines.size() > 1 ? 12 : 0), 21, kInkSoft, lines[i]));
-        }
         const Prompts pr = prompt_places();
+        if (!rows.empty() && !on_tabs_) {  // left of the prompts, two lines at most (a longer help ends with "...")
+            const std::vector<std::string> lines = wrap(rows[size_t(selected_)].help, kHelpSize, pr.change_x - 24 - (kWinX + 60), 2);
+            for (size_t i = 0; i < lines.size(); i++)
+                out.push_back(text(kWinX + 60, hy - (lines.size() > 1 ? 24 : 6) + 32 * float(i), kHelpSize, kInk, lines[i]));
+        }
         prompt(out, pr.back_x, hy, false, texts.back.c_str());
         prompt(out, pr.change_x, hy, true, texts.change.c_str());
-        const float x = pr.change_x;
-        // the hint, cut to the room left of the prompts
-        const std::vector<std::string> more = wrap(texts.more, 22, x - 30 - (kWinX + 60), 1);
-        if (!more.empty()) out.push_back(text(kWinX + 60, hy + 6, 22, kInkSoft, more[0]));
         // the arrow back to the items, right of the page
         arrow(out, game_arrow.x, game_arrow.y, 1.0f, false);
         for (size_t i = from; i < out.size(); i++) out[i].x += dx;

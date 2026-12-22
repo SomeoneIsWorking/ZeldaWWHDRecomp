@@ -35,6 +35,7 @@ static void player_pages() {
     path.reset();
     assert(path.page() == player_menu::kFirst && !path.nested());
     for (int i = 0; i < 3; i++) assert(player_menu::quality_of(player_menu::kQualities[i].scale) == i);
+    for (int i = 0; i < 3; i++) assert(player_menu::mouse_speed_of(player_menu::kMouseSpeeds[i]) == i);
     for (int i = 0; i < 3; i++) assert(player_menu::camera_speed_of(player_menu::kCameraSpeeds[i]) == i);
     std::vector<Row> rows(2);
     rows[0].id = "open:menu.picture", rows[0].action = rows[0].submenu = true, rows[1].id = "x", rows[1].toggle = true;
@@ -230,6 +231,25 @@ int main() {
         for (int i = 0; i < 20; i++) assert(sp.input(right, t, 1).id.empty());
         sp.input(pad(0), t, 1);
         assert(sp.input(right, t, 1).direction == +1);
+    }
+    // an action without a word has no value plate; the help line is about as large as the rows
+    {
+        std::vector<Row> r(1);
+        r[0].id = "quit", r[0].action = true, r[0].label = "Quit the game", r[0].help = "What you have not saved is lost.";
+        Page qp;
+        qp.show(1);
+        for (int i = 0; i < 20; i++) qp.tick(1.0f / 30);
+        auto plates = [&] {
+            int n = 0;
+            for (const Command& k : qp.draw(r, {"A"})) n += k.x == kValueX && k.w == kValueW;
+            return n;
+        };
+        assert(plates() == 0);
+        bool help = false;
+        for (const Command& k : qp.draw(r, {"A"})) help |= k.kind == Command::Text && k.text == r[0].help && k.size == kHelpSize;
+        assert(help);
+        r[0].value = "Quit?";
+        assert(plates() == 1);
     }
     // choices step like numbers; a long help is cut to two lines (valid UTF-8 kept)
     {

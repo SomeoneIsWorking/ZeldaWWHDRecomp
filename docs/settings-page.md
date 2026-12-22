@@ -44,7 +44,7 @@ same values.
 |---|---|
 | Settings | Skip cutscenes, Text, Sound volume, Progress, and the pages below; Mods once an installed mod has options |
 | Picture | Picture quality, Movement, Picture shape, Hearts and buttons |
-| Controls | Button layout, Change buttons, Button pictures, Camera speed, Camera up and down, Camera left and right, Vibration |
+| Controls | Button layout, Change buttons, Button pictures, Camera speed, Camera up and down, Camera left and right, Vibration, Aim by tilting (with a controller that can), Mouse speed (once the mouse turned the camera) |
 | Change buttons | one row per use (act, sword, the three items, target, shield, look, item screen); a button in use elsewhere swaps places |
 | Faster Link | Doors and loading, Running and swimming, Climbing, Pushing, Sailing, Sailing wind, Items in a fight |
 | More | Language, Full screen, Link's name, Jump button, Achievements, Quit the game |

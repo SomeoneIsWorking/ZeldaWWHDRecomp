@@ -421,6 +421,13 @@ static void test_settings_and_sources() {
     assert(old.tuning.sensitivity_x == Tuning::kDefaultSensitivity && old.tuning.sensitivity_y == 0.4f);
     // per-source defaults: 1.0 for the device's own sensors (1:1 like a real GamePad), 0.5 for the others
     assert(motion::default_sensitivity(motion::kDevice) == 1.0f);
+    {
+        motion::Settings g = motion::with_source({}, motion::kDevice);  // an untouched sensitivity follows the source
+        assert(g.source == motion::kDevice && g.tuning.sensitivity_x == 1.0f);
+        g.tuning.sensitivity_x = 0.8f;
+        g = motion::with_source(g, motion::kController);
+        assert(g.tuning.sensitivity_x == 0.8f && g.tuning.sensitivity_y == Tuning::kDefaultSensitivity);
+    }
     for (int src : {kOff, kController, kCemuhook, kMouse})
         assert(motion::default_sensitivity(src) == Tuning::kDefaultSensitivity);
     using Saved = std::vector<std::pair<std::string, std::string>>;

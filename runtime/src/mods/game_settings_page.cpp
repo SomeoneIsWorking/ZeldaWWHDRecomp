@@ -602,8 +602,7 @@ void pad(input::PadState& p, Cpu* c) {
     std::vector<std::string> labels;
     if (!player)
         for (const std::string& t : tabs) labels.push_back(tr(game_settings::tab_label(t)));
-    g_page.texts = {tr(player ? player_menu::title(g_path.page()) : "Settings"), tr("Change"), tr("Back"), tr("L / R: tabs"),
-                    player ? std::string() : tr("More in Settings (Esc / hold Select)")};
+    g_page.texts = {tr(player ? player_menu::title(g_path.page()) : "Settings"), tr("Change"), tr("Back"), tr("L / R: tabs")};
     g_page.nested = player && g_path.nested();
     Input in;
     in.buttons = p.buttons, in.lx = p.lx, in.ly = p.ly, in.touch = p.touch, in.dt = dt;

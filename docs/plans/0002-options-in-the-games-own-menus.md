@@ -84,7 +84,9 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
 - The page's own button pictures follow the Xbox layout with Smooth motion too: Back shows B.
 - Sailing, measured on one course: 41 units a step as in the original, 55 with **Sailing wind** always behind the boat,
   82 with the faster boat as well.
-- Not in it yet: aiming by tilting and mouse speed. Save states and the randomizer are still only in the overlay window,
+- Aiming by tilting and mouse speed are on Controls, each only with that hardware. Quit has no empty value box, and the
+  help line is about as large as the rows (asked on 2026-12-22, for a handheld screen).
+- Not in it yet: save states and the randomizer are still only in the overlay window,
   which Esc or holding Select opens, so that window cannot be closed off from players yet.
 
 - The settings are listed with proposed verdicts in [settings-verdicts.md](../settings-verdicts.md), waiting for a

@@ -1,3 +1,4 @@
 // from tools/product.json (cmake/ProductName.cmake)
 #pragma once
 #define WWHD_PRODUCT_NAME "@WWHD_PRODUCT_NAME@"
+#define WWHD_PORT_VERSION "@WWHD_PORT_VERSION@"

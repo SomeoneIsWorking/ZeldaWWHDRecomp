@@ -1,3 +1,4 @@
+#include "product_name.h"
 #include "render_objects.h"
 #include "tooltip.h"
 #include "controls_options.h"
@@ -100,6 +101,7 @@ namespace gfxvk { bool buffer_cache_enabled(); unsigned submission_pool_slots();
 #include "../platform/https.h"
 #include "guest_addr.h"
 #include "../motion/motion.h"
+#include "../motion/saved_motion.h"
 #include "../platform/keycodes.h"
 #include "../rumble.h"
 #include "../remote_pad/remote_pad.h"
@@ -2044,8 +2046,8 @@ void tab_display() {
 }
 
 mods::catalogue::Version catalogue_port_version() {
-    // a build ahead of its release counts as the next one (mods::catalogue::port_version_from_build)
-    return mods::catalogue::port_version_from_build(build::version());
+    // mods name ZeldaWWHDRecomp's releases, not this product's
+    return mods::catalogue::port_version_from_build(WWHD_PORT_VERSION);
 }
 using setupflow::setup_run;
 using setupflow::setup_run_tick;
@@ -2735,12 +2737,6 @@ void controls_list(input_map::Mapping& m, float h) {
 }
 
 // ---------------------------------------------------------------- gyro (motion/motion.h)
-void save_gyro(const motion::Settings& g) {
-    hostui::post([g] {
-        motion::set_settings(g);
-        for (const char* k : motion::kKeys) hostui::set(k, motion::value_of(g, k));
-    });
-}
 void load_gyro() {
     std::vector<std::pair<std::string, std::string>> saved;
     std::string v;
@@ -2754,7 +2750,7 @@ void gyro_window(bool& open) {
     const bool back = navigation_pressed(input_map::menu_input(input_map::kB));
     if (gyro::dialog(open, g, back)) g_pad_b_used = true;  // B closed the dialog: the menu stays open
     open = false;
-    if (!(g == before)) save_gyro(g);
+    if (!(g == before)) motion::save(g);
 }
 
 // ---------------------------------------------------------------- controllers (P6 of the controls plan)
@@ -3852,7 +3848,7 @@ void tab_about() {
              game_lang::name(U.language));
     }
     heading("About");
-    ImGui::Text("The Legend of Zelda: The Wind Waker HD - native port (%s host, %s renderer)", hostui::name(),
+    ImGui::Text(WWHD_PRODUCT_NAME " - native port (%s host, %s renderer)", hostui::name(),
                 render::api_name(render::active()));
     if (*build::variant())  // the decomp build (docs/decomp-build.md)
         ImGui::Text("%s (%s), %s build: the game code runs from the decompiled source", build::version(),
@@ -4117,7 +4113,7 @@ void settings_window() {
         ImGui::SetNextWindowFocus();  // keyboard / controller navigation starts in the menu
         U.just_opened = false;
     }
-    if (ImGui::Begin("Wind Waker HD  -  Settings", &open, fl)) {
+    if (ImGui::Begin(WWHD_PRODUCT_NAME "  -  Settings", &open, fl)) {
         const std::vector<ext::ShownTab>& tabs = ext::tabs();  // built-in and added (extensions.h)
         // L / R on a controller switch tabs
         if (U.cap_action < 0 && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId)) {

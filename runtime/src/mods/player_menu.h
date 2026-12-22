@@ -50,6 +50,10 @@ inline int quality_of(float scale) { return scale > 1.75f ? 1 : scale < 1.25f ? 
 inline constexpr float kCameraSpeeds[] = {0.75f, 1.0f, 1.5f};
 inline int camera_speed_of(float speed) { return speed < 0.9f ? 0 : speed > 1.2f ? 2 : 1; }
 
+// Mouse speed: Slow, Normal, Fast (degrees the camera turns per point)
+inline constexpr float kMouseSpeeds[] = {0.10f, 0.15f, 0.25f};
+inline int mouse_speed_of(float degrees) { return degrees < 0.125f ? 0 : degrees > 0.2f ? 2 : 1; }
+
 void register_items();   // after game_settings' own items
 bool developer_pages();  // settings.ini developerPages=1 (WWHD_DEVELOPER_PAGES): the tabs of every setting instead
 

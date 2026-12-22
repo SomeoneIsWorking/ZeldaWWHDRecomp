@@ -21,6 +21,7 @@
 #include "../input.h"
 #include "../input_map.h"
 #include "../interp.h"
+#include "../motion/saved_motion.h"
 #include "../overlay/hostui.h"
 #include "../saved_language.h"
 #include "game_settings.h"
@@ -243,6 +244,19 @@ void controls_page() {
     renamed(kPage, "menu.camera-y", "camera.invert-y", "Camera up and down", "Reversed: the camera looks the other way.", {"Normal", "Reversed"}, {0, 1});
     renamed(kPage, "menu.camera-x", "camera.invert-x", "Camera left and right", "Reversed: the camera turns the other way.", {"Normal", "Reversed"}, {0, 1});
     renamed(kPage, "menu.vibration", "controls.rumble", "Vibration", "The controller shakes with the action.", {"On", "Off"}, {1, 0});
+#ifdef __ANDROID__
+    constexpr int kTilt = motion::kAuto;
+#else
+    constexpr int kTilt = motion::kController;
+#endif
+    row(kPage, "menu.tilt", "Aim by tilting", "Tilt the controller to aim the bow and the other items you look through.", {"On", "Off"},
+        [] { return motion::settings().source == motion::kOff ? 1 : 0; },
+        [](int v) { motion::save(motion::with_source(motion::settings(), v == 0 ? kTilt : motion::kOff)); },
+        [] { return motion::gyro_controllers() > 0 || motion::settings().source != motion::kOff; });
+    row(kPage, "menu.mouse-speed", "Mouse speed", "How fast the mouse turns the camera.", {"Slow", "Normal", "Fast"},
+        [] { return mouse_speed_of(mods::mouse_sensitivity()); },
+        [](int v) { game_settings::set_mouse_sensitivity(kMouseSpeeds[v]); },
+        [] { return mods::mouse_camera() && mods::mouse_used(); });
 }
 void faster_page() {
     constexpr const char* kPage = "menu.faster";

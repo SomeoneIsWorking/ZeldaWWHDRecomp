@@ -63,6 +63,8 @@ struct Settings {
 // GamePad: the view turns with it one to one, as with a real GamePad), Tuning::kDefaultSensitivity (0.5)
 // for the others (a controller in the hands: the view follows it about one to one at 0.5, fusion.h).
 float default_sensitivity(int source);
+// s with another source; a sensitivity that was the old source's default becomes the new one's
+Settings with_source(Settings s, int source);
 // key=value lines, the form hostui keeps settings in (also used by the tests)
 std::string to_ini(const Settings& s);
 void from_kv(Settings& s, const std::string& key, const std::string& value);  // unknown keys ignored

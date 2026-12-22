@@ -327,10 +327,13 @@ bool test_mouse() {
     static const bool on = getenv("WWHD_TEST_MOUSE") != nullptr;
     return on;
 }
+std::atomic<bool> g_mouse_used{false};
 }  // namespace
 
+bool mouse_used() { return g_mouse_used; }
 void mouse_add(float dx, float dy) {
     if (editor::take_mouse(dx, dy)) return;  // the fly camera looks around with it
+    g_mouse_used = true;
     std::lock_guard<std::mutex> lk(g_mu);
     g_dx += dx;
     g_dy += dy;

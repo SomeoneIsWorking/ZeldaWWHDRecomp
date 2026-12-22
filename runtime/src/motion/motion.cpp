@@ -251,6 +251,13 @@ Settings from_saved(const std::vector<std::pair<std::string, std::string>>& save
     if (!saved.empty() && !format && !axis && s.source != kDevice) upgrade_from_first_release(s);
     return s;
 }
+Settings with_source(Settings s, int source) {
+    const float was = default_sensitivity(s.source), now = default_sensitivity(source);
+    if (s.tuning.sensitivity_x == was) s.tuning.sensitivity_x = now;
+    if (s.tuning.sensitivity_y == was) s.tuning.sensitivity_y = now;
+    s.source = source;
+    return s;
+}
 
 Settings settings() {
     std::lock_guard lk(g_mu);
