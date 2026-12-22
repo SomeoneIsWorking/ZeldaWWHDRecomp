@@ -12,6 +12,7 @@ namespace interp {class NativeResumeBoundaryIssuer {public:static void after_ser
 #include "countdown.h"
 #include "mods/guest_mods.h"
 #include "mods/mods.h"
+#include "mods/cutscene_skip_host.h"
 #include "mods/packages.h"
 // Frame interpolation (60, 120 or 240 fps output, game logic unchanged at 30 steps per second).
 //
@@ -118,6 +119,7 @@ void f_02728A74_orig(Cpu* c);
 void f_02039834_orig(Cpu* c);
 
 void f_025D42EC(Cpu* c);       // fapGm_Execute
+void f_025F03C4(Cpu* c);       // mDoGph_BeforeOfDraw: empties the draw lists
 void f_025DE788_orig(Cpu* c);  // fpcEx_Handler
 void f_025DE024_orig(Cpu* c);  // fpcDt_Handler
 void f_025E0EE4_orig(Cpu* c);  // fpcPi_Handler
@@ -2632,6 +2634,7 @@ extern "C" void hook_0203593C(Cpu* c) {
     mods::context_touch_service();  // tests: the context buttons' assets export (WWHD_CONTEXT_ASSETS)
     mods::hud_service(c);  // the boost bar and climb wheel fade out over the game's menus, events, messages; the
                            // item menu's focus watch and #336 stop-gap (hud_gate.cpp)
+    mods::cutscene_skip_frame();
     const bool was_fast_forward = mods::fast_forward_active();
     mods::fast_forward_service();
     const bool ff_transition = was_fast_forward != mods::fast_forward_active();
@@ -2667,19 +2670,20 @@ extern "C" void hook_0203593C(Cpu* c) {
         fx_ss_reset();
         reticle_reset();
     }
-    if (!enabled() || !g_hold_next) {
+    const auto count_step = [&] {
         threads::sync_loads_wait(g_logic_steps + 1);  // (test aid WWHD_TEST_SYNC_LOADS: loads complete between frames)
         g_logic_steps++;
         test_aids::logic_step(g_logic_steps);
         mods::play_context_step();  // once per full logic step (the context buttons' reading)
         game_progress::service(c);  // built-in Game progress: the count of the save in play (off: nothing read)
         achievements::service(c);   // built-in Achievements: the check once a second, the pop-up (off: nothing read)
-    }
+    };
+    if (!enabled() || !g_hold_next) count_step();
     if (!enabled()) {
         g_hold_next = false;
         g_phase = 0;
         g_step_n = 1;
-        {
+        const auto exact_pass = [&] {
             PassTimer timer(0);
 #if WWHD_DECOMP
             t60::pass_begin(false, false, 0, 1, g_logic_steps);
@@ -2693,7 +2697,19 @@ extern "C" void hook_0203593C(Cpu* c) {
             DRAWOFF(frame_end());
             g_in_frame = false;
             passlog::end_pass(g_passes, g_logic_steps, false, 0, 1, pass_t(), (double)g_logic_steps - 1.0 + pass_t());
+        };
+        // a cutscene skip: whole steps nobody sees, before the one that is shown. Their draw lists are never painted:
+        // emptied here, or a packet the next step deletes would still be listed (J3DPacket.cpp:157)
+        while (mods::cutscene_skip_more_steps()) {
+            const uint32_t r3 = c->r[3], lr = c->lr;
+            exact_pass();
+            f_025F03C4(c);  // mDoGph_BeforeOfDraw
+            c->r[3] = r3, c->lr = lr;
+            threads::loads_wait(200);
+            game_hooks::new_pass();
+            count_step();
         }
+        exact_pass();
         static unsigned stats_steps = 0;
         if (pass_stats() && ++stats_steps % 300 == 0) LOG("[interp]%s", pass_cpu_report().c_str());
         return;

@@ -31,3 +31,13 @@ Shown by comparing the state after a skip with the state after watching, on seve
 - Audio follows the clock and rises in pitch. Questions and prompts wait for a press.
 - For comparison, the Tomba! 2 port runs 4 logic passes per shown frame, draws only the last, keeps music at
   normal speed and turns dialog pages itself.
+
+## Progress
+
+Unproven: the skip is built and its rules are tested ([cutscene-skip.md](../cutscene-skip.md)), but it has not run in
+the game yet.
+
+Still to do:
+
+- the first skip in the running game, and how long it takes;
+- the state after a skip against the state after watching, on several different cutscenes.

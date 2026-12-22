@@ -5,6 +5,13 @@ release: [Releases](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/releases)
 what is on `devel` and not released yet (also in the
 [development build](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/releases/tag/devel-build)).
 
+## Next update
+
+### New
+- **Skip cutscenes.** Hold **+** during a cutscene to skip the rest of it: it runs through at once behind a black
+  picture, without sound, so the game ends up where watching would have left it. Questions and parts you play stop the
+  skip. **Mods › Built-in › Skip cutscenes**, on by default (docs/cutscene-skip.md).
+
 ## v0.6.2
 
 An update to v0.6.1: true 90 fps game logic in the decomp version, the game's sound with its highs back (the audio chip's own sample-rate conversion), the Boomerang's item modes for mods, live rooms and marks in the mod editor, and fixes for setup on Android and Windows (#997, #999, #1001).
