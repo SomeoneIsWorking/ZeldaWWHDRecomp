@@ -43,4 +43,6 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
 
 ## Progress
 
-Nothing built yet.
+- The settings are listed with proposed verdicts in [settings-verdicts.md](../settings-verdicts.md), waiting for a
+  decision together with the first menu design.
+- Nothing is built yet.
