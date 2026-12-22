@@ -49,6 +49,15 @@ Proposed, not confirmed by the player yet:
 | Y | the item the game keeps on Y | its item slot |
 | RB | the item the game keeps on R | its item slot |
 
+The game's B does more in play than swing the sword. Decided by the fedora coordinator on 2026-12-22, not by the
+player, who can still object:
+
+- First person, the telescope, the Picto Box, and controlling Medli or Makar: B goes back (the game's B) and X takes
+  B's item for that time.
+- While B is held to aim the item on it, X cancels.
+- In the boat, Stop and Put away stay on X; so does Throw while carrying.
+- A prompt always shows the button that works at that moment.
+
 Every prompt follows it: HUD, item slots (B, Y, RB), dialog and tutorials. To check: talking, aiming an item, reading
 signs, sailing, carrying, and the cutscene skip.
 
