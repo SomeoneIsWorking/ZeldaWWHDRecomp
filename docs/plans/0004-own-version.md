@@ -34,4 +34,5 @@ Decided by the user on 2026-12-22 (Fedora): this fork is released as a version o
 - v1.0.0 is published (2026-12-23) for Linux and Windows on x86-64. The published files themselves were set up and played:
   the AppImage unpacked, and the Windows zip under Wine with the user name Łukasz. The AppImage opens its window after 2 s.
 - The analyzer pass over what changed since v0.6.2 left no finding on this version's own lines; 202 are in ZeldaWWHDRecomp's.
-- Open: the listing on RecompLauncher, and a run in the launcher itself.
+- v1.0.0 passes RecompLauncher's setup check for both systems (reported by the coordinator, who submits the listing).
+- Open: the listing itself, and a run in the launcher.

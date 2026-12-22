@@ -1,6 +1,6 @@
 # State
 
-Current focus: S007, the RecompLauncher listing (plan 0004).
+Current focus: S010, shaders ready before play (plan 0007).
 
 | ID | What a player gets | State | Evidence or gap | Goals |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ Current focus: S007, the RecompLauncher listing (plan 0004).
 | S006 | Setup step and data folder for RecompLauncher | partial | plan 0004; both v1.0.0 packages set up and played by their `recomplauncher.json`; not tried in the launcher itself | G003 |
 | S007 | Published packages for Linux and Windows | verified | release v1.0.0; Windows seen under Wine, not on Windows itself | G003 |
 | S009 | Published packages for macOS, Android and ARM | missing | see Releases below | G003 |
-| S010 | Shaders ready before play | missing | docs/caveats.md | G001 |
+| S010 | Shaders ready before play | missing | plan 0007 | G001 |
 | S008 | Randomized European and Japanese games | blocked | issue 0006 | G001 |
 
 ## Comparison baseline
