@@ -6354,7 +6354,6 @@ void run_main_loop() {
 #ifndef __ANDROID__
     // issue #733 (menu_pointer.h): a game menu the mouse can use (the GamePad's touch screen where its picture
     // shows, the item menu's settings page on the TV) frees the mouse camera's pointer (mouse_sdl.cpp)
-    gfx::display_watch_menus(true);
     mods::set_mouse_menu(gfx::gamepad_menu_clickable() || tv_pointer::wanted(tv_pointer::kOwnerPage));
 #endif
     input::update();

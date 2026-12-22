@@ -13,7 +13,6 @@ bool object(uint32_t p, uint32_t size) {
 }
 }
 void display_read_gamepad_ui() {
-    if (!display_gamepad_state_needed()) return;
     GamePadUiState state;
     {
         const uint32_t scene = ld32(GD(0x101F8344));

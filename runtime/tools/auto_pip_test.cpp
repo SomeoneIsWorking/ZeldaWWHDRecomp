@@ -243,17 +243,27 @@ int main() {
     for (int mode : {kDrcWindow, kDrcPip, kDrcOff, kDrcGamePad}) {
         display_set_mode(mode);
         g_has_drc_window = true;
-        assert(!display_gamepad_state_needed());
+        display_gamepad_ui(play);
         const auto before = frame();
-        display_gamepad_ui({true, true, true, true});
-        const auto after = frame();
-        assert(before.pip_on == after.pip_on && before.drc_only == after.drc_only && before.drc_window == after.drc_window);
+        assert(before.drc_only == (mode == kDrcGamePad));
+        display_gamepad_ui({true, true, false, false});
+        const auto in_menu = frame();
+        assert(before.pip_on == in_menu.pip_on && before.drc_only == in_menu.drc_only);
+        // Off-TV Play has no TV picture: the window shows the game in every mode, also with a released second display
+        for (bool released : {false, true}) {
+            g_second_display_available = g_second_screen_off = released;
+            display_gamepad_ui({true, false, true, false});
+            const auto off_tv = frame();
+            assert(off_tv.drc_only && off_tv.tv.w == 0 && off_tv.drc_window == before.drc_window);
+        }
+        g_second_display_available = g_second_screen_off = false;
+        display_gamepad_ui(play);
+        assert(frame().drc_only == before.drc_only && g_mode == mode);
     }
     // Optional pause view preserves the saved view and respects a manual choice.
     if (getenv("WWHD_DRC_PAUSE")) {
         display_set_mode(kDrcOff);
         display_plus_pressed();
-        assert(display_gamepad_state_needed());
         display_gamepad_ui(menu);
         assert(g_mode == kDrcGamePad && display_saved_mode() == kDrcOff);
         display_gamepad_ui(play);

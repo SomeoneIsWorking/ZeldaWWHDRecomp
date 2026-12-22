@@ -10,6 +10,10 @@ Choose a mode in Display → GamePad screen (or set `WWHD_DRC_MODE` for one laun
 | `off` | GamePad picture hidden; the game continues drawing it. |
 | `gamepad` | GamePad picture fills the main window. Use the game’s Minus button for Off-TV Play. |
 
+In the game's Off-TV Play the GamePad picture fills the main window in every mode, `off` included: the game is nowhere
+else then. The game's own TV picture for it ("Currently playing on Wii U GamePad") is never drawn
+(`runtime/src/mods/tv_placeholder.h`). With two physical screens on Android, the TV screen is black meanwhile.
+
 Auto follows the game’s item, collection/pause, map/sea-chart, bag and prompt state. Normal gameplay
 and ordinary cutscenes do not open PiP. Menus routed to the TV in Pro Controller mode do not open it
 on the GamePad. The port only reads this state and does not open, close or alter the game’s menus.

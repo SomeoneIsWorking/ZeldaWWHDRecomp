@@ -12,6 +12,10 @@ what is on `devel` and not released yet (also in the
   picture, without sound, so the game ends up where watching would have left it. Questions and parts you play stop the
   skip. **Mods › Built-in › Skip cutscenes**, on by default (docs/cutscene-skip.md).
 
+### Fixed
+- **No more "Currently playing on Wii U GamePad" screen.** In Off-TV Play the window now shows the game in every
+  GamePad screen mode, and the game's placeholder picture is never drawn.
+
 ## v0.6.2
 
 An update to v0.6.1: true 90 fps game logic in the decomp version, the game's sound with its highs back (the audio chip's own sample-rate conversion), the Boomerang's item modes for mods, live rooms and marks in the mod editor, and fixes for setup on Android and Windows (#997, #999, #1001).

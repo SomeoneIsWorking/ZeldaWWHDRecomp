@@ -112,7 +112,6 @@ void note_controller_input(bool active) { g_device.controller(active); }
 static void update_menu_mouse() {
     if (!g_tv) return;
     if (getenv("WWHD_NO_HOST_INPUT") && !g_test_only) return;
-    gfx::display_watch_menus(true);  // the GamePad's menu state is read at every swap then
     menu_pointer::In in;
     in.mouse_camera = mouse_camera();
     in.captured = mouse_captured();

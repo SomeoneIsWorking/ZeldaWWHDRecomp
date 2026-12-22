@@ -74,8 +74,6 @@ static GamePadUiState gamepad_ui() {
     return {bool(bits & 1), bool(bits & 2), bool(bits & 4), bool(bits & 8), bool(bits & 16), bool(bits & 32)};
 }
 bool gamepad_ui_menu() { return gamepad_ui().touch_menu; }
-static std::atomic<bool> g_watch_menus{false};
-void display_watch_menus(bool on) { g_watch_menus.store(on, std::memory_order_relaxed); }
 bool gamepad_menu_clickable() {
     const GamePadUiState state = gamepad_ui();
     return state.touch_menu && (g_mode != kDrcOff || state.off_tv);
@@ -225,12 +223,6 @@ void display_plus_pressed() {
 int display_saved_mode() {
     const int restore = g_pause_restore;
     return restore >= 0 ? restore : int(g_mode);
-}
-bool display_gamepad_state_needed() {
-    // One screen's Off-TV Play: its touches and clicks on the GamePad picture follow the game's menus (one_screen.h)
-    // The mouse hosts: the pointer in the game's menus (issue #733)
-    return g_mode == kDrcAuto || (g_pause_view && (g_plus_at >= 0 || g_pause_restore >= 0)) || g_one_screen_off_tv.load(std::memory_order_relaxed) ||
-           g_watch_menus.load(std::memory_order_relaxed);
 }
 void display_gamepad_ui(GamePadUiState state) {
     g_gamepad_ui = unsigned(state.available) | (unsigned(state.menu) << 1) |
@@ -721,15 +713,15 @@ PresentPlan display_plan(bool have_tv, float tw, float th, bool have_drc, float 
     // that window returns, keep the GamePad accessible in the primary picture.
     bool window_fallback = g_mode == kDrcWindow && !g_has_drc_window && g_shown;
     bool pip = (g_pip_preview || ((g_mode == kDrcPip || g_mode == kDrcAuto) && pip_shown_now()) || window_fallback) && have_drc;
-    // One screen (handheld) mode (one_screen.h): the GamePad picture whenever the game plays Off-TV, whatever the mode
+    // Off-TV Play: the game is only in the GamePad picture, so that fills the window whatever the mode
     const bool off_tv = gamepad_ui().available && gamepad_ui().off_tv;
     const bool startup_gamepad = g_startup_gamepad.load() && !g_has_drc_window;
-    bool drc_only = !g_pip_preview && (startup_gamepad || g_mode == kDrcGamePad || (g_mode == kDrcAuto && off_tv) || g_one_screen_off_tv) && have_drc;
+    bool drc_only = !g_pip_preview && (startup_gamepad || g_mode == kDrcGamePad || off_tv || g_one_screen_off_tv) && have_drc;
     // Releasing a connected Android display also suspends its single-screen
     // fallback (including a hidden GamePad-only or pinned automatic view).
     if (g_second_display_available && g_second_screen_off) {
         pip = false;
-        if (!startup_gamepad) drc_only = false; // keep startup touch usable on the remaining primary screen
+        if (!startup_gamepad && !off_tv) drc_only = false; // keep startup touch usable on the remaining primary screen
     }
     float dw = 0, dh = 0;
     bool sim = sim_screen(&dw, &dh);

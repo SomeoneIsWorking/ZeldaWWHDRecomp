@@ -18,7 +18,6 @@ const uint32_t g_guest_data_lo = 0x10000000, g_guest_data_hi = 0x11000000;
 const char g_guest_build_name[] = "test regional map";
 }
 namespace {
-bool needed = false;
 gfx::GamePadUiState observed;
 void map(uint32_t at, size_t size) {
     void* p = mmap(mem::ptr(at), size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0);
@@ -27,13 +26,10 @@ void map(uint32_t at, size_t size) {
 void protect(uint32_t at, size_t size, int flags) { assert(mprotect(mem::ptr(at), size, flags) == 0); }
 }
 namespace gfx {
-bool display_gamepad_state_needed() { return needed; }
 void display_gamepad_ui(GamePadUiState state) { observed = state; }
 }
 int main() {
     using namespace gfx;
-    display_read_gamepad_ui(); // no mapped memory: inactive modes must not read it
-    needed = true;
     const uint32_t globals = 0x101F0000, heap = 0x11000000;
     const size_t region = 0x10000;
     map(globals, region); map(heap, region);
@@ -134,6 +130,4 @@ int main() {
     assert(munmap(mem::ptr(globals), region) == 0);
     assert(munmap(mem::ptr(heap), region) == 0);
     assert(munmap(mem::ptr(playPage), region) == 0);
-    needed = false;
-    display_read_gamepad_ui(); // no new guest reads after leaving auto
 }

@@ -128,15 +128,12 @@ void display_set_mode(int m);      // a new mode (shown again unless off; auto s
 // On by default on Android; WWHD_DRC_PAUSE=0|1. A manually chosen view stays.
 void display_plus_pressed();
 int display_saved_mode();
-bool display_gamepad_state_needed();
-void display_read_gamepad_ui(); // guest thread, once at swap; returns immediately outside auto/pause/One screen's Off-TV Play
+void display_read_gamepad_ui(); // guest thread, once at swap
 void display_gamepad_ui(GamePadUiState state); // publish a host-only snapshot
 bool gamepad_ui_menu();                          // that snapshot: a game menu is on the GamePad's touch screen (any thread)
 // ... and its picture shows somewhere the mouse can touch it (the GamePad window, the picture-in-picture, the GamePad
 // view; not with the GamePad screen Off): the mouse pointer is the menu's then (menu_pointer.h, issue #733)
 bool gamepad_menu_clickable();
-// the mouse hosts want that snapshot also outside auto / the pause view / One screen (issue #733; any thread)
-void display_watch_menus(bool on);
 
 // pixel rectangles in the target (drawable), top-left origin
 struct Layout { Box tv, pip; bool pip_on = false; bool drc_only = false; float scale = 1; };

@@ -28,6 +28,7 @@
 #include "guest_addr.h"
 #include "mods.h"
 #include "play_context.h"
+#include "tv_placeholder.h"
 #include "../overlay/hostui.h"
 #include "../runtime.h"
 
@@ -179,7 +180,15 @@ float hud_fade_alpha_of(uint32_t pane) {
     return e < 0 ? 1.f : g_alpha[e].load(std::memory_order_relaxed);
 }
 
+namespace {
+struct GuestPanes {
+    const char* name(uint32_t pane) const { return reinterpret_cast<const char*>(mem::ptr(pane + kPaneName)); }
+    uint32_t next(uint32_t link) const { return ld32(link); }
+};
+}  // namespace
+
 int hud_pane_hide(uint32_t pane) {
+    if (tv_placeholder_pane(GuestPanes{}, pane)) return 1;
     const char* n = reinterpret_cast<const char*>(mem::ptr(pane + kPaneName));
     if (const int e = element_of(pane, n); e >= 0) return g_alpha[e].load(std::memory_order_relaxed) <= 0.f ? 1 : 0;
     if (one_screen_hidden_pane(n)) return 1;
