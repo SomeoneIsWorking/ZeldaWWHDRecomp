@@ -20,6 +20,16 @@ faster, even at its top rate, and speeds the music up. Cutscenes should be skipp
 - A question to the player, or gameplay inside an event, stops the skip.
 - A cutscene that cannot be skipped safely says so.
 
+- Added on 2026-12-22 (Fedora): where the scene's logic has to run and that takes time, the scene is seen racing by
+  instead of a black screen. This is a fallback for the wait, not a return of the old fast forward.
+  - Logic keeps its full skip speed. Only a sample of frames is drawn, 15 to 30 a second, for at most about 10% more
+    time, and drawing them does not change the end state.
+  - Silent, or the scene's music at its own pitch and faded out. Never sped up.
+  - A small "Skipping" line with progress. A skip of about 2 seconds or less keeps a plain fade.
+  - No rapid flashing: hard cuts are held or blended.
+- A long scene is skipped in about 10 seconds on an idle machine, or what the skipped steps do beyond the scene's logic
+  is measured and removed (drawing setup, audio mixing, waits, GPU sync).
+
 Shown by comparing the state after a skip with the state after watching, on several different cutscenes.
 
 ## Known about the existing fast forward
