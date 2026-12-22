@@ -3240,13 +3240,18 @@ STEP_TITLES = {
 }
 
 
+def plays_from_picked_folder():
+    """An extracted game is used where it is. Not under the launcher: that keeps its own copy (keeps_copy)."""
+    return PORTABLE and not LAUNCHER_DATA
+
+
 def plan_steps(kind, decomp=False, normal=True):
     """The steps of one setup run. decomp: the decomp version is built; normal: the recompiled version is built too
     (False: the decomp version is the install's game, game_version "decomp": no translate/compile of its own, the
     decomp step comes before the launchers and the shaders, which use it)."""
     result = {"image": ["keys", "compiler", "extract", "translate", "compile", "app"],
             "archive": ["archive", "compiler", "extract", "translate", "compile", "app"],
-            "folder": ["folder", "compiler"] + ([] if PORTABLE else ["copy"]) + ["translate", "compile", "app"],
+            "folder": ["folder", "compiler"] + ([] if plays_from_picked_folder() else ["copy"]) + ["translate", "compile", "app"],
             "installed": ["compiler", "translate", "compile", "app"],
             "update": ["compiler", "translate", "compile", "transfer", "app"],
             "gen": ["compiler", "compile", "app"]}[kind]
@@ -3579,7 +3584,7 @@ def install(ctx, source, keys=None, info=None, ui=None, check_keys=None, update_
         game_dir = os.path.join(data_dir, "game")
         say("  Game files are in %s (%d s)" % (game_dir, time.time() - t0))
     elif kind == "folder":
-        if PORTABLE and not LAUNCHER_DATA:  # use the extracted game where it is: no copy
+        if plays_from_picked_folder():  # use the extracted game where it is: no copy
             game_dir = os.path.abspath(source[1])
             say("  Using the game files in %s (not copied)" % game_dir)
         else:

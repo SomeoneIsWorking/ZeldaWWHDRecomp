@@ -27,7 +27,7 @@ class StepOutputTest(unittest.TestCase):
         out = Lines()
         for sid in ("archive", "compiler", "extract", "translate", "compile", "app", "shaders"):
             out.emit({"event": "step", "id": sid, "title": sid, "n": 1, "total": 7})
-            for done in (0, 1, 2):
+            for done in (0, 1, 2, 0, 1):
                 out.emit({"event": "progress", "label": "", "done": done, "total": 2, "detail": ""})
         fractions = [float(line.split()[1]) for line in out.lines]
         self.assertEqual(fractions, sorted(fractions))
@@ -39,6 +39,14 @@ class StepOutputTest(unittest.TestCase):
         for done in range(1000):
             out.emit({"event": "progress", "label": "", "done": done, "total": 1000, "detail": str(done)})
         self.assertLess(len(out.lines), 60)
+
+
+class PlanTest(unittest.TestCase):
+    def test_a_picked_folder_is_copied_under_the_launcher_and_the_copy_is_a_step(self):
+        with mock.patch.multiple(setup, PORTABLE=True, LAUNCHER_DATA="data"):
+            self.assertIn("copy", setup.plan_steps("folder"))
+        with mock.patch.multiple(setup, PORTABLE=True, LAUNCHER_DATA=""):
+            self.assertNotIn("copy", setup.plan_steps("folder"))
 
 
 class PrepareTest(unittest.TestCase):

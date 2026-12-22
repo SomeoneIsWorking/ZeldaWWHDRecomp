@@ -31,8 +31,10 @@ class StepOutput:
         self.start = self.end = 0.0
         self.title = ""
         self.shown = None
+        self.reached = 0.0
 
     def progress(self, fraction, text):
+        self.reached = fraction = max(self.reached, fraction)  # (a step with several parts starts its count again)
         line = "progress %.2f %s" % (fraction, text)
         if line != self.shown:
             self.shown = line

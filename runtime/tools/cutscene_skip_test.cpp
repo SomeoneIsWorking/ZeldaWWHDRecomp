@@ -132,7 +132,10 @@ int main() {
         assert(cover(0, -1) == 0 && cover(1, -1) == 1 && cover(kBlackUntil + kFadeSeconds, -1) == 0);
         assert(cover(1, 0) == 1 && cover(1 + kFadeSeconds, kFadeSeconds) == 0);
         assert(cover(5, 0) == 0);
-        for (double t = 0; t < 4; t += 0.01) assert(std::abs(cover(t + 0.01, -1) - cover(t, -1)) < 0.05);
+        for (int step = 0; step < 400; ++step) {
+            const double t = step * 0.01;
+            assert(std::abs(cover(t + 0.01, -1) - cover(t, -1)) < 0.05);
+        }
         assert(share(0) == 0 && share(0.066) < 0.2 && share(10) > 0.99);
     }
     {  // a cancel (state load, focus) ends it quietly
