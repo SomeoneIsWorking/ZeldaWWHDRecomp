@@ -110,6 +110,8 @@ def main():
         run("cmake", "-S", ROOT, "-B", tree, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DWWHD_VERSION={a.version}",
             f"-DGEN_DIR={stub}", f"-DCMAKE_C_COMPILER={wrappers / 'zcc'}", f"-DCMAKE_CXX_COMPILER={wrappers / 'zcxx'}",
             f"-DCMAKE_AR={wrappers / 'zar'}", f"-DCMAKE_RANLIB={wrappers / 'zranlib'}", "-DWWHD_BUNDLED_DEPS=ON",
+            # zig 0.16 crashes on the linker's --dependency-file
+            "-DCMAKE_C_LINK_DEPENDS_USE_LINKER=OFF", "-DCMAKE_CXX_LINK_DEPENDS_USE_LINKER=OFF",
             f"-DCMAKE_PREFIX_PATH={prefix}", f"-DVulkan_INCLUDE_DIR={vulkan / 'include'}", f"-DVulkan_LIBRARY={loader}",
             *launcher, *options, env=env)
         run("cmake", "--build", tree, "-j", a.jobs, *(("--target", *targets) if targets else ()), env=env)
