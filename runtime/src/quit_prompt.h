@@ -3,6 +3,7 @@
 // decisions (when to ask, which test answer); the macOS dialog is gfx/quit_prompt.mm. Kept free of
 // AppKit and of the game so runtime/tools/quit_prompt_test.cpp can check it.
 #pragma once
+#include "product_name.h"
 #include <cstring>
 #include <string>
 
@@ -10,7 +11,7 @@ namespace quitprompt {
 
 // the wording of the question, shared by the macOS sheet (gfx/quit_prompt.mm) and Settings > Quit Game
 // (overlay/quit_dialog.h, every platform)
-constexpr const char* kTitle = "Quit Wind Waker HD?";
+constexpr const char* kTitle = "Quit " WWHD_PRODUCT_NAME "?";
 constexpr const char* kProgressLost = "Progress since your last in-game save is lost.";
 
 // the save state slot "Save State and Quit" writes (Save States menu, Shift+F1)

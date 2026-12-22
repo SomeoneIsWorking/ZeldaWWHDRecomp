@@ -64,7 +64,7 @@ PYTHON_DIR = re.compile(r"(?:^|/)tools/python/(.+)$")
 
 def python_files(path):
     """The file list of the embeddable Python this release must ship: the ARM64 one in a windows-arm64
-    release (its name: WindWakerHD-<version>-windows-arm64[.zip])."""
+    release (its name: PACKAGE-<version>-windows-arm64[.zip])."""
     return PYTHON_FILES_ARM64 if "windows-arm64" in os.path.basename(os.path.normpath(path)) else PYTHON_FILES
 
 

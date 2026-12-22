@@ -1,3 +1,4 @@
+#include "product_name.h"
 #include "../mods/manager.h"
 #include "shader_prebuild.h"
 // Menu bar: app menu (Quit, which asks first while a game is in progress: quit_prompt.mm), a Window
@@ -57,7 +58,7 @@ namespace gfx { bool menu_hotkey(uint16_t code); NSMenuItem* controls_menu_item(
 
 static NSWindow* g_tv;
 static double g_fps = 0;  // frames presented per second, measured over the last half second
-static NSString* const kTitle = @"The Legend of Zelda: The Wind Waker HD (recompiled)";
+static NSString* const kTitle = @WWHD_PRODUCT_NAME;
 
 // Graphics options are kept across launches (macOS user defaults, domain "wwhd"); an option's WWHD_*
 // environment variable overrides the saved value for that run and is not saved. Scripted test runs
@@ -518,7 +519,7 @@ void install_menu(NSWindow* tv) {
     // Esc and F1 work in the game window (Fn+F1 unless the top row sends standard function keys)
     menu_shortcuts::add_settings_item(app, g_target, @selector(openSettings:));
     [app addItem:[NSMenuItem separatorItem]];
-    [app addItemWithTitle:@"Quit Wind Waker HD" action:@selector(terminate:) keyEquivalent:@"q"];
+    [app addItemWithTitle:@"Quit " WWHD_PRODUCT_NAME action:@selector(terminate:) keyEquivalent:@"q"];
     appItem.submenu = app;
 
     NSMenuItem* gfxItem = [bar addItemWithTitle:@"Graphics" action:nil keyEquivalent:@""];

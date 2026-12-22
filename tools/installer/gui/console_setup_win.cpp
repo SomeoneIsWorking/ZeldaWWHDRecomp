@@ -3,6 +3,7 @@
 // official embeddable Python in tools\python, and this program only starts it.
 #ifdef _WIN32
 
+#include "product_name.h"
 #include "console_setup_win.h"
 
 #include <windows.h>
@@ -105,7 +106,7 @@ int console_setup(const std::string& pkg, const std::vector<std::string>& args) 
     g_out = out;
 
     if (pkg.empty()) {
-        print("Setup could not start: the release files were not found. Keep Wind Waker HD.exe in the unzipped "
+        print("Setup could not start: the release files were not found. Keep " WWHD_PRODUCT_NAME ".exe in the unzipped "
               "release folder, next to tools\\.");
         return 1;
     }

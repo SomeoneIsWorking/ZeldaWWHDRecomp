@@ -6,6 +6,7 @@
 // (mods/randomizer_remove.h: its files go, its saves stay); and the spoiler log behind a question: the playthrough, every
 // location, entrances, hints, charts and a map of the sea chart's squares with the places of the locations
 // (randomizer/places.tsv, read from the player's own stage files by setup).
+#include "product_name.h"
 #include "randomizer_tab.h"
 
 #include "../mods/code_mods.h"
@@ -600,7 +601,7 @@ void draw_new_game() {
     overlay::widgets::note("A pasted permalink brings all its settings, entrance randomizer included.");
 #else
     overlay::widgets::note("A pasted permalink brings all its settings, entrance randomizer included. Customize... shows "
-                           "every setting here; the setup window has them too (hold Shift while starting Wind Waker HD on "
+                           "every setting here; the setup window has them too (hold Shift while starting " WWHD_PRODUCT_NAME " on "
                            "Windows and macOS, or start it with --setup): Randomized games (TWWHD Randomizer)..., New game.");
 #endif
 }

@@ -1,4 +1,5 @@
 // Performance report header (report_header.h).
+#include "product_name.h"
 #include "report_header.h"
 
 #include <cstdio>
@@ -222,7 +223,7 @@ std::string display_line(const Display& d) {
 }
 
 std::string format(const Info& in) {
-    std::string s = "Wind Waker HD " + in.version + " (" + in.commit + ")" + (in.variant.empty() ? "" : " " + in.variant) +
+    std::string s = WWHD_PRODUCT_NAME " " + in.version + " (" + in.commit + ")" + (in.variant.empty() ? "" : " " + in.variant) +
                     ", " + in.os;
     if (!in.gpu.empty()) s += ", " + in.gpu;
     char scale[32];

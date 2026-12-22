@@ -1,3 +1,4 @@
+#include "product_name.h"
 #include "metal_gamepad_backdrop.h"
 #include "remote_video.h"
 #include "platform/present_observer.h"
@@ -549,7 +550,7 @@ static void create_windows() {
     if (!test) set_dock_icon();
     load_settings();
     load_options();
-    NSWindow* tv = make_window(0, @"The Legend of Zelda: The Wind Waker HD (recompiled)",
+    NSWindow* tv = make_window(0, @WWHD_PRODUCT_NAME,
                                [[WWTvView alloc] initWithFrame:NSMakeRect(0, 0, 1280, 720)], 1280, 720, NSMakePoint(0, 0));
     g_tv_window = tv;
     install_menu(tv);

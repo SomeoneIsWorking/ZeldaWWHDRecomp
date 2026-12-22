@@ -1,7 +1,7 @@
 ---
 id: 0004
 title: Release this fork as its own version
-status: planned
+status: in-progress
 created: 2026-12-22
 ---
 
@@ -19,4 +19,8 @@ Decided by the user on 2026-12-22 (Fedora): this fork is released as a version o
 
 ## Progress
 
-Nothing built yet.
+- The name is in one file, `tools/product.json`: window titles, messages, setup, the launcher, menu entries, Windows
+  resources and package names read it. The game itself, the save folder's name and the per-user folders keep theirs, so
+  saves and settings carry over.
+- The Windows package has to be seen in play under Wine before it is published: the published file itself, with a user
+  name outside ASCII (Łukasz).

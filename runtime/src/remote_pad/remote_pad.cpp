@@ -1,4 +1,5 @@
 // The remote GamePad in the game (remote_pad.h): the server, its Bonjour advertisement and the motion feed.
+#include "product_name.h"
 #include "remote_pad.h"
 
 #include "pairing.h"
@@ -62,7 +63,7 @@ std::string host_name() {
         return s;
     }
 #endif
-    return "Wind Waker HD";
+    return WWHD_PRODUCT_NAME;
 }
 
 void on_input(const Input& in) {

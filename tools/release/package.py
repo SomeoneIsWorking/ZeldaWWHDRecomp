@@ -14,7 +14,7 @@ there:
   - link: the exact link line of the wwhd executable, with the runtime's object files and static
     libraries copied into sdk/ and libgamecode.a replaced by the player's own.
 
-Output: OUT_DIR/WindWakerHD-VERSION-NAME/ and OUT_DIR/WindWakerHD-VERSION-NAME.zip.
+Output: OUT_DIR/PACKAGE-VERSION-NAME/ and OUT_DIR/PACKAGE-VERSION-NAME.zip.
 
 The zip is the portable release (portable.txt). For the single-file Linux AppImage (issue #55) run
 tools/release/appimage.py on the folder this produced: it drops portable.txt, so the read-only mount
@@ -33,11 +33,14 @@ import subprocess
 import sys
 import zipfile
 
+import product
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OBJ_EXT = (".o", ".obj")
 LIB_EXT = (".a", ".lib", ".tbd", ".dylib", ".so")
 # files shipped from the source tree (relative to ROOT -> relative to the package)
 TOOL_FILES = [
+    "tools/product.json",
     "tools/rpx.py",
     "tools/shaderprep.py",
     "tools/shaderprep_format.py",
@@ -96,10 +99,10 @@ INSTALLER_FILES = [
     "tools/installer/toolchains.json",
     "tools/installer/README.md",
 ]
-SETUP_APP = "Wind Waker HD"
-PORTABLE_TXT = """Wind Waker HD (native PC port), portable release.
+SETUP_APP = product.NAME
+PORTABLE_TXT = """@NAME@ (native PC port), portable release.
 
-Start "Wind Waker HD". The first start prepares the game once from your own disc dump (releases never
+Start "@NAME@". The first start prepares the game once from your own disc dump (releases never
 contain game code, so it is built here); later starts launch the game directly.
 
 Everything the setup and the game create stays in this folder (in "data"): the built game, the game
@@ -107,17 +110,17 @@ files extracted from a disc image (an extracted game folder is used where it is)
 save states, shader caches, logs and the downloaded compiler. Nothing goes to your user folders
 unless you ask for a shortcut. To remove everything, delete this folder.
 
-Hold Shift while starting Wind Waker HD (macOS, Windows), or start it with --setup, to repair,
+Hold Shift while starting @NAME@ (macOS, Windows), or start it with --setup, to repair,
 update, change the game or import saves. The same setup in a terminal: tools/Setup in Terminal.command
 (macOS), tools/Setup in a console window.bat (Windows), tools/setup-in-terminal.sh (Linux).
 
 This file marks the folder as portable; without it, setup uses the per-user folders of earlier releases.
-"""
+""".replace("@NAME@", product.NAME)
 MAC_SETUP_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Wind Waker HD</string>
-  <key>CFBundleDisplayName</key><string>Wind Waker HD</string>
+  <key>CFBundleName</key><string>@NAME@</string>
+  <key>CFBundleDisplayName</key><string>@NAME@</string>
   <key>CFBundleIdentifier</key><string>io.github.zeldawwhdrecomp.wwhd</string>
   <key>CFBundleExecutable</key><string>wind-waker-hd</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -127,10 +130,10 @@ MAC_SETUP_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>Only when you turn on a code mod's singing option: the sound is analysed for its pitch while you play and never stored or sent.</string>
 </dict></plist>
-"""
+""".replace("@NAME@", product.NAME)
 LINUX_SETUP_DESKTOP = """[Desktop Entry]
 Type=Application
-Name=Wind Waker HD
+Name=@NAME@
 Comment=The Wind Waker HD (native PC port); the first start prepares the game from your own disc dump
 Exec=sh -c 'cd "$(dirname "%k")" && exec ./wind-waker-hd'
 Terminal=false
@@ -140,7 +143,7 @@ Actions=setup;
 [Desktop Action setup]
 Name=Setup (repair, update, change the game)
 Exec=sh -c 'cd "$(dirname "%k")" && exec ./wind-waker-hd --setup'
-"""
+""".replace("@NAME@", product.NAME)
 
 
 def add_setup_gui(pkg, platform, exe, version):
@@ -656,7 +659,7 @@ def main():
     # the decomp build (CMake WWHD_DECOMP=ON, docs/decomp-build.md): its own package, with the function list
     # setup translates the game code with (sdk/decomp_hooks.txt)
     variant = decomp_variant(build)
-    name = "WindWakerHD-%s-%s%s" % (a.version, a.platform, "-" + variant if variant else "")
+    name = product.PACKAGE + "-%s-%s%s" % (a.version, a.platform, "-" + variant if variant else "")
     pkg = os.path.join(os.path.abspath(a.out), name)
     if os.path.exists(pkg):
         shutil.rmtree(pkg)
@@ -743,13 +746,16 @@ def main():
     if a.platform.startswith("macos"):
         copy(os.path.join(inst, "install-macos.command"), os.path.join(pkg, "tools", "Setup in Terminal.command"))
     elif a.platform.startswith("windows"):
-        # runs "Wind Waker HD.exe --console-setup", which runs setup.py with the bundled Python
+        # runs "NAME.exe --console-setup", which runs setup.py with the bundled Python
         if not a.setup_gui:
-            sys.exit("windows: --setup-gui is required (tools/Setup in a console window.bat runs Wind Waker HD.exe)")
+            sys.exit("windows: --setup-gui is required (tools/Setup in a console window.bat runs it)")
         if not a.windows_python:
             sys.exit("windows: --windows-python is required (the setup runs with the bundled Python)")
         add_windows_python(pkg, a.windows_python, a.platform)
-        copy(os.path.join(inst, "install-windows.bat"), os.path.join(pkg, "tools", "Setup in a console window.bat"))
+        with open(os.path.join(inst, "install-windows.bat"), "rb") as f:
+            bat = f.read().replace(b"@NAME@", product.NAME.encode())
+        with open(os.path.join(pkg, "tools", "Setup in a console window.bat"), "wb") as f:
+            f.write(bat)
     else:
         copy(os.path.join(inst, "install-linux.sh"), os.path.join(pkg, "tools", "setup-in-terminal.sh"))
     # portable release: everything stays in this folder (setup.py and the game look for this file)
@@ -795,7 +801,7 @@ def main():
     with open(os.path.join(licdir, "README.txt"), "w") as f:
         f.writelines(index)
     with open(os.path.join(pkg, "VERSION.txt"), "w") as f:
-        f.write("Wind Waker HD native PC port %s (%s)\n"
+        f.write(product.NAME + ", native PC port %s (%s)\n"
                 "This package contains no game code, game data or keys; the installer builds the game\n"
                 "from your own disc dump on your machine.\n" % (a.version, a.platform))
 

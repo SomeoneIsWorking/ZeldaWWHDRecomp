@@ -21,6 +21,7 @@
 //     is added after that rename, through its own temporary file, as everywhere else.
 // Backups go to the local save-backups folder (mods/save_backup.h), never into the synced folder.
 #pragma once
+#include "product_name.h"
 #include "../platform/host.h"
 #include "../randomizer_paths.h"
 #include "mod_json.h"
@@ -525,7 +526,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
                                          "In the new folder (" + target.string() + "): saved " + local_time(tt) + "\n"
                                          "In the previous folder (" + source.string() + "): saved " + local_time(ts) + "\n\n"
                                          "Which save do you want to keep? The other one is kept in save-backups.";
-                const int pick = question("Wind Waker HD: save folder", text, {"Keep the new folder's save", "Use the previous folder's save"});
+                const int pick = question(WWHD_PRODUCT_NAME ": save folder", text, {"Keep the new folder's save", "Use the previous folder's save"});
                 if (pick == 1) {
                     std::string backup_error;
                     if (!backup(target, s.backups, "save-folder", log, backup_error)) {
@@ -533,7 +534,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
                         s.notice = "The save in " + target.string() + " was not replaced: it could not be backed up first (" + backup_error +
                                    "). Both saves are unchanged.";
                         say(s.notice);
-                        question("Wind Waker HD: save folder", s.notice, {"OK"});
+                        question(WWHD_PRODUCT_NAME ": save folder", s.notice, {"OK"});
                         out.save_dir = target;
                         s.folder = target;
                         s.active = target != def;
@@ -550,7 +551,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
             // the previous folder stays in use; the change waits for the next start
             say(error);
             s.notice = "The save folder change didn't work: " + error + ". The previous save folder is still in use.";
-            question("Wind Waker HD: save folder", s.notice, {"OK"});
+            question(WWHD_PRODUCT_NAME ": save folder", s.notice, {"OK"});
             out.save_dir = source;
             s.folder = source;
             s.active = source != def;
@@ -575,7 +576,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
         const std::string text = "Your save folder can't be found:\n" + target.string() +
                                  "\n\nIf it is in a cloud folder or on a removable drive, check that the cloud app is running and "
                                  "signed in, or that the drive is connected.";
-        const int pick = question("Wind Waker HD: save folder", text, {"Try again", "Use the default save folder this time", "Quit"});
+        const int pick = question(WWHD_PRODUCT_NAME ": save folder", text, {"Try again", "Use the default save folder this time", "Quit"});
         if (pick == 0) continue;
         if (pick == 1) {
             say(target.string() + " is missing: using the default save folder for this session");
@@ -596,7 +597,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
         const std::string text = "Your save is missing from " + user.string() +
                                  ".\n\nIf it is in a cloud folder, the cloud app may still be downloading it, or it may have been "
                                  "moved. Starting without it begins a new game in this folder.";
-        const int pick = question("Wind Waker HD: save folder", text, {"Try again", "Start without a save", "Quit"});
+        const int pick = question(WWHD_PRODUCT_NAME ": save folder", text, {"Try again", "Start without a save", "Quit"});
         if (pick == 0) continue;
         if (pick == 1) {
             say("cking.sav is missing: starting without a save");
@@ -617,7 +618,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
         const std::string text = "Your save in " + target.string() + " can't be read (" + error + ").\n\n"
                                  "If it is in a cloud folder, check that the cloud app is running and signed in, "
                                  "and that the file is available on this computer.";
-        const int pick = question("Wind Waker HD: save folder", text, {"Try again", "Quit"});
+        const int pick = question(WWHD_PRODUCT_NAME ": save folder", text, {"Try again", "Quit"});
         if (pick != 0) {
             say("cking.sav unreadable (" + error + "): quitting");
             out.quit = true;
@@ -637,7 +638,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
             s.notice = "Your save folder has more than one copy of your save, but it could not be backed up (" + backup_error +
                        "), so nothing was changed. cking.sav is in use; the other copies are still in " + user.string() + ".";
             say(s.notice);
-            question("Wind Waker HD: two saves", s.notice, {"OK"});
+            question(WWHD_PRODUCT_NAME ": two saves", s.notice, {"OK"});
         } else {
             for (const auto& p : stale)  // older than their file, and in the backup
                 if (fs::remove(user / p, ec)) say("removed the leftover " + p + " (kept in save-backups)");
@@ -670,7 +671,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
                     buttons.push_back("Use " + n);
                 }
                 text += "\nWhich one do you want to play with? All of them are kept in save-backups.";
-                const int pick = question("Wind Waker HD: two saves", text, buttons);
+                const int pick = question(WWHD_PRODUCT_NAME ": two saves", text, buttons);
                 if (pick < 0 || pick >= int(names.size())) {
                     // no way to ask: nothing is removed, cking.sav (or the newest copy) is played and
                     // the choice comes again at the next start. The unfinished write becomes a copy
@@ -712,7 +713,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
                     } else {
                         s.notice = chosen + " could not be used, so nothing was changed: cking.sav is in use and the other copies are still in " +
                                    user.string() + ".";
-                        question("Wind Waker HD: two saves", s.notice, {"OK"});
+                        question(WWHD_PRODUCT_NAME ": two saves", s.notice, {"OK"});
                     }
                     say(s.notice);
                 }
@@ -727,10 +728,10 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
     // another computer playing
     const auto lock = read_lock(lock_file(target));
     if (held_elsewhere(lock, s.machine, now())) {
-        const std::string text = "Wind Waker HD seems to be running on " + lock->machine + " with this save folder (last seen " +
+        const std::string text = WWHD_PRODUCT_NAME " seems to be running on " + lock->machine + " with this save folder (last seen " +
                                  local_time(lock->time) + ").\n\nPlaying on two computers at once can lose progress: "
                                  "each one overwrites the other's save. Close the game there first.";
-        const int pick = question("Wind Waker HD: save folder in use", text, {"Play anyway", "Quit"});
+        const int pick = question(WWHD_PRODUCT_NAME ": save folder in use", text, {"Play anyway", "Quit"});
         if (pick == 1) {
             say("in use on " + lock->machine + ": quitting");
             out.quit = true;

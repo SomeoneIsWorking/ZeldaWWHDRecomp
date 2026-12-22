@@ -198,7 +198,8 @@ def path_length_problem(data_dir, package=None, windows=None, extra_path_chars=0
             "shorter place such as C:\\Games\\WindWakerHD and start it again." % (len(data_dir), data_limit))
 
 
-APP_NAME = "Wind Waker HD"
+with open(os.path.join(PKG, "tools", "product.json"), encoding="utf-8") as _f:
+    APP_NAME = json.load(_f)["name"]  # the product's name for players
 TITLE_IDS = {
     "0005000010143500": "USA",
     "0005000010143600": "Europe",
@@ -2800,7 +2801,7 @@ def launch(state, data_dir, decomp=None, game_args=None):
 # portable release: the launcher, an optional shortcut, the compiler download
 
 
-LAUNCHER = {"darwin": "Wind Waker HD.app", "win32": "Wind Waker HD.exe"}.get(sys.platform, "wind-waker-hd")
+LAUNCHER = {"darwin": APP_NAME + ".app", "win32": APP_NAME + ".exe"}.get(sys.platform, "wind-waker-hd")
 
 
 # the macOS shortcut with the game's icon: a small app of its own in ~/Applications that starts the release's app

@@ -1,3 +1,4 @@
+#include "product_name.h"
 #include "../gamepad_backdrop.h"
 #include "latency_test.h"
 #include "gamepad_backdrop.h"
@@ -2791,7 +2792,7 @@ static void fall_back_to_automatic_gpu(const std::string& why) {
 #ifdef WWHD_SDL_HOST
     const char* hidden = getenv("WWHD_HIDDEN_WINDOWS");
     if (!hidden || !*hidden || !strcmp(hidden, "0"))
-      SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Wind Waker HD",
+      SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, WWHD_PRODUCT_NAME,
                                "Your chosen GPU couldn't show the picture. The game now uses the automatic "
                                "choice again: please start it again.", nullptr);
 #endif
@@ -5696,7 +5697,7 @@ void init() {
 #endif
                                       (hidden_windows() ? SDL_WINDOW_HIDDEN : 0);
 #endif
-  R.tv.window = SDL_CreateWindow("Wind Waker HD — Vulkan", 1280, 720, windowFlags);
+  R.tv.window = SDL_CreateWindow(WWHD_PRODUCT_NAME " — Vulkan", 1280, 720, windowFlags);
   if (!R.tv.window)
     exception_report::raise(SDL_GetError());
 #ifdef WWHD_HDR_OUTPUT
@@ -6409,7 +6410,7 @@ void run_main_loop() {
       char title[160];
       int mode = interp::mode();
       std::snprintf(title, sizeof title,
-          "The Legend of Zelda: The Wind Waker HD (Vulkan) — %.0f fps%s%s · %gx%s",
+          WWHD_PRODUCT_NAME " (Vulkan) — %.0f fps%s%s · %gx%s",
           double(frames - titleFrames) / elapsed,
           mode ? " · " : "", mode ? interp::mode_name() : "",
           double(requested_res_scale()), fxaa_enabled() ? " · FXAA" : "");

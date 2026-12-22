@@ -1,5 +1,5 @@
 # Windows: version information (VERSIONINFO) and an application manifest for the programs a release ships
-# or builds (Wind Waker HD.exe, wwhd-extract.exe, the game). Unsigned programs without them look like
+# or builds (the launcher, wwhd-extract.exe, the game). Unsigned programs without them look like
 # anonymous droppers to antivirus heuristics (issue #58).
 #
 #   wwhd_windows_resources(TARGET DESCRIPTION ORIGINAL_FILENAME gui|console)
@@ -9,6 +9,7 @@
 # Included by the game's project and by tools/rando when that is configured on its own (cmake -S tools/rando: CI's
 # randomizer steps, the Android randomizer): its files are found from this module, not the top source folder.
 set(WWHD_WINDOWS_RESOURCES_DIR "${CMAKE_CURRENT_LIST_DIR}/windows" CACHE INTERNAL "cmake/windows of the WWHD tree")
+include("${CMAKE_CURRENT_LIST_DIR}/ProductName.cmake")
 if(NOT WIN32)
   function(wwhd_windows_resources)
   endfunction()
@@ -59,7 +60,7 @@ function(wwhd_windows_resources_for_all_executables)
   foreach(target IN LISTS targets)
     get_target_property(type ${target} TYPE)
     if(type STREQUAL "EXECUTABLE")
-      wwhd_windows_resources(${target} "Wind Waker HD utility or test" "${target}.exe" console)
+      wwhd_windows_resources(${target} "${WWHD_PRODUCT_NAME} utility or test" "${target}.exe" console)
     endif()
   endforeach()
 endfunction()

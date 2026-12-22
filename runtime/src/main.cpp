@@ -1,5 +1,6 @@
 // Wind Waker HD recompiled: entry point.
 #ifndef _WIN32
+#include "product_name.h"
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -646,7 +647,7 @@ int main(int argc, char** argv) {
         });
     }
     // which build on which system: also in crash logs (their last log lines)
-    LOG("[boot] Wind Waker HD %s (%s)%s%s, %s", build::version(), build::commit(), *build::variant() ? " " : "",
+    LOG("[boot] " WWHD_PRODUCT_NAME " %s (%s)%s%s, %s", build::version(), build::commit(), *build::variant() ? " " : "",
         build::variant(), reporthdr::os_description().c_str());
     if (!g_start_folder_note.empty()) LOG("[boot] %s", g_start_folder_note.c_str());
 #if defined(__linux__) && !defined(__ANDROID__)
@@ -700,9 +701,9 @@ int main(int argc, char** argv) {
     // normal game (setup starts that one for it); started anyway, it says so and plays the unrandomized game
     if (const std::string seed = decomp::mods::randomizer_conflict(); !seed.empty()) {
         LOG("[randomizer] randomized game %s is selected; the decomp version plays the game as it is", seed.c_str());
-        if (ask_player("Wind Waker HD: randomized game",
+        if (ask_player(WWHD_PRODUCT_NAME ": randomized game",
                        "The randomized game " + seed + " is selected, but the decomp version plays only the game as it "
-                       "is. To play the randomized game, start Wind Waker HD without the decomp version.",
+                       "is. To play the randomized game, start " WWHD_PRODUCT_NAME " without the decomp version.",
                        {"Play the game as it is", "Quit"}) == 1)
             return 1;
     }
@@ -752,7 +753,7 @@ int main(int argc, char** argv) {
 #else
             const std::string message = "The files of randomized game " + seed + " are missing (its folder was deleted). "
                                         "Its saves stay.\n\nPlay the normal game with its own saves, or quit and make "
-                                        "or import the seed again in setup (hold Shift while starting Wind Waker HD: "
+                                        "or import the seed again in setup (hold Shift while starting " WWHD_PRODUCT_NAME ": "
                                         "Randomized games).";
             const std::vector<std::string> buttons{"Play the normal game", "Quit"};
 #endif
@@ -760,15 +761,15 @@ int main(int argc, char** argv) {
             // (test aid: WWHD_NO_HOST_INPUT runs with WWHD_TEST_RANDOMIZER_PLAY_NORMAL=1 choose Play the normal game)
             const bool test_normal = getenv("WWHD_NO_HOST_INPUT") && getenv("WWHD_TEST_RANDOMIZER_PLAY_NORMAL");
             if (buttons.size() > 1 &&
-                (test_normal || ask_player("Wind Waker HD: randomized game not found", message, buttons) == 0)) {
+                (test_normal || ask_player(WWHD_PRODUCT_NAME ": randomized game not found", message, buttons) == 0)) {
                 std::string why;
                 mods::code::play_normal_game(why);  // (ends this process when it starts the normal game)
                 LOG("[randomizer] cannot start the normal game: %s", why.c_str());
-                ask_player("Wind Waker HD: randomized game not found", "The normal game could not be started: " + why +
-                           ".\n\nRun setup (hold Shift while starting Wind Waker HD), choose Randomized games, then "
+                ask_player(WWHD_PRODUCT_NAME ": randomized game not found", "The normal game could not be started: " + why +
+                           ".\n\nRun setup (hold Shift while starting " WWHD_PRODUCT_NAME "), choose Randomized games, then "
                            "Play this beside The game as it is.", {"Quit"});
             } else if (buttons.size() == 1) {
-                ask_player("Wind Waker HD: randomized game not found", message, buttons);
+                ask_player(WWHD_PRODUCT_NAME ": randomized game not found", message, buttons);
             }
             return 1;
         }
@@ -780,12 +781,12 @@ int main(int argc, char** argv) {
 #else
             const std::string message = "The files of randomized game " + seed + " do not match its prepared game code "
                                         "(another seed was made or installed in their place). Run setup again (hold "
-                                        "Shift while starting Wind Waker HD): under Randomized games choose Play this "
+                                        "Shift while starting " WWHD_PRODUCT_NAME "): under Randomized games choose Play this "
                                         "(or Prepare and play this) for the game you want; a seed from the official "
                                         "randomizer: Import seed... with its complete output folder.";
 #endif
             LOG("[randomizer] %s", message.c_str());
-            ask_player("Wind Waker HD: prepare this seed", message, {"Quit"});
+            ask_player(WWHD_PRODUCT_NAME ": prepare this seed", message, {"Quit"});
             return 1;
         }
     } else if (const char* gone = getenv(randomizer_fallback::kNoticeEnv); gone && *gone) {
@@ -842,7 +843,7 @@ int main(int argc, char** argv) {
             std::string why;
             if (!save_folder::legacy_randomizer_preflight(config::save_dir, host::config_dir(), save_override, why)) {
                 LOG("[save-folder] %s", why.c_str());
-                ask_player("Wind Waker HD: separate randomized saves", why, {"Quit"});
+                ask_player(WWHD_PRODUCT_NAME ": separate randomized saves", why, {"Quit"});
                 return 1;
             }
         }

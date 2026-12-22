@@ -3,6 +3,7 @@
 // (runModal), not a sheet.
 #import <AppKit/AppKit.h>
 
+#include "product_name.h"
 #include "player_question.h"
 
 #include <cstdlib>
@@ -45,7 +46,7 @@ int ask_on_main(const std::string& title, const std::string& text, const std::ve
 
         NSAlert* alert = [NSAlert new];
         alert.alertStyle = NSAlertStyleWarning;
-        alert.messageText = [NSString stringWithUTF8String:title.c_str()] ?: @"Wind Waker HD";
+        alert.messageText = [NSString stringWithUTF8String:title.c_str()] ?: @WWHD_PRODUCT_NAME;
         alert.informativeText = [NSString stringWithUTF8String:text.c_str()] ?: @"";
         for (const auto& b : buttons) [alert addButtonWithTitle:[NSString stringWithUTF8String:b.c_str()] ?: @"?"];
         LOG("[question] %s (%zu buttons)", title.c_str(), buttons.size());

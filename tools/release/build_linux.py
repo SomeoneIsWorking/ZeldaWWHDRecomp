@@ -6,7 +6,7 @@
                    [--decomp] [--zig DIR]
 
 The runtime is built with the zig pinned in tools/installer/toolchains.json against placeholder game code, SDL3 in
-an Ubuntu 22.04 container (sdl.Containerfile, podman), and both are packaged (package.py) and guarded (guard.py). Output: OUT/WindWakerHD-VERSION-linux-ARCH/
+an Ubuntu 22.04 container (sdl.Containerfile, podman), and both are packaged (package.py) and guarded (guard.py). Output: OUT/PACKAGE-VERSION-linux-ARCH/
 and its .zip. Downloads and build trees stay in WORK, so a second build compiles only what changed.
 --decomp adds the parts of setup's decomp version (two more builds). --zig: an unpacked zig of the pinned version.
 """
@@ -22,6 +22,8 @@ import subprocess
 import sys
 import tarfile
 import urllib.request
+
+import product
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -140,7 +142,7 @@ def main():
                   targets=("wwhd",))
             parts += [f"--{name}-build", work / f"rel-{name}"]
 
-    package = a.out.resolve() / f"WindWakerHD-{a.version}-linux-{arch}"
+    package = a.out.resolve() / f"{product.PACKAGE}-{a.version}-linux-{arch}"
     for old in (package, package.with_name(package.name + ".zip")):
         if old.exists():
             sys.exit(f"{old} is there already: remove it or give another --version")

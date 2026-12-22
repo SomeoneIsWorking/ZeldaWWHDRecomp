@@ -4,7 +4,7 @@
 usage: appimage.py PKG_DIR --out OUT_DIR [--appimagetool PATH] [--runtime-file PATH]
        appimage.py --extract-runtime APPIMAGE OUT_FILE
 
-PKG_DIR is the WindWakerHD-VERSION-linux-ARCH folder tools/release/package.py produced (with
+PKG_DIR is the PACKAGE-VERSION-linux-ARCH folder tools/release/package.py produced (with
 wind-waker-hd, tools/, sdk/, portable.txt, ...). An AppImage mount is read-only, so the result
 drops portable.txt: setup then keeps the game, its code, saves and settings in the per-user
 folders (~/.local/share/wwhd and ~/.config/wwhd, setup.py default_data_dir) instead of next to
@@ -25,6 +25,8 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+
+import product
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 # the project's own icon (not game data: guard.py sees it like any other PNG)
@@ -99,7 +101,7 @@ def add_runtime_licenses(appdir):
 
 
 APPRUN = """#!/bin/sh
-# Wind Waker HD (AppImage): start the release's launcher (next to tools/ and sdk/).
+# AppImage: start the release's launcher (next to tools/ and sdk/).
 # This image is read-only: the setup keeps the game, its code, saves and settings in the
 # per-user folders (issue #55), never beside this file. Portable use is the AppImage runtime's
 # standard one: a folder "<this file>.home" next to the AppImage (--appimage-portable-home
@@ -115,7 +117,7 @@ exec "$(dirname "$0")/wind-waker-hd" "$@"
 
 DESKTOP = """[Desktop Entry]
 Type=Application
-Name=Wind Waker HD
+Name=@NAME@
 Comment=The Wind Waker HD (native PC port); the first start prepares the game from your own disc dump
 Exec=wind-waker-hd
 Icon=wwhd
@@ -126,7 +128,7 @@ Actions=setup;
 [Desktop Action setup]
 Name=Setup (repair, update, change the game)
 Exec=wind-waker-hd --setup
-"""
+""".replace("@NAME@", product.NAME)
 
 
 def host_arch():
@@ -253,7 +255,7 @@ def make_appdir(pkg, appdir):
     """PKG_DIR as an AppDir: no portable.txt (read-only mount), plus AppRun, .desktop and the icon."""
     # data/ is an installation, portable.txt would send every write into the read-only mount
     # (setup.py PORTABLE, host::portable)
-    # the zip's own "Wind Waker HD.desktop" (an `sh -c 'cd ...'` launcher for the unpacked folder) is
+    # the zip's own .desktop file (an `sh -c 'cd ...'` launcher for the unpacked folder) is
     # not a valid entry inside an AppImage, and appimagetool validates every .desktop at the root;
     # the AppImage gets its own wwhd.desktop below
     shutil.copytree(pkg, appdir, symlinks=True,
@@ -276,7 +278,7 @@ def main():
             sys.exit("usage: appimage.py --extract-runtime APPIMAGE OUT_FILE")
         return extract_runtime(sys.argv[2], sys.argv[3])
     ap = argparse.ArgumentParser()
-    ap.add_argument("pkg", help="the WindWakerHD-VERSION-linux-ARCH folder package.py produced")
+    ap.add_argument("pkg", help="the PACKAGE-VERSION-linux-ARCH folder package.py produced")
     ap.add_argument("--out", required=True, help="where to write the .AppImage")
     ap.add_argument("--appimagetool", help="appimagetool to use (default: one on PATH, else the pinned download)")
     ap.add_argument("--runtime-file", help="the pinned AppImage runtime (RUNTIME; default: download it); "
