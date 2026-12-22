@@ -16,6 +16,7 @@ inline float active_factor(bool on, float f) { return on ? clamp_factor(f) : 1.f
 
 // ---- Link's procedures (daPy_lk_c::daPy_PROC; the WWHD ids match the GameCube ones) ----
 constexpr uint32_t kProcWHideMove = 0x15;       // PROC_WHIDE_MOVE: sidling along a wall
+constexpr uint32_t kProcPushMove = 0x33, kProcPullMove = 0x34;  // pushing and pulling a block
 constexpr uint32_t kProcLadderUpStart = 0x38;   // LADDER_UP_START, UP_END, DOWN_START, DOWN_END
 constexpr uint32_t kProcLadderMove = 0x3C;      // LADDER_MOVE: one rung up or down
 inline bool is_ladder_proc(uint32_t p) { return p >= kProcLadderUpStart && p <= kProcLadderMove; }
@@ -43,8 +44,9 @@ inline float anm_getter_factor(AnmGetter g, uint32_t proc, float ivy, float hang
 // Ladders move Link by the animation's root motion (posMove, m34C2 = 5), so a faster clip climbs
 // faster with hands and feet in step. Sidling blends the foot motion with mNormalSpeed; the clip
 // and the speed are scaled together (see traversal.cpp). Every other procedure: 1.
-inline float anim_rate_factor(uint32_t proc, float ladder, float sidle) {
+inline float anim_rate_factor(uint32_t proc, float ladder, float sidle, float push = 1.f) {
     if (is_ladder_proc(proc)) return ladder;
+    if (proc == kProcPushMove || proc == kProcPullMove) return push;
     if (proc == kProcWHideMove) return sidle;
     return 1.f;
 }
@@ -76,6 +78,21 @@ inline int ladder_steps_per_rung(float rate, bool merge_rest) {
     int steps = 1;
     for (float frame = 0.f; frame < 9.999f; frame = std::min(frame + rate, 9.999f)) ++steps;
     return merge_rest ? steps - 1 : steps;
+}
+
+// ---- pushing and pulling blocks ----
+// A block moves one square per step of its own (daObjMovebox::Act_c, daObjTribox::Act_c) and carries Link along. The
+// step is a countdown the position is eased over, so a shorter countdown is a faster push that ends on the same square.
+constexpr float kPushFactor = 2.f;  // the dial's start
+inline int16_t push_steps(int16_t stock, float k) {
+    return stock <= 1 ? stock : int16_t(std::max(1L, std::lround(float(stock) / k)));
+}
+// how long Link has leaned on the block, as the game's threshold should see it
+inline int16_t push_count(int16_t stock, float k) { return int16_t(std::min(32767L, std::lround(float(stock) * k))); }
+// a countdown from `total` that the game lowers by one per step: what it should read before that
+inline int16_t push_countdown(int16_t left, int16_t total, float k) {
+    const long step = std::lround(float(total - left) / k) + 1;
+    return int16_t(std::max(1L, total - std::lround(float(step) * k) + 1));
 }
 
 // ---- the ship (daShip_c::procSteerMove 0247E854) ----

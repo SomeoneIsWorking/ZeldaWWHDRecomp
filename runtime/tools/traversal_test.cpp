@@ -28,6 +28,27 @@ static void test_off_is_stock() {
     assert(sail_target(37.5f, false, 1.f, 1.f) == 37.5f && sail_target(37.5f, true, 1.f, 1.f) == 37.5f);
 }
 
+static void test_pushing() {
+    for (int16_t n = 0; n < 60; n++) assert(push_steps(n, 1.f) == n && push_count(n, 1.f) == n);
+    for (int16_t left = 1; left <= 20; left++) assert(push_countdown(left, 20, 1.f) == left);
+    assert(push_steps(30, 2.f) == 15 && push_steps(1, 3.f) == 1 && push_steps(0, 2.f) == 0);
+    assert(push_count(5, 2.f) == 10 && push_count(30000, 3.f) == 32767);
+    // the countdown only moves on, ends at 0 and takes 20 / k steps
+    for (float k : {1.f, 1.5f, 2.f, 3.f}) {
+        int16_t left = 20;
+        int steps = 0;
+        while (left > 0) {
+            const int16_t before = left;
+            left = int16_t(push_countdown(left, 20, k) - 1);
+            assert(left < before && left >= 0);
+            steps++;
+        }
+        assert(std::abs(float(steps) - 20.f / k) < 1.f);
+    }
+    assert(anim_rate_factor(0x33, 1.f, 1.f, 2.f) == 2.f && anim_rate_factor(0x34, 1.f, 1.f, 2.f) == 2.f);
+    assert(anim_rate_factor(0x32, 1.f, 1.f, 2.f) == 1.f);
+}
+
 static void test_procedures() {
     // ladders: the four mount/dismount procedures and the rung; nothing else
     for (uint32_t proc = 0; proc < 256; ++proc) {
@@ -126,6 +147,7 @@ int main() {
     test_clamp();
     test_off_is_stock();
     test_procedures();
+    test_pushing();
     test_ivy_hang();
     test_ladder_rewrite();
     test_ladder_rest();

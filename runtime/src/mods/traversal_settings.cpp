@@ -6,6 +6,7 @@
 //   WWHD_MOD_SIDLE_SPEED=1     faster sidling   (WWHD_MOD_SIDLE_FACTOR=1.5)
 //   WWHD_MOD_IVY_SPEED=1       faster ivy climbing (WWHD_MOD_IVY_FACTOR=1.5)
 //   WWHD_MOD_HANG_SPEED=1      faster moving along a ledge while hanging (WWHD_MOD_HANG_FACTOR=1.5)
+//   WWHD_MOD_PUSH_SPEED=1      faster pushing and pulling of blocks (WWHD_MOD_PUSH_FACTOR=2)
 //   WWHD_MOD_SAIL_SPEED=1      sailing speed    (WWHD_MOD_SAIL_FACTOR=1.5 normal sail,
 //                                                WWHD_MOD_SWIFT_SAIL_FACTOR=1.5 Swift Sail)
 //   WWHD_MOD_AUTO_WIND=1       the wind follows the boat with the normal sail
@@ -26,9 +27,9 @@ bool env_on(const char* n) {
     const char* e = getenv(n);
     return e && atoi(e) != 0;
 }
-float env_factor(const char* n) {
+float env_factor(const char* n, float start = traversal::kDefaultFactor) {
     const char* e = getenv(n);
-    return traversal::clamp_factor(e ? (float)atof(e) : traversal::kDefaultFactor);
+    return traversal::clamp_factor(e ? (float)atof(e) : start);
 }
 std::atomic<bool> g_ladder{env_on("WWHD_MOD_LADDER_SPEED")};
 std::atomic<float> g_ladder_factor{env_factor("WWHD_MOD_LADDER_FACTOR")};
@@ -38,6 +39,8 @@ std::atomic<bool> g_ivy{env_on("WWHD_MOD_IVY_SPEED")};
 std::atomic<float> g_ivy_factor{env_factor("WWHD_MOD_IVY_FACTOR")};
 std::atomic<bool> g_hang{env_on("WWHD_MOD_HANG_SPEED")};
 std::atomic<float> g_hang_factor{env_factor("WWHD_MOD_HANG_FACTOR")};
+std::atomic<bool> g_push{env_on("WWHD_MOD_PUSH_SPEED")};
+std::atomic<float> g_push_factor{env_factor("WWHD_MOD_PUSH_FACTOR", traversal::kPushFactor)};
 std::atomic<bool> g_sail{env_on("WWHD_MOD_SAIL_SPEED")};
 std::atomic<float> g_sail_normal{env_factor("WWHD_MOD_SAIL_FACTOR")};
 std::atomic<float> g_sail_swift{env_factor("WWHD_MOD_SWIFT_SAIL_FACTOR")};
@@ -76,6 +79,10 @@ bool hang_speed() { return g_hang.load(kRelaxed); }
 void set_hang_speed(bool on) { g_hang = on; }
 float hang_speed_factor() { return g_hang_factor.load(kRelaxed); }
 void set_hang_speed_factor(float f) { g_hang_factor = traversal::clamp_factor(f); }
+bool push_speed() { return g_push.load(kRelaxed); }
+void set_push_speed(bool on) { g_push = on; }
+float push_speed_factor() { return g_push_factor.load(kRelaxed); }
+void set_push_speed_factor(float f) { g_push_factor = traversal::clamp_factor(f); }
 bool sail_speed() { return g_sail.load(kRelaxed); }
 void set_sail_speed(bool on) { g_sail = on; }
 float sail_speed_normal_factor() { return g_sail_normal.load(kRelaxed); }
@@ -99,7 +106,7 @@ void set_leaf_rise(bool on) { g_leaf = on; }
 float leaf_rise_height() { return float(g_leaf_height.load(kRelaxed)); }
 void set_leaf_rise_height(float percent) { g_leaf_height = std::clamp(int(percent + 0.5f), 25, 400); }
 
-bool traversal_anim() { return ladder_speed() || sidle_speed(); }
+bool traversal_anim() { return ladder_speed() || sidle_speed() || push_speed(); }
 float traversal_getter_factor(int getter, uint32_t proc) {
     return traversal::anm_getter_factor(traversal::AnmGetter(getter), proc,
                                         traversal::active_factor(ivy_speed(), ivy_speed_factor()),
@@ -107,7 +114,8 @@ float traversal_getter_factor(int getter, uint32_t proc) {
 }
 float traversal_anim_factor(uint32_t proc) {
     return traversal::anim_rate_factor(proc, traversal::active_factor(ladder_speed(), ladder_speed_factor()),
-                                       traversal::active_factor(sidle_speed(), sidle_speed_factor()));
+                                       traversal::active_factor(sidle_speed(), sidle_speed_factor()),
+                                       traversal::active_factor(push_speed(), push_speed_factor()));
 }
 
 }  // namespace mods

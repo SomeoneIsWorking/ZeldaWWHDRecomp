@@ -711,6 +711,8 @@ void install_menu(NSWindow* tv) {
             @"Climbing ivy and vines is faster, up, down and sideways", "ivy-speed.factor", mods::ivy_speed_factor);
     factors(@"Faster ledge hanging", "hang-speed", ^BOOL { return mods::hang_speed(); },
             @"Moving along a ledge while hanging from it is faster", "hang-speed.factor", mods::hang_speed_factor);
+    factors(@"Faster pushing", "push-speed", ^BOOL { return mods::push_speed(); },
+            @"Blocks are pushed and pulled faster, still one square at a time", "push-speed.factor", mods::push_speed_factor);
     toggle(gp, @"Sailing speed", ^BOOL { return mods::sail_speed(); }, ^(BOOL on) { mods::manager::set_enabled("sail-speed", on); },
            @"Multiplies the speed the wind gives the boat; the jump keeps its normal height");
     for (auto [title, key, value] : {std::tuple{@"    Normal sail", "sail-speed.normal", mods::sail_speed_normal_factor},

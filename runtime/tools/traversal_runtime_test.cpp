@@ -91,6 +91,16 @@ extern "C" void f_0242A218_orig(Cpu* c) {
 extern "C" void f_02417FF4_orig(Cpu* c) { c->f[1].ps0 = c->f[1].ps1 = 0.8; c->r[3] = 0x77; }
 extern "C" void f_024291E0_orig(Cpu* c) { c->f[1].ps0 = c->f[1].ps1 = 0.6; c->r[3] = 0x77; }
 extern "C" void f_02427D8C_orig(Cpu* c) { c->f[1].ps0 = c->f[1].ps1 = 1.2; c->r[3] = 0x77; }
+// a waiting block: starts a 30-frame step once Link has leaned on it for 10 frames
+constexpr uint32_t kBox = 0x11020000;
+extern "C" void f_02379308_orig(Cpu* c) {
+    const uint32_t box = c->r[3];
+    if ((int16_t)ld16(box + 0x756) < 10) return;
+    st32(box + 0x41C, 1), st16(box + 0x756, 0), st16(box + 0x75C, 30), setf(box + 0x748, 32768.f / 30.f);
+}
+extern "C" void f_023AA7A4_orig(Cpu* c) { st16(c->r[3] + 0x4E8, (uint16_t)(ld16(c->r[3] + 0x4E8) - 1)); }
+extern "C" void hook_02379308(Cpu*);
+extern "C" void hook_023AA7A4(Cpu*);
 extern "C" void hook_02417FF4(Cpu*);
 extern "C" void hook_024291E0(Cpu*);
 extern "C" void hook_02427D8C(Cpu*);
@@ -108,6 +118,36 @@ static void all_off() {
     mods::set_auto_wind(false);
     mods::set_ivy_speed(false);
     mods::set_hang_speed(false);
+    mods::set_push_speed(false);
+}
+
+static void test_pushing() {
+    auto lean = [] {  // frames of leaning until the step starts
+        st32(kBox + 0x41C, 0), st16(kBox + 0x756, 0), st16(kBox + 0x75C, 0);
+        int frames = 0;
+        while (ld32(kBox + 0x41C) != 1) {
+            st16(kBox + 0x756, (uint16_t)(ld16(kBox + 0x756) + 1));  // Link's push callback
+            Cpu c{}; c.r[3] = kBox;
+            hook_02379308(&c);
+            frames++;
+        }
+        return frames;
+    };
+    auto turn = [] {
+        st16(kBox + 0x4E8, 20);
+        int frames = 0;
+        for (; (int16_t)ld16(kBox + 0x4E8) > 0; frames++) {
+            Cpu c{}; c.r[3] = kBox;
+            hook_023AA7A4(&c);
+        }
+        return frames;
+    };
+    all_off();
+    assert(lean() == 10 && ld16(kBox + 0x75C) == 30 && f32(kBox + 0x748) == 32768.f / 30.f && turn() == 20);
+    mods::set_push_speed(true);
+    assert(mods::push_speed_factor() == 2.f);
+    assert(lean() == 5 && ld16(kBox + 0x75C) == 15 && f32(kBox + 0x748) == 32768.f / 15.f && turn() == 10);
+    all_off();
 }
 
 static void test_ivy_hang() {
@@ -426,7 +466,8 @@ static void test_ship_turning() {
 }
 
 int main() {
-    map(kLink); map(kShip); map(0x10460000); map(0x10470000);
+    map(kLink);
+    map(kBox); map(kShip); map(0x10460000); map(0x10470000);
 #ifdef TRAVERSAL_GUEST_STEERING
     map(0x10030000);
     setf(0x1003A484, 100.f); setf(0x1003A344, 3.f); setf(0x1003A530, 4.f);
@@ -439,6 +480,7 @@ int main() {
     test_ship();
     test_ship_turning();
     test_ivy_hang();
+    test_pushing();
     test_off_identical();  // switching off again goes back to the stock path
     return 0;
 }

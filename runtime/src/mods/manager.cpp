@@ -68,6 +68,9 @@ const Entry catalogue[] = {
     {"hang-speed", "Faster ledge hanging", "Gameplay",
      "Move along a ledge faster while hanging from it. The animation plays faster.",
      "WWHD_MOD_HANG_SPEED", hang_speed, set_hang_speed},
+    {"push-speed", "Faster pushing", "Gameplay",
+     "Push and pull blocks faster. A block still moves one square at a time.",
+     "WWHD_MOD_PUSH_SPEED", push_speed, set_push_speed},
     {"sail-speed", "Sailing speed", "Gameplay",
      "Sail faster, with separate multipliers for the normal sail and the Swift Sail.",
      "WWHD_MOD_SAIL_SPEED", sail_speed, set_sail_speed},
@@ -133,6 +136,7 @@ const NumberOption traversal_catalogue[] = {
     {"mod.sidle-speed.factor", "sidle-speed.factor", "WWHD_MOD_SIDLE_FACTOR", sidle_speed_factor, set_sidle_speed_factor},
     {"mod.ivy-speed.factor", "ivy-speed.factor", "WWHD_MOD_IVY_FACTOR", ivy_speed_factor, set_ivy_speed_factor},
     {"mod.hang-speed.factor", "hang-speed.factor", "WWHD_MOD_HANG_FACTOR", hang_speed_factor, set_hang_speed_factor},
+    {"mod.push-speed.factor", "push-speed.factor", "WWHD_MOD_PUSH_FACTOR", push_speed_factor, set_push_speed_factor},
     {"mod.sail-speed.normal", "sail-speed.normal", "WWHD_MOD_SAIL_FACTOR", sail_speed_normal_factor, set_sail_speed_normal_factor},
     {"mod.sail-speed.swift", "sail-speed.swift", "WWHD_MOD_SWIFT_SAIL_FACTOR", sail_speed_swift_factor, set_sail_speed_swift_factor},
 };

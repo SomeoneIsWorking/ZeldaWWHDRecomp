@@ -159,6 +159,10 @@ bool hang_speed();                        // faster moving along a ledge while h
 void set_hang_speed(bool on);
 float hang_speed_factor();
 void set_hang_speed_factor(float factor);
+bool push_speed();                        // faster pushing and pulling of blocks
+void set_push_speed(bool on);
+float push_speed_factor();
+void set_push_speed_factor(float factor);
 bool sail_speed();                        // sailing speed, one factor per sail
 void set_sail_speed(bool on);
 float sail_speed_normal_factor();         // the normal sail

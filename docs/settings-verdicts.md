@@ -158,7 +158,7 @@ decided yet.
 | Run boost time, cooldown, bar | Out | |
 | Ladder, sidle, ivy, ledge and climbing speed | Keep | Climbing: Fast, Original |
 | Sailing speed, Swift Sail speed | Keep | Sailing: Fast, Original |
-| Pushing and pulling speed (does not exist yet) | Keep | Pushing: Fast, Original |
+| Pushing and pulling speed | Keep | Pushing: Fast, Original |
 | Jump anywhere, double jump, no automatic jumps | Out | |
 | Deku Leaf: wave to rise, height | Out | |
 | Item ring | Out | |

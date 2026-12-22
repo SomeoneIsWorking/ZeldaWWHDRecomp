@@ -9,3 +9,5 @@
 02417FF4  # daPy_lk_c::getLadderMoveAnmSpeed: ivy up / down (ladders keep their own path): times the ivy factor
 024291E0  # daPy_lk_c::getClimbMoveAnmSpeed: ivy sideways: times the ivy factor
 02427D8C  # daPy_lk_c::getHangMoveAnmSpeed: along a ledge while hanging: times the hang factor
+02379308  # daObjMovebox::Act_c::mode_wait: pushing: the lean count and the length of the step it starts
+023AA7A4  # daObjTribox::Act_c::mode_block_walk: pushing: the triangular block's countdown

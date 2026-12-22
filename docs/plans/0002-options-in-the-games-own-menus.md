@@ -74,6 +74,11 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
 
 ## Progress
 
+- The new menu is written: a first page and the pages Picture, Controls, Change buttons, Faster Link, More and Mods
+  ([settings-page.md](../settings-page.md)). Pushing blocks faster exists now. Not yet seen in the running game.
+- Not in it yet: aiming by tilting and mouse speed. Save states and the randomizer are still only in the overlay window,
+  which Esc or holding Select opens, so that window cannot be closed off from players yet.
+
 - The settings are listed with proposed verdicts in [settings-verdicts.md](../settings-verdicts.md), waiting for a
   decision together with the first menu design.
 - The first frames of the audit (Ally, v0.6.2, 360 pad, one-screen play): Automatic and Xbox show the same Xbox

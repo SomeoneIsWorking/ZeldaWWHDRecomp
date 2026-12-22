@@ -31,6 +31,10 @@
 //   Automatic wind: on the Swift Sail branch the game calls dKyw_tact_wind_set(0, angle of the
 //   boat's heading) every steering step (0247E9FC); site 0247E988 (the normal-sail branch) makes the
 //   same call when the toggle is on. The Swift Sail's sound, sail swap and speed stay its own.
+// Pushing: a waiting block (daObjMovebox::Act_c::mode_wait 02379308) counts how long Link leans on it, then starts a
+//   step: mWalkTimer frames, eased with mWalkAngleStep = 0x8000 / mWalkTimer. The hook lets the count reach its
+//   threshold sooner and shortens the step it started. The triangular block (daObjTribox::Act_c::mode_block_walk
+//   023AA7A4) turns over a fixed 20 frames; its countdown is moved on instead. Link's walk clip follows in setFrameCtrl.
 // Off means identical: every hook checks its switch first and then runs only the original code.
 // 60 fps: all of this runs inside the game's own procedures, once per execute of Link or the ship,
 //   and writes only rates and targets (never per-step amounts), so interpolation (40/60/120/240)
@@ -46,6 +50,8 @@ void f_02417FF4_orig(Cpu* c);  // daPy_lk_c::getLadderMoveAnmSpeed (ladders, ivy
 void f_024291E0_orig(Cpu* c);  // daPy_lk_c::getClimbMoveAnmSpeed (ivy sideways)
 void f_02427D8C_orig(Cpu* c);  // daPy_lk_c::getHangMoveAnmSpeed (along a ledge while hanging)
 void f_02427CA8_orig(Cpu* c);  // daPy_lk_c::procLadderMove
+void f_02379308_orig(Cpu* c);  // daObjMovebox::Act_c::mode_wait
+void f_023AA7A4_orig(Cpu* c);  // daObjTribox::Act_c::mode_block_walk
 void f_0242A218_orig(Cpu* c);  // daPy_lk_c::setBlendWHideMoveAnime(f32)
 }
 
@@ -58,6 +64,14 @@ constexpr uint32_t kMaxNormalSpeed = 0x3C4;    // daPy_py_c::mMaxNormalSpeed (Ga
 constexpr uint32_t kProcTimer = 0x6916;        // mProcVar0.m34D0 (s16; GameCube 0x34D0)
 constexpr uint32_t kLadderSide = 0x69C0;       // mProcVar6.m3570 (GameCube 0x3570): which hand is up
 const uint32_t kChangeLadderMoveProc = GC(0x0242757C);  // daPy_lk_c::changeLadderMoveProc(int)
+// daObjMovebox::Act_c
+constexpr uint32_t kBoxMode = 0x41C;           // mMode; 1 = walking one square
+constexpr uint32_t kBoxAngleStep = 0x748;      // mWalkAngleStep (f32)
+constexpr uint32_t kBoxCounts = 0x754;         // mMomentCnt[4] (s16)
+constexpr uint32_t kBoxTimer = 0x75C;          // mWalkTimer (s16)
+// daObjTribox::Act_c
+constexpr uint32_t kTriboxTimer = 0x4E8;       // mModeTimer (s16)
+constexpr int16_t kTriboxSteps = 20;
 // daShip_c
 constexpr uint32_t kShapeAngleY = 0x32A;       // shape_angle.y
 constexpr uint32_t kShipMode = 0x635;          // mCurMode; MODE_STEER_MOVE = 1
@@ -204,4 +218,30 @@ extern "C" void hook_02427D8C(Cpu* c) {
     const uint32_t link = c->r[3];
     f_02427D8C_orig(c);
     if (mods::hang_speed()) scale_getter(c, link, AnmGetter::kHang);
+}
+
+// ---- pushing and pulling blocks (r3 = the block) ----
+extern "C" void hook_02379308(Cpu* c) {
+    const float k = active_factor(mods::push_speed(), mods::push_speed_factor());
+    if (k == 1.f) return f_02379308_orig(c);
+    const uint32_t box = c->r[3];
+    int16_t stock[4], seen[4];
+    for (uint32_t i = 0; i < 4; i++) {
+        stock[i] = (int16_t)ld16(box + kBoxCounts + 2 * i), seen[i] = push_count(stock[i], k);
+        st16(box + kBoxCounts + 2 * i, (uint16_t)seen[i]);
+    }
+    f_02379308_orig(c);
+    for (uint32_t i = 0; i < 4; i++)  // (the game clears them when Link lets go)
+        if ((int16_t)ld16(box + kBoxCounts + 2 * i) == seen[i]) st16(box + kBoxCounts + 2 * i, (uint16_t)stock[i]);
+    if (ld32(box + kBoxMode) != 1) return;
+    const int16_t steps = push_steps((int16_t)ld16(box + kBoxTimer), k);
+    if (steps <= 0) return;
+    st16(box + kBoxTimer, (uint16_t)steps);
+    st32(box + kBoxAngleStep, f32_as_u32(32768.f / float(steps)));
+}
+extern "C" void hook_023AA7A4(Cpu* c) {
+    const float k = active_factor(mods::push_speed(), mods::push_speed_factor());
+    const uint32_t timer = c->r[3] + kTriboxTimer;
+    if (k != 1.f) st16(timer, (uint16_t)push_countdown((int16_t)ld16(timer), kTriboxSteps, k));
+    f_023AA7A4_orig(c);
 }
