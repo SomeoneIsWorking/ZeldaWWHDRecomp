@@ -34,16 +34,27 @@ Shown by comparing the state after a skip with the state after watching, on seve
 
 ## Progress
 
-The skip runs in the game ([cutscene-skip.md](../cutscene-skip.md)). Compared with watching on 2026-12-22 on the Ally,
-with `runtime/tools/cutscene_skip_scenario.py`:
+The skip runs in the game ([cutscene-skip.md](../cutscene-skip.md)). Compared with watching on 2026-12-22 on the Ally
+with `runtime/tools/cutscene_skip_scenario.py`, several runs at once on a busy machine:
 
-| Cutscene | Warp | State | Time to skip |
-| --- | --- | --- | --- |
-| Getting the Hero's Shield | `LinkRM:0:201:9` | same | 9 s |
-| Meeting the Deku Tree | `Omori:0:213:8` | same | 45 s |
+| Cutscene | Warp | After the skip | Steps | Time |
+| --- | --- | --- | --- | --- |
+| Getting the Hero's Shield | `LinkRM:0:201:9` | same state | 1057 | 8 s |
+| Meeting the Deku Tree | `Omori:0:213:8` | same state | 2980 | 41 s; 14 s run alone |
+| The Master Sword | `kenroom:0:200:-1` | same state | 2576 | 28 s |
+| Jabun, then the sea | `Pjavdou:0:200:8` | same state | 2056 | 27 s |
+| Hyrule Castle's intro | `Hyroom:0:0:-1` | same state | 632 | 6 s |
+| Caught in the mansion | `majroom:0:0:-1` | same state | 85 | 1 s |
+| Finding the sister, to Windfall | `Mjtower:0:16:-1` | same save, stage and place | 5738 | 50 s; 34 s beside one other run |
+
+In the last one Link faces another way only because the watching run pressed A at the boat after the scene.
+
+- Beedle's greeting (`Obshop:1:0:-1`) stops where the shop begins, with the notice.
+- Arriving in Hyrule by that warp (`Hyrule:0:219:-1`) never ends, watched or skipped: the skip gives up and says so.
+- The hint, its fill, the black cover and the notice were looked at in frames.
 
 Still to do:
 
-- it is far too slow to count as over in a moment (the machine was busy, but the longer scene ran 2841 steps);
-- more cutscenes: one that changes stage, a pearl, one with a question, one with gameplay inside;
-- a look at the hint, the cover and the notice.
+- a plain yes/no question, and conducting the Wind Waker inside an event, seen in the game;
+- long scenes: about 3 to 5 ms a step, so a scene of three minutes takes some 30 s. What is left is the game's own logic;
+- the hint names the Wii U's + and uses the overlay's font: that belongs to plan 0002.

@@ -153,8 +153,7 @@ bool cutscene_skip_more_steps() {
     if (!ld32(info + kPlayer)) return false;  // a stage loads: its steps only wait for the loader and audio threads
     // the event is over and no stage change follows: the player's first steps are shown ones
     if (!ld8(info + kEventMode) && !ld8(info + kNextStageEnable)) return false;
-    const PlayContext c = play_context();
-    if (needs_player(c) != Stop::kNone || c.has(kInPlay) || needs_painting(c)) return false;
+    if (!g_machine.may_run_unpainted(play_context(), step())) return false;
     if (g_frame_steps && clk::now() - g_frame_start >= kFrameBudget) return false;
     g_frame_steps++;
     return true;

@@ -80,3 +80,6 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
   letters on the HUD and in the item menu. Found: the buttons keep the game's pale round art, "Crouch" covers the RT
   label, and the game's A action is on Xbox B (confirm on the right-hand button).
 - Nothing is built yet.
+
+Seen 2026-12-22 while testing the cutscene skip, to replace with the rest of the wording: the TV's pause screen says
+"Look at the Wii U GamePad.", and the skip's hint says "Hold + to skip" with an Xbox pad.

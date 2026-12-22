@@ -19,7 +19,7 @@ constexpr double kNoticeSeconds = 4;                   // why a skip stopped ear
 constexpr uint64_t kPlaySteps = 4;                     // control held this many steps ends the skip (events chain)
 constexpr uint64_t kStallSteps = 1800;                 // no progress of the event for a minute of game time
 constexpr uint64_t kConductStallSteps = 300;           // the same while Link holds the Wind Waker
-constexpr uint64_t kIconSteps = 3;                     // the "go on" icon stays up this long before A
+constexpr uint64_t kIconSteps = 15;                    // the "go on" icon is up this long before the game takes A
 
 enum class Stop : uint8_t { kNone, kDone, kQuestion, kInput, kMenu, kStalled, kCancelled };
 
@@ -47,7 +47,7 @@ inline Stop needs_player(const PlayContext& c) {
 }
 
 // A message is up and neither opens, types nor closes. Its icon, a choice and a question are known only from a painted frame
-// (PlayContext reads the drawn panes), so no step goes unpainted then.
+// (PlayContext reads the drawn panes).
 constexpr uint8_t kMesgOpening = 2, kMesgTyping = 6, kMesgClosing = 18;
 inline bool needs_painting(const PlayContext& c) {
     return c.mesg_status != 0 && c.mesg_status != kMesgOpening && c.mesg_status != kMesgTyping && c.mesg_status != kMesgClosing;
@@ -66,6 +66,11 @@ public:
     bool skipping() const { return skipping_; }
     bool pressing() const { return pressing_; }  // A is given to the game on this read
     Stop stop() const { return stop_; }
+    // May a step go unpainted? A page is painted until its icon is seen, and once more right before A.
+    bool may_run_unpainted(const PlayContext& c, uint64_t step) const {
+        return needs_player(c) == Stop::kNone && !c.has(kInPlay) &&
+               (!needs_painting(c) || (icon_ && step - icon_since_ + 1 < kIconSteps));
+    }
     // 0..1 of the hold; the hint shows from the first press until it runs out
     float hold(double now) const { return down_since_ < 0 ? 0.f : float(std::clamp((now - down_since_) / kHoldSeconds, 0.0, 1.0)); }
     bool hint(double now) const { return !skipping_ && now < hint_until_; }
@@ -120,9 +125,11 @@ private:
         if (in.step - progress_step_ >= (conducting ? kConductStallSteps : kStallSteps))
             return end(conducting ? Stop::kInput : Stop::kStalled, in.now), 0;
         // a page waits for A: pressed for one frame, let go for the next
-        if (!c.has(kKeyIcon)) icon_ = false;
-        else if (!icon_) icon_ = true, icon_since_ = in.step;
-        pressing_ = icon_ && in.step - icon_since_ >= kIconSteps;
+        // (a reading of the icon runs out over unpainted steps: the page keeps it, but A needs a fresh one)
+        const bool icon = c.has(kKeyIcon);
+        if (!icon && !needs_painting(c)) icon_ = false;
+        if (icon && !icon_) icon_ = true, icon_since_ = in.step;
+        pressing_ = icon && icon_ && in.step - icon_since_ >= kIconSteps;
         if (pressing_) icon_ = false;
         return pressing_ ? kBtnA : 0;
     }

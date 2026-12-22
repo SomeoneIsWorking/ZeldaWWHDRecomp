@@ -1,6 +1,6 @@
 # Skipping cutscenes
 
-Not yet shown in the running game: see plan [0001](plans/0001-real-cutscene-skip.md).
+What has been shown in the running game: plan [0001](plans/0001-real-cutscene-skip.md).
 
 Hold **+** for 0.8 seconds during a cutscene and the rest of it runs through behind a black picture, silent, until
 Link is under control again. A short press only shows the hint. The option is *Skip cutscenes*
@@ -23,12 +23,16 @@ the music are the event's own.
 - An extra step is a whole frame of the game that is never painted. What painting would end, the step ends itself: the
   models' jobs on the `update_ubo` thread (027F9AC0, 027F9A10, 027F9A7C) and the draw lists (025F03C4). Without that a
   job or a list outlives the model it belongs to.
+- An extra step keeps the game's draw methods, a third of its cost, because they are part of the logic: the play scene's
+  draw moves the collision and changes the stage (025AF8A0), and an actor's draw decides whether it runs on the next
+  step (`fopAc_Draw` 025D4654, `fopAcCnd_NODRAW_e`).
 - Before each extra step the game's loader threads are waited for (at most 200 ms).
 - The clock's rate follows the steps run per host time, up to 32 times.
 - While a stage loads (no Link yet) no extra steps run: they would only wait for the loader and audio threads.
-- While a message is up and waits, every step is painted: its icon and a question are read from what the
-  game draws.
-- A page of text gets A for one frame once its icon has been up for 3 steps. Text appears at once (`instant_text.cpp`), as with the Instant text option.
+- The icon of a waiting page, and a question, are read from what the game draws. So a page is painted until its icon is
+  seen, and once more on the step before A.
+- A page gets A for one frame once its icon has been up for 15 steps: the game takes no A sooner. Text appears at once
+  (`instant_text.cpp`), as with the Instant text option.
 
 ## What ends it
 

@@ -55,13 +55,13 @@ int main() {
             assert(!a);
         }
         bool last = false;
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 80; i++) {
             const uint32_t b = r.step(kEvent | kMessage | kKeyIcon);
             assert(b == 0 || b == kBtnA);
             assert(!(last && b));
             last = b != 0, presses += last;
         }
-        assert(presses >= 2 && presses <= int(40 / kIconSteps));
+        assert(presses >= 2 && presses <= int(80 / kIconSteps));
     }
     {  // steps go unpainted while no message is up or its text is typed; what a waiting page shows must be painted
         PlayContext c{};
@@ -72,6 +72,25 @@ int main() {
         }
         c.mesg_status = 14;
         assert(needs_painting(c));
+    }
+    {  // a waiting page is painted until its icon is seen, then again on the step right before A
+        Run r;
+        r.start();
+        r.c.mesg_status = 14;
+        r.step(kEvent | kMessage);
+        assert(!r.m.may_run_unpainted(r.c, r.in.step));
+        r.step(kEvent | kMessage | kKeyIcon);
+        const uint64_t seen = r.in.step;
+        assert(r.m.may_run_unpainted(r.c, seen));
+        assert(r.m.may_run_unpainted(r.c, seen + kIconSteps - 2));
+        assert(!r.m.may_run_unpainted(r.c, seen + kIconSteps - 1));
+        // the reading has run out when the next painted step reads the pad: no A yet, and no new wait
+        r.in.step = seen + kIconSteps;
+        assert(r.step(kEvent | kMessage) == 0 && !r.m.may_run_unpainted(r.c, r.in.step));
+        assert(r.step(kEvent | kMessage | kKeyIcon) == kBtnA);
+        r.step(kEvent | kMessage | kKeyIcon);
+        r.c.flags |= kChoice;
+        assert(!r.m.may_run_unpainted(r.c, r.in.step));
     }
     const struct { uint32_t flag; Stop stop; } stops[] = {
         {kChoice, Stop::kQuestion}, {kQuestion, Stop::kQuestion}, {kNumberEntry, Stop::kQuestion}, {kShop, Stop::kQuestion},
