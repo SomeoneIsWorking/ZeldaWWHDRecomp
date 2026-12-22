@@ -53,3 +53,6 @@ headstart.bin
 # GitLab CI (ci/gitlab/gh_steps.py): emulated actions/cache and upload-artifact folders
 /.gitlab-ci-cache/
 /.gitlab-ci-artifacts/
+
+# long-lived local inputs (game pictures, tools)
+/env-assets/
