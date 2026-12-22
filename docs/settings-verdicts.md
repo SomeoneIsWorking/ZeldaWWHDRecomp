@@ -155,8 +155,7 @@ decided yet.
 | Enemy lock-on: on, range, cycling | Out | |
 | Quick-use locked items | Out | |
 | Run and swim speed, boost, cooldown, bar | Out | |
-| Ladder, sidle, ivy, ledge and climbing speed | Out | |
-| Sailing speed, Swift Sail speed | Out | |
+| Ladder, sidle, ivy, ledge and climbing speed; sailing speed, Swift Sail speed | Keep | Climbing and sailing: Fast, Original |
 | Jump anywhere, double jump, no automatic jumps | Out | |
 | Deku Leaf: wave to rise, height | Out | |
 | Item ring | Out | |
@@ -192,4 +191,4 @@ decided yet.
 - **Picture**: Picture quality, Movement, Picture shape, Hearts and buttons, Full screen (desktop).
 - **Controls**: Button pictures, A and B, Change buttons, Camera up and down, Camera left and right, Camera speed,
   Vibration, Aim by tilting and Mouse speed (only with that hardware).
-- **Gameplay**: Skip cutscenes, Text, Doors and loading, Sailing wind.
+- **Gameplay**: Skip cutscenes, Text, Doors and loading, Climbing and sailing, Sailing wind.
