@@ -22,7 +22,8 @@ first menu design are made while the test device is off.
 - Values already in a player's settings.ini keep working.
 - Everything is quick to reach with a gamepad alone.
 - Conveniences that save the player time, such as faster climbing and faster pushing, stay reachable in the menu
-  (2026-12-22). Faster pushing does not exist yet and has to be made.
+  (2026-12-22). A faster boat and a wind that always blows forward belong to them (2026-12-22): **Faster Link ›
+  Sailing** and **Sailing wind**.
 
 ## The game's own look
 
