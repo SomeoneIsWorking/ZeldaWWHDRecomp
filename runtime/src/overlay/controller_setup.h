@@ -57,13 +57,8 @@ inline void apply_face(input_map::Mapping& v, Face face, const input_map::FaceLa
         apply_face_layout(v, FaceLayout::kPosition);
         return;
     }
-    int out[4];
-    if (labels && face_bindings_from_labels(labels, out)) {
-        for (int i = 0; i < 4; i++) v.pad[kA + i] = out[i];
-        v.face_auto = false;
-    } else {
-        apply_face_layout(v, FaceLayout::kLabels);
-    }
+    if (labels && apply_pad_layout(v, labels)) v.face_auto = false;
+    else apply_face_layout(v, FaceLayout::kXbox);
 }
 
 // The assignment the setup makes: the controller gets its own bindings, freshly made (the defaults
@@ -161,6 +156,7 @@ struct State {
     bool open_now = false;     // the dialog opens this frame
     std::string guid, name;    // the controller being set up
     Face face = Face::kPosition;
+    bool face_from_pad = true;  // not yet set from the pad's own labels: an Xbox pad starts on Xbox
     Layout layout = Layout::kOriginal;
     int jump_pad = input_map::kPadNone;
     BindingCapture capture;
@@ -256,6 +252,11 @@ inline Answer frame(State& s, const input_map::Mapping& m, const Io& io) {
         return answer;
     }
     if (s.step == Step::kClosed) return answer;
+    if (s.face_from_pad && io.labels) {
+        const auto family = input_map::pad_family_from_labels(io.labels);
+        s.face = family == input_map::PadFamily::kXbox ? Face::kLetters : Face::kPosition;
+        s.face_from_pad = family == input_map::PadFamily::kUnknown;
+    }
     const bool own = s.takes_controller();
     if (!popup::begin(kTitle, s.open_now, ImGui::GetFontSize() * 26, !own)) return answer;
     s.open_now = false;
@@ -266,24 +267,20 @@ inline Answer frame(State& s, const input_map::Mapping& m, const Io& io) {
     switch (s.step) {
     case Step::kFace:
         ImGui::TextUnformatted("Face buttons");
-        note("The game knows only the Wii U GamePad: each of its buttons is pressed by one of yours.");
-        if (detail::radio("By position, as on the Wii U GamePad", s.face == Face::kPosition)) s.face = Face::kPosition;
+        if (detail::radio("Original, as on the Wii U GamePad", s.face == Face::kPosition)) s.face = Face::kPosition;
         note("The bottom button is the sword (the Wii U's B), the right one the action button (A).");
-        if (detail::radio("By the letters on the buttons", s.face == Face::kLetters)) s.face = Face::kLetters;
-        note("The button marked A is the action button, B the sword, X and Y item buttons.");
+        if (detail::radio("Xbox", s.face == Face::kLetters)) s.face = Face::kLetters;
+        note("A is the action button, X the sword and B goes back; B and Y are item buttons.");
         break;
     case Step::kLayout:
         ImGui::TextUnformatted("Layout");
         if (detail::radio("Original", s.layout == Layout::kOriginal)) s.layout = Layout::kOriginal;
-        note("Every button as on the Wii U. Jump anywhere and the moon jump (when on) on L1, which the game "
-             "doesn't use while you play.");
+        note("Jump anywhere and the moon jump, when on, are on L1.");
         if (detail::radio("Jump on an item button", s.layout == Layout::kJumpOnItem)) s.layout = Layout::kJumpOnItem;
-        note("Jump anywhere on one of the three item buttons. That item can't be used from the controller; "
-             "the other two can.");
+        note("That button's item can't be used from the controller.");
         if (detail::radio("Jump on any button, its use moved to L1", s.layout == Layout::kJumpAnywhere))
             s.layout = Layout::kJumpAnywhere;
-        note("Jump anywhere on a button of your choice (a face button, for example). What it did moves to L1, "
-             "so nothing is lost. Both jump layouts switch Jump anywhere on.");
+        note("Both jump layouts switch Jump anywhere on.");
         break;
     case Step::kJumpButton: {
         ImGui::TextUnformatted(s.layout == Layout::kJumpOnItem ? "Press the item button that should jump"

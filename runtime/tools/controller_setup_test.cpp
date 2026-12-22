@@ -129,9 +129,9 @@ void pure() {
         assert(!view.preset.gamecube && !view.preset.saved);
         assert(view.pad[kZL]==Mapping::defaults().pad[kZL]);
     }
-    // by letters: an Xbox pad's bottom A is the Wii U's A; a Nintendo pad's bottom B stays B (as by position)
+    // the Xbox choice: an Xbox pad's X is the sword; a Nintendo pad's bottom B stays B (as by position)
     r = cs::build(m, "g1", "Pad", cs::Face::kLetters, cs::Layout::kOriginal, kPadNone, xbox);
-    assert(r.mapping.controllers[0].pad[kA] == kPadA && r.mapping.controllers[0].pad[kB] == kPadB);
+    assert(face_layout(view_for(r.mapping, 0)) == FaceLayout::kXbox);
     r = cs::build(m, "g1", "Pad", cs::Face::kLetters, cs::Layout::kOriginal, kPadNone, nintendo);
     assert(r.mapping.controllers[0].pad[kA] == kPadB && r.mapping.controllers[0].pad[kB] == kPadA);
     r = cs::build(m, "g1", "Pad", cs::Face::kLetters, cs::Layout::kOriginal, kPadNone, nullptr);  // unknown: Xbox
@@ -154,7 +154,7 @@ void pure() {
     // a second setup of the same controller replaces its profile, never adds one
     Mapping twice = cs::build(m, "g1", "Pad", cs::Face::kPosition, cs::Layout::kJumpAnywhere, kPadA, xbox).mapping;
     twice = cs::build(twice, "g1", "Pad", cs::Face::kLetters, cs::Layout::kOriginal, kPadNone, xbox).mapping;
-    assert(twice.controllers.size() == 1 && twice.controllers[0].pad[kA] == kPadA && twice.controllers[0].pad[kB] == kPadB);
+    assert(twice.controllers.size() == 1 && twice.controllers[0].pad[kA] == kPadA && twice.controllers[0].pad[kB] == kPadX);
     // Try it: what a button does
     auto d = cs::describe(q, kPadA);
     assert(d.size() == 2 && d[0].find("Jump") == 0 && d[1].find("Jump") == 0);
@@ -260,7 +260,10 @@ void flows(const Case& c, const char* dir) {
         assert(up(cs::kTitle) && f.s.step == cs::Step::kFace);
         on_screen(cs::kTitle);
         ui.save(dir, "2-face");
-        f.click("By the letters on the buttons");
+        assert(f.s.face == cs::Face::kLetters);  // an Xbox pad starts on Xbox
+        f.click("Original, as on the Wii U GamePad");
+        assert(f.s.face == cs::Face::kPosition);
+        f.click("Xbox");
         assert(f.s.face == cs::Face::kLetters);
         f.click("Next");
         assert(f.s.step == cs::Step::kLayout);
@@ -296,6 +299,7 @@ void flows(const Case& c, const char* dir) {
         f.s.begin("g2", "8BitDo Pro 2", false);
         f.frames(20);
         assert(f.s.step == cs::Step::kFace);
+        f.click("Original, as on the Wii U GamePad");
         f.click("Next");
         f.click("Jump on an item button");
         f.click("Next");

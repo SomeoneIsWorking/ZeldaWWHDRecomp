@@ -981,7 +981,14 @@ void automatic_test() {
     auto mapping = input_map::Mapping::defaults();
     input_map::set_face_auto(mapping, true);
     assert(mapping.face_auto);
-    assert(input_map::face_layout(mapping) == input_map::FaceLayout::kLabels);
+    assert(input_map::face_layout(mapping) == input_map::FaceLayout::kXbox);
+    // the Xbox layout read in a menu: B's picture is B, a B named in a text is the play button, X
+    input_map::set_current(mapping, false);
+    input_map::set_menu_context(true);
+    assert(input_map::active_prompt_style().buttons[1] == 1 && input_map::text_prompt_style().buttons[1] == 2);
+    input_map::set_menu_context(false);
+    assert(input_map::active_prompt_style().buttons[1] == 2 && input_map::text_prompt_style().buttons[1] == 2);
+    input_map::apply_face_layout(mapping, input_map::FaceLayout::kLabels);
     input_map::set_current(mapping, false);
     expect_current();
     assert(expect_xbox && expect_tint);

@@ -1418,7 +1418,7 @@ static NSTextField* label(NSString* s) {
     else if (_st.m.face_auto) self.faceLayout.selectedSegment = 2;
     else {
         FaceLayout fl = face_layout(_st.m);
-        self.faceLayout.selectedSegment = fl == FaceLayout::kCustom ? -1 : fl == FaceLayout::kLabels ? 1 : 0;
+        self.faceLayout.selectedSegment = fl == FaceLayout::kCustom || fl == FaceLayout::kXbox ? -1 : fl == FaceLayout::kLabels ? 1 : 0;
     }
 }
 

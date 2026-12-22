@@ -363,6 +363,46 @@ static void test_touch_face() {
     CHECK(touch_face::buttons(0, Mapping::defaults()) == 0);
 }
 
+// The Xbox layout: A acts and confirms, B goes back, X is the sword; B holds the Wii U's X item in play.
+static void test_xbox_layout() {
+    Mapping m = Mapping::defaults();
+    apply_face_layout(m, FaceLayout::kXbox);
+    CHECK(face_layout(m) == FaceLayout::kXbox && !m.face_auto);
+    const auto read = [&](std::initializer_list<int> held) {
+        float v[kPadCount] = {};
+        for (int p : held) v[p] = 1;
+        return controller_state(m, v);
+    };
+    const uint32_t A = action_bit(kA), B = action_bit(kB), X = action_bit(kX), Y = action_bit(kY);
+    CHECK(read({kPadA}).buttons == A && menu_buttons(read({kPadA})) == A);
+    CHECK(read({kPadB}).buttons == X && menu_buttons(read({kPadB})) == B);
+    CHECK(read({kPadX}).buttons == B && menu_buttons(read({kPadX})) == X);
+    CHECK(read({kPadY}).buttons == Y && menu_buttons(read({kPadY})) == Y);
+    CHECK(prompt_style(m, PadFamily::kXbox).buttons == (std::array<int, 4>{0, 2, 1, 3}));
+    CHECK(prompt_style(menu_prompt_view(m), PadFamily::kXbox).buttons == (std::array<int, 4>{0, 1, 2, 3}));
+
+    MenuGate g;
+    CHECK(g.apply(read({}), true) == 0 && !g.menus());
+    CHECK(g.apply(read({}), true, true) == 0 && g.menus());         // first person: B goes back
+    CHECK(g.apply(read({kPadB}), true, true) == B);
+    CHECK(g.apply(read({kPadB}), true, false) == B && g.menus());   // left it: B stays "back" until let go
+    CHECK(g.apply(read({}), true, false) == 0 && !g.menus());
+    CHECK(g.apply(read({kPadB}), true, false) == X);                // B's item held out ...
+    CHECK(g.apply(read({kPadB}), true, true) == X);                 // ... stays held while the game's B says Cancel
+    CHECK(g.apply(read({kPadB, kPadX}), true, true) == (X | B));    // X cancels
+    CHECK(g.apply(read({}), true, true) == 0);
+    CHECK(g.apply(read({kPadA}), true, false) == A && !g.menus());  // A is the same in both: no wait
+    CHECK(g.apply(read({kPadB}), false) == 0 && g.menus());         // into a menu: a B held from play does not go back
+    CHECK(g.apply(read({}), false) == 0);
+    CHECK(g.apply(read({kPadB}), false) == B);
+
+    set_pad_binding(m, kMenuBack, kPadY);
+    CHECK(face_layout(m) == FaceLayout::kCustom);
+    apply_face_layout(m, FaceLayout::kXbox);
+    apply_face_layout(m, FaceLayout::kPosition);
+    CHECK(m.pad == Mapping::defaults().pad);
+}
+
 static void test_face_auto() {
     using FL = FaceLabel;
     // the four labels of a pad, south (kPadA), east (kPadB), west (kPadX), north (kPadY)
@@ -403,7 +443,7 @@ static void test_face_auto() {
 
     // the Automatic preset follows the noted labels
     Mapping m = Mapping::defaults();
-    CHECK(!m.face_auto && face_layout(m) == FaceLayout::kPosition);
+    CHECK(m.face_auto && face_layout(m) == FaceLayout::kPosition);
     note_face_labels(nintendo);
     CHECK(std::string(pad_label(kPadA)) == "B (bottom)");
     CHECK(std::string(pad_label(kPadB)) == "A (right)");
@@ -413,7 +453,10 @@ static void test_face_auto() {
     CHECK(m.face_auto && face_layout(m) == FaceLayout::kPosition);
     note_face_labels(xbox);
     set_face_auto(m, true);
-    CHECK(m.face_auto && face_layout(m) == FaceLayout::kLabels);
+    CHECK(m.face_auto && face_layout(m) == FaceLayout::kXbox);
+    note_face_labels(ps);
+    set_face_auto(m, true);
+    CHECK(face_layout(m) == FaceLayout::kPosition && m.pad[kMenuConfirm] == kPadNone && m.pad[kMenuBack] == kPadNone);
     note_face_labels(gc);
     set_face_auto(m, true);
     CHECK(m.face_auto && face_layout(m) == FaceLayout::kCustom);
@@ -459,7 +502,7 @@ static void test_face_auto() {
     note_face_labels(xbox);
     set_face_auto(live, true);
     set_current(live);
-    CHECK(face_layout(current()) == FaceLayout::kLabels);
+    CHECK(face_layout(current()) == FaceLayout::kXbox);
     note_face_labels(nintendo);  // the pad changed: the bindings follow
     CHECK(face_layout(current()) == FaceLayout::kPosition);
     uint32_t g = generation();
@@ -828,8 +871,14 @@ static void test_json_roundtrip() {
     m.invert_camera_x = false;
     j = to_json(m);
     CHECK(press(r, {kVK_ANSI_W}).ly == 1);    // move stick not inverted
-    // the Automatic preset is the one face state that is stored
-    CHECK(to_json(Mapping::defaults()).find("face_layout") == std::string::npos);
+    // whether the preset is Automatic is stored
+    CHECK(to_json(Mapping::defaults()).find("\"face_layout\": \"auto\"") != std::string::npos);
+    m.face_auto = false;
+    CHECK(from_json(to_json(m), r, &err) && r == m);
+    // an older file without the key: the untouched former default becomes Automatic, a changed set stays
+    CHECK(from_json("{}", r, &err) && r.face_auto);
+    CHECK(from_json(R"({"controller": {"A": "Y", "B": "A"}})", r, &err) && !r.face_auto);
+    CHECK(from_json(R"({"controller": {"MenuConfirm": "A"}})", r, &err) && !r.face_auto);
     m.face_auto = true;
     j = to_json(m);
     CHECK(j.find("\"face_layout\": \"auto\"") != std::string::npos);
@@ -2789,6 +2838,7 @@ int main() {
     test_apple_face_normalization();
     test_named_face_labels();
     test_face_layout();
+    test_xbox_layout();
     test_face_auto();
     test_prompts();
     test_nintendo_prompts();

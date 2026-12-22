@@ -8,6 +8,9 @@ what is on `devel` and not released yet (also in the
 ## Next update
 
 ### New
+- **Xbox layout.** On an Xbox controller A acts, talks and confirms, B goes back and X swings the sword; the item of the
+  Wii U's X is on B. The button pictures follow what works at that moment. **Controls › Face buttons › Original** brings
+  the Wii U's places back; your own bindings are kept (docs/controller-input.md).
 - **Skip cutscenes.** Hold **+** during a cutscene to skip the rest of it: it races by without sound, so the game
   ends up where watching would have left it. Questions and parts you play stop the
   skip. **Mods › Built-in › Skip cutscenes**, on by default (docs/cutscene-skip.md).

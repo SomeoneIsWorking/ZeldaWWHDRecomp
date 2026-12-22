@@ -3344,6 +3344,12 @@ void controls_controller_page(input_map::Mapping& m, bool pro) {
         input_map::apply_face_layout(m, input_map::FaceLayout::kLabels);
         edit_set(m);
     }
+    flow::next(flow::check(input_map::face_layout_label(input_map::FaceLayout::kXbox)));
+    if (radio(input_map::face_layout_label(input_map::FaceLayout::kXbox),
+              !m.face_auto && !m.preset.gamecube && fl == input_map::FaceLayout::kXbox)) {
+        input_map::apply_face_layout(m, input_map::FaceLayout::kXbox);
+        edit_set(m);
+    }
     if (input_map::automatic_face_available(g_edit_controller)) {
         flow::next(flow::check("automatic"));
         if (radio("automatic", m.face_auto)) {
@@ -3351,9 +3357,9 @@ void controls_controller_page(input_map::Mapping& m, bool pro) {
             edit_set(m);
         }
     }
-    help("Which physical button does each Wii U action. By position: right is A, bottom B, "
-         "top X and left Y. By label: A does A, B does B, X does X and Y does Y. Automatic "
-         "reads the connected pad's labels. The Prompts page chooses how those buttons "
+    help("Which physical button does each Wii U action. Original: right is A, bottom B, "
+         "top X and left Y. By label: A does A, B does B, X does X and Y does Y. Xbox: A acts and confirms, "
+         "X is the sword, B goes back and holds the item of the Wii U's X. Automatic picks Xbox for an Xbox pad. The Prompts page chooses how those buttons "
          "look in the game. Only the four face bindings change.");
     if (m.face_auto) {
         disabled_after(std::string("Using ") + input_map::face_layout_label(fl));

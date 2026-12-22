@@ -1,7 +1,7 @@
 ---
 id: 0002
 title: Options in the game's own menus, and Xbox buttons everywhere
-status: planned
+status: in-progress
 created: 2026-12-22
 ---
 
@@ -79,7 +79,13 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
 - The first frames of the audit (Ally, v0.6.2, 360 pad, one-screen play): Automatic and Xbox show the same Xbox
   letters on the HUD and in the item menu. Found: the buttons keep the game's pale round art, "Crouch" covers the RT
   label, and the game's A action is on Xbox B (confirm on the right-hand button).
-- Nothing is built yet.
+- The Xbox layout works in the running game (Ally, 2026-12-22, raw pad inputs, frames looked at): talking and *Next* on A,
+  the sword on X, B's item on B, *Back* on B in the item screen, the telescope, the Picto Box and first person, X
+  cancelling a boomerang aimed with B, and dialog text naming the buttons that work in play. With Xbox pads connected
+  and no controls file, Automatic picks it.
+- Not seen yet: the boat and carrying (the early test save has no boat), and Medli and Makar.
+- Open: the item screen labels B's slot X, because B is *Back* there. It is what works on that screen, but the item is
+  used with B afterwards.
 
 Seen 2026-12-22 while testing the cutscene skip, to replace with the rest of the wording: the TV's pause screen says
 "Look at the Wii U GamePad.", and the skip's hint says "Hold + to skip" with an Xbox pad.

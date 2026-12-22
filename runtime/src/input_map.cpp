@@ -317,6 +317,7 @@ Mapping Mapping::defaults() {
     };
     for (int a = 0; a < kActionCount; a++) m.pad[a] = pads[a];
     apply_face_layout(m, FaceLayout::kPosition);
+    m.face_auto = true;
     return m;
 }
 
@@ -325,6 +326,19 @@ Mapping Mapping::defaults() {
 namespace {
 const int kFaceByPosition[4] = {kPadB, kPadA, kPadY, kPadX};  // by position (default)
 const int kFaceByLabel[4] = {kPadA, kPadB, kPadX, kPadY};     // by label (Xbox)
+const int kFaceXbox[4] = {kPadA, kPadX, kPadB, kPadY};        // in play; outside it by label
+
+bool xbox_menus(const Mapping& m) { return m.pad[kMenuConfirm] == kPadA && m.pad[kMenuBack] == kPadB; }
+
+void set_faces(Mapping& m, const int faces[4]) {
+    if (face_layout(m) == FaceLayout::kXbox) m.pad[kMenuConfirm] = m.pad[kMenuBack] = kPadNone;  // they are its own
+    for (int i = 0; i < 4; i++) m.pad[kA + i] = faces[i];
+}
+void set_xbox_faces(Mapping& m) {
+    set_faces(m, kFaceXbox);
+    m.pad[kMenuConfirm] = kPadA;
+    m.pad[kMenuBack] = kPadB;
+}
 
 // The four face bindings as the prompts show them: Wii U A/B/X/Y -> host face index 0..3, or -1
 // when the set cannot be told apart. When a virtual action takes a face button its game action
@@ -371,20 +385,21 @@ bool by_label(const std::array<int, 4>& faces) {
 }  // namespace
 
 FaceLayout face_layout(const Mapping& m) {
-    bool pos = true, lab = true;
+    bool pos = true, lab = true, xbox = xbox_menus(m);
     for (int i = 0; i < 4; i++) {
         pos &= m.pad[kA + i] == kFaceByPosition[i];
         lab &= m.pad[kA + i] == kFaceByLabel[i];
+        xbox &= m.pad[kA + i] == kFaceXbox[i];
     }
-    return pos ? FaceLayout::kPosition : lab ? FaceLayout::kLabels : FaceLayout::kCustom;
+    return xbox ? FaceLayout::kXbox : pos ? FaceLayout::kPosition : lab ? FaceLayout::kLabels : FaceLayout::kCustom;
 }
 
 void apply_face_layout(Mapping& m, FaceLayout layout) {
     if (layout == FaceLayout::kCustom) return;
     m.preset.gamecube = false;
     m.face_auto = false;  // a preset is a choice, not a pad's to make
-    const int* src = layout == FaceLayout::kLabels ? kFaceByLabel : kFaceByPosition;
-    for (int i = 0; i < 4; i++) m.pad[kA + i] = src[i];
+    if (layout == FaceLayout::kXbox) return set_xbox_faces(m);
+    set_faces(m, layout == FaceLayout::kLabels ? kFaceByLabel : kFaceByPosition);
 }
 
 int face_input(int action) {
@@ -404,8 +419,9 @@ int menu_input(int action) {
 
 const char* face_layout_label(FaceLayout l) {
     switch (l) {
-    case FaceLayout::kPosition: return "by position (Nintendo)";
-    case FaceLayout::kLabels: return "by label (Xbox)";
+    case FaceLayout::kPosition: return "original";
+    case FaceLayout::kLabels: return "by label";
+    case FaceLayout::kXbox: return "Xbox";
     default: return "custom";
     }
 }
@@ -592,6 +608,20 @@ bool face_bindings_from_labels(const FaceLabel labels[4], int out[4]) {
     return true;
 }
 
+bool apply_pad_layout(Mapping& m, const FaceLabel labels[4]) {
+    int out[4];
+    if (!face_bindings_from_labels(labels, out)) return false;
+    switch (pad_family_from_labels(labels)) {
+    case PadFamily::kXbox:
+        if (labels[1] == FaceLabel::kX) set_faces(m, out);  // a GameCube pad: its A is at the bottom too
+        else set_xbox_faces(m);
+        break;
+    case PadFamily::kPlayStation: set_faces(m, kFaceByPosition); break;
+    default: set_faces(m, out);
+    }
+    return true;
+}
+
 PadFamily pad_family_from_labels(const FaceLabel labels[4]) {
     for (int i = 0; i < 4; i++)
         if (labels[i] == FaceLabel::kCross || labels[i] == FaceLabel::kCircle || labels[i] == FaceLabel::kSquare ||
@@ -729,7 +759,7 @@ void set_pad_binding(Mapping& m, int action, int pad) {
     if (action < 0 || action >= kActionCount) return;
     if (m.pad[action] != pad) m.preset.gamecube = false;
     m.pad[action] = pad;
-    if (action <= kY) m.face_auto = false;  // a hand-edited face binding is nobody's preset
+    if (action <= kY || is_menu(action)) m.face_auto = false;  // a hand-edited face binding is nobody's preset
 }
 
 std::vector<int> key_users(const Mapping& m, int code, int except) {
@@ -1227,6 +1257,12 @@ PromptStyle active_prompt_style() {
     return prompt_style(menu_context() ? menu_prompt_view(v) : v, pad_family(), input_device());
 }
 
+PromptStyle text_prompt_style() {
+    const Mapping v = active_view(current());
+    if (face_layout(v) != FaceLayout::kXbox) return active_prompt_style();
+    return prompt_style(v, pad_family(), input_device());
+}
+
 void store_view(Mapping& m, const Mapping& view, int index) {
     if (index < 0 || index >= (int)m.controllers.size()) {
         auto controllers = m.controllers;
@@ -1292,7 +1328,10 @@ void merge_buttons(input::PadState& s, const input::PadState& b) {
     set_menu_buttons(s, menu);
 }
 
-uint32_t MenuGate::apply(const input::PadState& s, bool play) {
+uint32_t MenuGate::apply(const input::PadState& s, bool actual_play, bool back) {
+    bool play = actual_play && !back;
+    if (actual_play && playing && in_play >= 0 && (s.menu_on | s.menu_off)) play = in_play != 0;
+    playing = actual_play;
     const uint32_t out = play ? s.buttons : menu_buttons(s);
     if (in_play >= 0 && play != (in_play != 0))
         held_back |= out & ~last & (s.menu_on | s.menu_off);  // only what the menu bindings change
@@ -1656,7 +1695,7 @@ std::string to_json(const Mapping& m) {
              "    \"left_stick_range\": %.3g,\n    \"right_stick_range\": %.3g,\n"
              "    \"skip_controller_selection\": %s,\n    \"invert_camera_y\": %s%s",
              m.deadzone, m.left_range, m.right_range, m.skip_controller_selection ? "true" : "false", m.invert_camera_y ? "true" : "false",
-             m.face_auto ? ",\n    \"face_layout\": \"auto\"" : "");
+             m.face_auto ? ",\n    \"face_layout\": \"auto\"" : ",\n    \"face_layout\": \"manual\"");
     o += opt + prompts + std::string(",\n    \"file_select_quit\": ") + (m.file_select_quit ? "true" : "false") + "\n  },\n";
     // per-controller bindings and the controllers that declined the setup (format 2)
     o += "  \"pad_preset\": " + preset_json(m.preset) + ",\n";
@@ -1793,8 +1832,6 @@ bool from_json(const std::string& text, Mapping& out, std::string* error) {
             m.home_button = h->s == "on" ? Mapping::HomeButton::kOn : h->s == "off" ? Mapping::HomeButton::kOff : Mapping::HomeButton::kAuto;
         if (const Json* i = op->get("l_turns_gamepad_page"); i && i->type == Json::Bool) m.l_turns_page = i->b;
         if (const Json* i = op->get("settings_pause_page"); i && i->type == Json::Bool) m.settings_pause_page = i->b;
-        // only "automatic" is stored: the two manual presets are the shape of the face bindings
-        if (const Json* f = op->get("face_layout"); f && f->type == Json::Str) m.face_auto = f->s == "auto";
         // button prompts (#143); an unknown value keeps the default
         if (const Json* p = op->get("button_prompts"); p && p->type == Json::Str) {
             if (p->s == "original") m.prompts = Mapping::Prompts::kOriginal;
@@ -1853,6 +1890,12 @@ bool from_json(const std::string& text, Mapping& out, std::string* error) {
             if (a == kSettings && !b.button && version < 2) b.button = kPadHome;
         }
     }
+    // Only whether the preset is Automatic is stored: the others are the shape of the face bindings. Older files wrote
+    // nothing for a chosen one; the former default becomes Automatic there, any other set stays.
+    const Json* options = root.get("options");
+    const Json* faces = options && options->type == Json::Obj ? options->get("face_layout") : nullptr;
+    if (faces && faces->type == Json::Str) m.face_auto = faces->s == "auto";
+    else m.face_auto = !m.preset.gamecube && !has_menu_bindings(m) && face_layout(m) == FaceLayout::kPosition;
     // Files from before Esc opened Settings keep custom keys; the untouched old default (F1, plus
     // Cmd+, in the macOS app) becomes the current one, unless a game input already uses Esc. Cmd+, stays
     // available on macOS as the app menu's fixed Settings... key (gfx/menu_shortcuts.h).
@@ -1973,27 +2016,20 @@ void note_face_labels(const FaceLabel labels[4]) {
         f != PadFamily::kUnknown && g_family.exchange((int)f, std::memory_order_relaxed) != (int)f)
         g_gen++;
     if (!m.face_auto) return;
-    int out[4];
-    if (!face_bindings_from_labels(labels, out)) return;
-    bool changed = false;
-    for (int i = 0; i < 4; i++) changed |= m.pad[kA + i] != out[i];
-    if (!changed) return;
-    for (int i = 0; i < 4; i++) m.pad[kA + i] = out[i];
-    set_current(m);
+    const auto before = m.pad;
+    if (apply_pad_layout(m, labels) && m.pad != before) set_current(m);
 }
 
 void set_face_auto(Mapping& m, bool on) {
     m.face_auto = on;
     if (on) m.preset.gamecube = false;
     if (!on) return;
-    int out[4];
     FaceLabel labels[4];
     {
         std::lock_guard<std::mutex> lk(g_labels_mu);
         for (int i = 0; i < 4; i++) labels[i] = g_labels[i];
     }
-    if (face_bindings_from_labels(labels, out))  // none noted: the bindings wait for a pad
-        for (int i = 0; i < 4; i++) m.pad[kA + i] = out[i];
+    apply_pad_layout(m, labels);  // none noted: the bindings wait for a pad
 }
 
 void load_startup() {

@@ -44,19 +44,21 @@ void pad_play_rules(input::PadState& p) {
     static std::mutex mu;
     static input_map::Mapping m;
     static uint32_t gen = 0;
+    static bool xbox = false;
     const bool in_play = play_context().has(playctx::kInPlay);
     std::lock_guard<std::mutex> lk(mu);  // VPAD and KPAD reads may come from two guest threads
     if (const uint32_t g = input_map::generation(); g != gen) {
         m = input_map::current();
         gen = g;
+        xbox = input_map::face_layout(input_map::active_view(m)) == input_map::FaceLayout::kXbox;
     }
     // Menu confirm / Menu back (issue #858): outside play the menus' A and B come from their own inputs
     // (input_map::menu_buttons); a button held across the change between the two is held back until let go
     {
         static input_map::MenuGate gate;
-        input_map::set_menu_context(!in_play);  // the button pictures follow the menu bindings outside play
         const uint32_t was = p.buttons;
-        p.buttons = gate.apply(p, in_play);
+        p.buttons = gate.apply(p, in_play, xbox && ctxbtn::back_word(play_context().b_action));
+        input_map::set_menu_context(gate.menus());  // the button pictures follow the menu bindings outside play
         if (trace_on() && p.buttons != was) trace("menu buttons: %04X -> %04X (%s)", was, p.buttons, in_play ? "in play" : "menus");
         p.menu_on = p.menu_off = 0;
     }

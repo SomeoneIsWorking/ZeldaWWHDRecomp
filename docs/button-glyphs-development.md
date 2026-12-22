@@ -13,6 +13,7 @@ and custom face bindings. Original always keeps the game's icons.
 |---|---|---|
 | By position | red B / green A / yellow Y / blue X | Circle / Cross / Triangle / Square |
 | By label | green A / red B / blue X / yellow Y | Cross / Circle / Square / Triangle |
+| Xbox | in play green A / blue X / red B / yellow Y; in menus and talks green A / red B / blue X / yellow Y | the same places |
 | Automatic | Uses the resolved face bindings | Uses the resolved face bindings |
 | Custom | Uses each bound host face button | Uses each bound host face button |
 

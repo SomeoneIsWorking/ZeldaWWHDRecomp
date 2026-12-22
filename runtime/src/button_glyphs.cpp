@@ -85,26 +85,36 @@ uint32_t signature(const PromptStyle& s) {
            (s.gamecube_colours ? 0x200u : 0u);
 }
 
-PromptStyle style() {
+struct Styles {
+    PromptStyle now;                              // the buttons as they work at this moment
+    std::array<int, 4> text = {0, 1, 2, 3};       // PromptStyle::buttons for a button named in a text
+};
+
+const Styles& styles() {
     // Per guest thread: layouts can be recorded on multiple cores. Each set_current (and a new pad
     // family or controller in use) invalidates the cached choice, including transitions through
     // custom bindings. The bindings are the controller in use's own when it has them
     // (input_map::active_view). No SDL/AppKit dependency, and nothing beyond a generation compare
     // per call.
     thread_local uint32_t generation = ~0u;
-    thread_local PromptStyle current;
+    thread_local Styles both;
+    PromptStyle& current = both.now;
     const uint32_t now = input_map::generation();
     if (now != generation) {
         current = input_map::active_prompt_style();
+        both.text = input_map::text_prompt_style().buttons;
         if (current.active()) labels_used.store(true, std::memory_order_relaxed);
-        const uint32_t sig = signature(current);
+        uint32_t sig = signature(current);
+        for (int i = 0; i < 3; ++i) sig |= uint32_t(both.text[i]) << (26 + 2*i);
         if (last_signature.exchange(sig, std::memory_order_relaxed) != sig && labels_used.load(std::memory_order_relaxed))
             forget_rebuilt();
         if (current.face == FaceStyle::kKeyboard) forget_rebuilt();
         generation = now;
     }
-    return current;
+    return both;
 }
+PromptStyle style() { return styles().now; }
+int text_button(int face) { return styles().text[face]; }
 bool restyled() { return style().active(); }
 
 // Restyled now, or it has been at least once in this session.
@@ -944,7 +954,7 @@ extern "C" void hook_0286E9F0(Cpu* c) {
     const int identity = face >= 0 ? face : hud_face;
     if (identity >= 0 && look.face == FaceStyle::kXbox) {
         constexpr uint32_t letters[] = {'A', 'B', 'X', 'Y'};
-        c->r[4] = face >= 0 ? 0xE000 + look.buttons[identity] : letters[look.buttons[identity]];
+        c->r[4] = face >= 0 ? 0xE000 + text_button(identity) : letters[look.buttons[identity]];
     }
     f_0286E9F0_orig(c);
     if (list && ld16(list + 4) == count + 1 && marking()) {
@@ -1173,12 +1183,12 @@ extern "C" void hook_028F7C7C(Cpu* c) {
         if (mark) set_flag_byte(quad + 0x2F, button_glyphs::rendered(ld8(quad + 0x2F), active));
         if (face >= 0 && hud_face < 0) {  // dialog/icon-font glyphs; HUD letters keep their ink
             if (look.face == FaceStyle::kXbox && look.colours) {
-                tint_word(saved, quad + 0x10, look.buttons[face], look.gamecube_colours);
-                tint_word(saved, quad + 0x14, look.buttons[face], look.gamecube_colours);
+                tint_word(saved, quad + 0x10, text_button(face), look.gamecube_colours);
+                tint_word(saved, quad + 0x14, text_button(face), look.gamecube_colours);
             } else if (shape_ready) {
                 if (look.face == FaceStyle::kGameCube)
                     atlas_quad(saved, quad, button_glyphs::gamecube_row(face), button_glyphs::kGameCubeBadgeColumn, c);  // message text
-                else atlas_quad(saved, quad, button_glyphs::shape_row(look.buttons[face], look.colours), true, c);
+                else atlas_quad(saved, quad, button_glyphs::shape_row(text_button(face), look.colours), true, c);
             }
         }
         if (face >= 0 && hud_face >= 0 && shape_ready)

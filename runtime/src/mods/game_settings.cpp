@@ -265,19 +265,22 @@ void register_controls() {
     {
         Item it;
         it.id = "controls.face-buttons", it.tab = "controls", it.label = "Face buttons", it.kind = Kind::Choice;
-        it.help = "Which button does A / B / X / Y: by position (right is A), by label, or automatic.";
-        it.choices = {"By position", "By label", "Automatic"};
+        it.help = "Xbox: A confirms, B goes back, X is the sword. Original: as on the Wii U. Automatic: by your controller.";
+        it.choices = {"Original", "By label", "Automatic", "Xbox"};
         it.get = [] {
             const M m = input_map::current();
             if (m.face_auto) return 2.0f;
-            return input_map::face_layout(m) == input_map::FaceLayout::kLabels ? 1.0f : 0.0f;
+            const auto layout = input_map::face_layout(m);
+            return layout == input_map::FaceLayout::kLabels ? 1.0f : layout == input_map::FaceLayout::kXbox ? 3.0f : 0.0f;
         };
         it.set = [](float v) {
             change_mapping([v](M& m) {
                 const int i = int(std::lround(v));
                 if (i == 2) return input_map::set_face_auto(m, true);
                 if (m.face_auto) input_map::set_face_auto(m, false);
-                input_map::apply_face_layout(m, i == 1 ? input_map::FaceLayout::kLabels : input_map::FaceLayout::kPosition);
+                input_map::apply_face_layout(m, i == 1   ? input_map::FaceLayout::kLabels
+                                                : i == 3 ? input_map::FaceLayout::kXbox
+                                                         : input_map::FaceLayout::kPosition);
             });
         };
         add(std::move(it));

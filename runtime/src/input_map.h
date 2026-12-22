@@ -161,7 +161,7 @@ struct Mapping {
     bool invert_camera_y = false;
     // The same for left/right (issue #604): the camera's reads of the right stick's X
     bool invert_camera_x = false;
-    bool face_auto = false;         // Automatic face preset: follow the dominant pad's labels
+    bool face_auto = true;         // Automatic face preset: follow the dominant pad's labels
     // In-game button prompts (issues #110, #141, #143; runtime/src/button_glyphs.cpp)
     enum class Prompts : uint8_t { kAuto, kOriginal, kXbox, kPlayStation, kGameCube, kKeyboard, kNintendo };
     enum class ShoulderNames : uint8_t { kAuto, kNintendo, kNumbered, kXbox };
@@ -210,8 +210,10 @@ bool auto_gamecube(Mapping& m, const std::string& guid, const std::string& name,
 //     one (Xbox B) is the Wii U's A, and X/Y are swapped the same way (Nintendo layout).
 //   kLabels: by label — the host button named A is the Wii U's A (Xbox convention: A accepts,
 //     B goes back; the X and Y items follow the printed labels too).
-//   kCustom: the four face bindings match neither preset.
-enum class FaceLayout { kPosition, kLabels, kCustom };
+//   kXbox: for Xbox pads. A acts and confirms, B goes back, X is the sword (the Wii U's B), and the item of
+//     the Wii U's X is on B. It is by label outside play, so its Menu confirm and Menu back are A and B.
+//   kCustom: the four face bindings match no preset.
+enum class FaceLayout { kPosition, kLabels, kCustom, kXbox };
 FaceLayout face_layout(const Mapping& m);
 void apply_face_layout(Mapping& m, FaceLayout layout);  // rewrites pad[kA..kY]; kCustom is a no-op
 const char* face_layout_label(FaceLayout l);            // for the UI
@@ -267,6 +269,9 @@ bool apple_face_workaround(const Mapping& m, AppleFaceLayout layout);
 // by-position preset. Returns false and leaves `out` alone when no label is known at all (there is
 // nothing to follow).
 bool face_bindings_from_labels(const FaceLabel labels[4], int out[4]);
+// The layout Automatic gives a pad with these labels: Xbox, else the printed letters (a PlayStation pad: by position).
+// False, and nothing changed, without a known label.
+bool apply_pad_layout(Mapping& m, const FaceLabel labels[4]);
 
 // The platform hosts call this whenever the dominant controller's labels may have changed
 // (connect, disconnect, startup). With face_auto on it rewrites pad[kA..kY] and saves; otherwise
@@ -378,6 +383,9 @@ FaceLayout recovered_face_layout(const Mapping& m);
 // and the pad family. generation() bumps when the controller in use changes, so a cached style
 // follows a switch to a controller with other bindings.
 PromptStyle active_prompt_style();
+// The same for a button named inside a text: with the Xbox layout a text means the buttons in play ("X swings the
+// sword"), also while the text itself is read with the menu buttons.
+PromptStyle text_prompt_style();
 // Where each Wii U face's HUD button is drawn, so the cluster matches the pad: an action on a
 // host face button takes that button's spot (Xbox A south is where the game draws B, and so on);
 // any other action keeps its own spot if it is free, else takes the first free one (A, B, X, Y).
@@ -490,10 +498,15 @@ void set_menu_buttons(input::PadState& s, uint32_t menu);  // menu_on / menu_off
 // menu_buttons, in play the buttons. When the game changes between the two, a button held across the change
 // that only now appears (held for the menu's confirm, it is the sword in play) is held back until let go,
 // so closing a message with it does not also swing the sword. Without menu bindings it never holds back.
+//
+// `back`: in play, but the game's B goes back now (first person, the Picto Box); the menu buttons are read then too.
+// That change waits until no button is held that differs between the two, so an item held out stays held.
 struct MenuGate {
     int8_t in_play = -1;  // -1: the first read (nothing to hold back yet)
+    bool playing = false;
     uint32_t last = 0, held_back = 0;
-    uint32_t apply(const input::PadState& s, bool in_play);
+    uint32_t apply(const input::PadState& s, bool in_play, bool back = false);
+    bool menus() const { return in_play == 0; }  // the last read took the menu buttons
 };
 // The controller inputs the overlay (Settings, its on-screen keyboard) reads as confirm, back, X and Y for
 // a binding set: Menu confirm / Menu back when bound, else the A / B inputs; X or Y on one of those two moves

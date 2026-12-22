@@ -5,6 +5,28 @@ choices. Controls → Controller selects whether your inputs act as a Wii U Game
 Controller. Select that controller in the game's Controller Selection screen too.
 The face-button preset changes A/B/X/Y; it does not change D-pad or stick directions.
 
+## The Xbox layout
+
+An Xbox pad plays with it from the start (**Face buttons**: *Automatic*). *Original* keeps the Wii U's places.
+
+| Xbox | In play | In menus, talks and the item screen |
+|---|---|---|
+| A | the Wii U's A | the Wii U's A: confirm |
+| B | the item of the Wii U's X | the Wii U's B: back |
+| X | the Wii U's B: the sword; Stop and Put away in the boat, Throw | puts an item on the slot that is B in play |
+| Y | the item of the Wii U's Y | its slot |
+
+- In play B goes back too while the game's B says Return or Cancel (first person, the Picto Box), and X takes B's item
+  for that time (`controller_play.cpp`, `input_map::MenuGate`). The change waits until B and X are let go: with B's
+  item held out, X cancels.
+- The HUD and the menus show the buttons as they work at that moment. A button named inside a text means play.
+- The layout is made of the bindings themselves: A, X, B, Y for the Wii U's A, B, X, Y, and A and B for Menu confirm
+  and Menu back.
+- A controls file from before this layout that still has the former default becomes *Automatic*; any other set stays.
+- Other pads: a Nintendo pad follows its printed letters, a PlayStation pad keeps the Wii U's places.
+
+## Directions
+
 Settings → Controls is organised into five pages. **Bindings** opens first, with the
 controller drawing or list, the controller profile selector and setup. **Controller**
 has the Wii U controller choice, face-button layout, stick tuning, vibration, gyro
@@ -162,9 +184,8 @@ and Right Stick Down separately.
 The first time a new controller is used, Settings opens with **New controller: Set up / Later /
 Don't ask again**. **Controls > Bindings > Set up controller...** runs the same setup any time:
 
-1. **Face buttons**: *by position*, as on the Wii U GamePad (the bottom button is the sword, the
-   Wii U's B; the right one the action button, A), or *by the letters on the buttons* (the button
-   marked A is the action button).
+1. **Face buttons**: *Original*, as on the Wii U GamePad (the bottom button is the sword, the
+   Wii U's B; the right one the action button, A), or *Xbox* (see The Xbox layout).
 2. **Layout**: *Original* (every button as on the Wii U; Jump anywhere and the moon jump on L1);
    *Jump on an item button* (that item can't be used from the controller, the other two can); or
    *Jump on any button, its use moved to L1* (what the button did moves to L1, so nothing is lost).
@@ -262,7 +283,7 @@ as **(swap)**. Right-click or X clears a binding. The keyboard and the controlle
 and a controller with its own bindings (Bindings for) has its own two. The GameCube preset leaves them
 unbound.
 
-Example with an Xbox controller and the default layout (by position: bottom = Wii U B, right = A,
+Example with an Xbox controller and the *Original* layout (bottom = Wii U B, right = A,
 top = X): bind Wii U **B** (the sword) to Y (top), Wii U **X** to A (bottom), **Menu confirm** to A
 (bottom) and **Menu back** to B (right). In play the top button swings the sword and the bottom
 button uses the X item. In menus the bottom button confirms, the right one goes back and the top one

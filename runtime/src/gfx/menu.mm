@@ -358,7 +358,9 @@ static WWStateMenu* g_state_menu;
         input_map::apply_gamecube(m,legacy);
     }
     else if (item.tag == 2) input_map::set_face_auto(m, true);
-    else input_map::apply_face_layout(m, item.tag == 1 ? input_map::FaceLayout::kLabels : input_map::FaceLayout::kPosition);
+    else input_map::apply_face_layout(m, item.tag == 5   ? input_map::FaceLayout::kXbox
+                                          : item.tag == 1 ? input_map::FaceLayout::kLabels
+                                                          : input_map::FaceLayout::kPosition);
     input_map::set_current(m);
 }
 - (void)toggleInterpFps:(NSMenuItem*)item { interp::toggle_fps((int)item.tag); update_title(); }
@@ -405,8 +407,8 @@ static WWStateMenu* g_state_menu;
         const auto m = input_map::current();
         input_map::FaceLayout fl = input_map::face_layout(m);
         bool on = item.tag == 3 ? m.preset.gamecube : item.tag == 2 ? m.face_auto :
-            item.tag < 2 && !m.face_auto && !m.preset.gamecube &&
-            fl == (item.tag == 1 ? input_map::FaceLayout::kLabels : input_map::FaceLayout::kPosition);
+            item.tag != 4 && !m.face_auto && !m.preset.gamecube &&
+            fl == (item.tag == 5 ? input_map::FaceLayout::kXbox : item.tag == 1 ? input_map::FaceLayout::kLabels : input_map::FaceLayout::kPosition);
         if (item.tag == 4) return m.preset.saved;
         item.state = on ? NSControlStateValueOn : NSControlStateValueOff;
     }
@@ -648,14 +650,15 @@ void install_menu(NSWindow* tv) {
     add(in, @"    Wii U GamePad", @selector(setController:), @"", 0);
     add(in, @"    Wii U Pro Controller", @selector(setController:), @"", 1);
     [in addItemWithTitle:@"Face buttons drive the Wii U's A/B/X/Y" action:nil keyEquivalent:@""].enabled = NO;
-    add(in, @"    By position (Nintendo)", @selector(setFaceLayout:), @"", 0).toolTip =
+    add(in, @"    Original", @selector(setFaceLayout:), @"", 0).toolTip =
         @"The bottom face button is B and the right one is A (Nintendo layout)";
-    add(in, @"    By label (Xbox)", @selector(setFaceLayout:), @"", 1).toolTip =
+    add(in, @"    By label", @selector(setFaceLayout:), @"", 1).toolTip =
         @"The button named A is A: on an Xbox pad A accepts/acts and B goes back (issue #78). "
         @"Rewrites the A/B/X/Y controller bindings only";
+    add(in, @"    Xbox", @selector(setFaceLayout:), @"", 5).toolTip =
+        @"A acts and confirms, X is the sword, B goes back";
     add(in, @"    Automatic", @selector(setFaceLayout:), @"", 2).toolTip =
-        @"Follows the labels printed on the pad that was plugged in first: by label on an Xbox pad, "
-        @"by position on a Nintendo one";
+        @"Follows the pad that was plugged in first: Xbox on an Xbox pad, Original on a Nintendo one";
     add(in, @"    GameCube", @selector(setFaceLayout:), @"", 3).toolTip = @"GameCube controls; keeps previous bindings for Restore.";
     add(in, @"    Restore previous controller bindings", @selector(setFaceLayout:), @"", 4);
     [in addItem:[NSMenuItem separatorItem]];
