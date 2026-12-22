@@ -12,7 +12,8 @@ the program, and nothing is written beside the .AppImage. Portable use is the Ap
 own: a "<AppImage>.home" folder next to the file becomes $HOME (see APPRUN).
 
 Adds what appimagetool wants at the AppDir root (AppRun, a .desktop, the project's own icon) and
-squashes it with the AppImage project's appimagetool. Output: OUT_DIR/<basename of PKG_DIR>.AppImage.
+squashes it with the AppImage project's appimagetool. Output: OUT_DIR/<basename of PKG_DIR>.AppImage
+and its .zsync, which AppImage update tools read.
 """
 import argparse
 import hashlib
@@ -129,6 +130,33 @@ Actions=setup;
 Name=Setup (repair, update, change the game)
 Exec=wind-waker-hd --setup
 """.replace("@NAME@", product.NAME)
+
+# AppStream's description of the program, for software centres and the AppImage catalog
+METAINFO_ID = "io.github.someoneisworking.windwakerhdrevamped"
+METAINFO = """<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>@ID@</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MPL-2.0</project_license>
+  <name>@NAME@</name>
+  <summary>Play your own copy of The Wind Waker HD as a PC game</summary>
+  <description>
+    <p>The Wii U game running natively on the PC, with Xbox buttons, skippable cutscenes and options in its own menu.
+    It needs your own copy of the game: the first start builds the game from it.</p>
+  </description>
+  <launchable type="desktop-id">wwhd.desktop</launchable>
+  <url type="homepage">https://github.com/@REPOSITORY@</url>
+  <developer id="io.github.someoneisworking"><name>SomeoneIsWorking</name></developer>
+  <content_rating type="oars-1.1"/>
+  <categories><category>Game</category></categories>
+</component>
+""".replace("@ID@", METAINFO_ID).replace("@NAME@", product.NAME).replace("@REPOSITORY@", product.REPOSITORY)
+
+
+def update_information(arch):
+    """Where AppImage update tools find the next release's .zsync."""
+    owner, repository = product.REPOSITORY.split("/")
+    return "gh-releases-zsync|%s|%s|latest|%s-*-linux-%s.AppImage.zsync" % (owner, repository, product.PACKAGE, arch)
 
 
 def host_arch():
@@ -266,6 +294,10 @@ def make_appdir(pkg, appdir):
     add_runtime_licenses(appdir)
     with open(os.path.join(appdir, "wwhd.desktop"), "w") as f:
         f.write(DESKTOP)
+    metainfo = os.path.join(appdir, "usr", "share", "metainfo")
+    os.makedirs(metainfo)
+    with open(os.path.join(metainfo, METAINFO_ID + ".metainfo.xml"), "w") as f:
+        f.write(METAINFO)
     if not os.path.isfile(ICON):
         sys.exit("project icon not found: " + ICON)
     shutil.copyfile(ICON, os.path.join(appdir, "wwhd.png"))
@@ -300,6 +332,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     name = os.path.basename(pkg)
     target = os.path.join(out, name + ".AppImage")
+    if not shutil.which("zsyncmake"):
+        sys.exit("zsyncmake is missing: sudo dnf install zsync (Fedora), sudo apt install zsync (Ubuntu)")
     tool = ensure_appimagetool(a.appimagetool, arch)
     runtime = ensure_runtime(a.runtime_file, arch)
 
@@ -312,7 +346,9 @@ def main():
         version = package_version(pkg)
         if version:
             env["VERSION"] = version
-        subprocess.run([tool, "--runtime-file", runtime, appdir, target], env=env, check=True)
+        # (the .zsync is written to the working folder)
+        subprocess.run([tool, "--updateinformation", update_information(arch), "--runtime-file", runtime, appdir, target],
+                       env=env, check=True, cwd=out)
         if not os.path.isfile(target):
             sys.exit("appimagetool did not write " + target)
         os.chmod(target, 0o755)

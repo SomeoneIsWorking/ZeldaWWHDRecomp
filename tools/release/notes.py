@@ -17,6 +17,8 @@ import argparse
 import re
 import sys
 
+import product
+
 
 def section(text, title):
     m = re.search(r"^## %s\s*$\n(.*?)(?=^## |\Z)" % re.escape(title), text, re.S | re.M)
@@ -36,31 +38,21 @@ released yet, and has had less testing than a release. Use it to try a fix, and 
 (%s) when you report a problem. The latest release is on the Releases page.
 """ % (devel[:7], devel[:7])) + "\n"
         version = "development build"
-    out += ("""**The Wind Waker HD, native PC port, %s**
+    out += ("""**@NAME@ %s**, built on [ZeldaWWHDRecomp](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp), which made the port.
 
-This release contains **no game files, no game code and no keys**. You need your own disc dump
-(.wux/.wud with its disc key, plus the Wii U common key from your console), a Cemu .wua archive
-(no keys needed), or an already extracted game folder. The installer builds the game from it on your machine.
+You need your own copy of The Wind Waker HD: a `.wua` archive or an extracted game folder, or a `.wux`/`.wud` disc image
+with its disc key and the Wii U common key. There are **no game files, no game code and no keys** in these downloads.
 
-**Install:** download the zip for your system, unzip it anywhere and start **Wind Waker HD**. The
-first start prepares the game once from your dump (about two minutes); later starts launch it directly.
-Everything stays in that folder.
-- macOS (Apple Silicon, macOS 14+): `Wind Waker HD.app`. The release is not signed by Apple:
-  macOS 15+: System Settings > Privacy & Security > Open Anyway; macOS 14: right-click > Open.
-  Keep the app inside the unzipped folder (move the whole folder, not just the app)
-- Windows: `Wind Waker HD.exe` (SmartScreen: "More info" > "Run anyway"); `windows-x86_64` for x86-64,
-  `windows-arm64` for Windows on ARM (Snapdragon X)
-- Linux (glibc 2.35+, Vulkan): `wind-waker-hd`; `linux-x86_64` for x86-64, `linux-aarch64` for arm64
-  (Raspberry Pi 5, Asahi Linux, ARM laptops). Or one file: `chmod +x` the `.AppImage` and start it
-  from anywhere (Steam Deck included); its game, code, saves and settings go to `~/.local/share/wwhd`
-  and `~/.config/wwhd` instead of beside it (Ubuntu 24.04+: `libfuse2t64`, or
-  `--appimage-extract-and-run`)
-- Android (arm64, Android 13+, Vulkan 1.3): install the `android-arm64.apk` (`android-x86_64` is for
-  emulators and Chromebooks), choose your game in the app, and it builds the game on the phone (once,
-  a few minutes). Signing certificate SHA-256:
-  `7F:F6:D3:5E:4E:45:11:5E:E4:93:65:EF:5B:40:C0:EB:83:EA:F7:6C:C1:1C:E9:67:F2:64:5C:50:4F:58:B2:13`
+**Install:** start the program and choose your copy. The first start builds the game on your computer, once; later starts
+go straight into it.
+- Windows 10 (1903) or newer, x86-64, Vulkan 1.3: unzip `windows-x86_64.zip` anywhere and start `@NAME@.exe`
+  (SmartScreen: "More info" > "Run anyway"). Everything stays in that folder.
+- Linux x86-64 and Steam Deck, glibc 2.35 or newer, Vulkan 1.3: make the `linux-x86_64.AppImage` executable and start it.
+  The game, saves and settings go to `~/.local/share/wwhd` and `~/.config/wwhd`. The `.zip` keeps everything in its folder.
 
-See "Install (releases)" in the README for details.
+There is no macOS, Android or ARM download yet.
+
+Problems with this version go to [its own issues page](https://github.com/@REPOSITORY@/issues), not to ZeldaWWHDRecomp.
 
 ## What's new
 
@@ -71,7 +63,7 @@ See "Install (releases)" in the README for details.
 ```
 %s
 ```
-""" % (version, new or "See CHANGELOG.md.", checksums)) + "\n"
+""".replace("@NAME@", product.NAME).replace("@REPOSITORY@", product.REPOSITORY) % (version, new or "See CHANGELOG.md.", checksums)) + "\n"
     return out
 
 

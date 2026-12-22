@@ -1,21 +1,28 @@
 # Changelog
 
-What changed in each update of the Wind Waker HD native port. Downloads and the same notes per
-release: [Releases](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/releases). "Next update" lists
-what is on `devel` and not released yet (also in the
-[development build](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/releases/tag/devel-build)).
+What changed in each update. Downloads and the same notes per release:
+[Releases](https://github.com/SomeoneIsWorking/ZeldaWWHDRecomp/releases). The sections up to v0.6.2 are the releases of
+[ZeldaWWHDRecomp](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp), which v1.0.0 is built on.
 
-## Next update
+## v1.0.0
+
+The first release of this version, on ZeldaWWHDRecomp v0.6.2.
 
 ### New
 - **A simpler settings menu.** The page left of the items now opens on a short list in plain words, with pages for the
   picture, the controls, changing buttons and the options that save time (docs/settings-page.md).
   A setup that never chose a picture starts on **Automatic** quality and **Smooth** motion.
+- **Aim by tilting** and **Mouse speed** are in **Controls** when the controller or mouse in use has them.
+- **RecompLauncher.** The downloads carry a `recomplauncher.json`: the launcher builds the game from your copy, keeps its
+  data in its own folder and backs up the saves. A first build there starts from a copy of the saves of an installation
+  outside the launcher.
 - **Faster pushing.** Blocks are pushed and pulled in half the time: **Faster Link › Pushing**. Off by default.
+- **Faster sailing and automatic wind.** The boat can sail faster, and the wind can follow the boat with the normal sail
+  too. Both are off by default.
 - **Xbox layout.** On an Xbox controller A acts, talks and confirms, B goes back and X swings the sword; the item of the
   Wii U's X is on B. The button pictures follow what works at that moment. **Controls › Face buttons › Original** brings
   the Wii U's places back; your own bindings are kept (docs/controller-input.md).
-- **Skip cutscenes.** Hold **+** during a cutscene to skip the rest of it: it races by without sound, so the game
+- **Skip cutscenes.** Hold **Menu** (**+** on a Nintendo controller) during a cutscene to skip the rest of it: it races by without sound, so the game
   ends up where watching would have left it. Questions and parts you play stop the
   skip. **Mods › Built-in › Skip cutscenes**, on by default (docs/cutscene-skip.md).
 

@@ -1,42 +1,52 @@
-# The Legend of Zelda: The Wind Waker HD — native port (macOS, Linux, Windows, Android)
+# Wind Waker HD Revamped
 
-[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/dhFYzCJUAm)
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
-A static recompilation of the Wii U version (USA, European or Japanese) that runs natively on **macOS** (Apple Silicon),
-**Linux**, **Windows** and **Android** (arm64; the setup app builds the game on the phone, see
-[Android](#android-build-it-yourself)). The
-game's PowerPC code is translated to C ahead of time, the Cafe OS libraries the game uses are
+Built on **[ZeldaWWHDRecomp](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp)**, the static recompilation of the Wii U
+game by its authors and contributors: that project made the port, and everything described below that is not under
+"What this version adds".
+
+This version is The Legend of Zelda: The Wind Waker HD as a PC game for an Xbox controller, without the waiting.
+
+**How to play:** you need your own copy of the game (USA, Europe or Japan): a `.wua` archive, an extracted game folder,
+or a `.wux`/`.wud` disc image with its keys. Download the file for your system from the
+[Releases](https://github.com/SomeoneIsWorking/ZeldaWWHDRecomp/releases) page, start **Wind Waker HD Revamped** and choose your
+copy. The first start builds the game on your computer; later starts go straight into it. More under
+[Install](#install-releases).
+
+**Problems with this version** go to [its own issues page](https://github.com/SomeoneIsWorking/ZeldaWWHDRecomp/issues), not to
+ZeldaWWHDRecomp.
+
+## What this version adds
+
+- **Cutscenes can be skipped.** Hold the menu button and the scene races by to its end. The game's own code runs through
+  the whole scene, so nothing it does is missed ([docs/cutscene-skip.md](docs/cutscene-skip.md)).
+- **Xbox buttons.** On an Xbox controller A acts and confirms, B goes back and X swings the sword, and the game's pictures
+  show those buttons. The Wii U's places are one choice away ([docs/controller-input.md](docs/controller-input.md)).
+- **Options in the game's own menu.** A short page left of the items, in plain words, used with the controller alone
+  ([docs/settings-page.md](docs/settings-page.md)).
+- **Less waiting.** Quicker doors, climbing, pushing, running and sailing, and a wind that follows the boat. Each one can
+  be turned on by itself.
+- **Good from the first start.** Smooth motion and automatic picture quality without opening a menu.
+- **No GamePad placeholder.** The "Currently playing on Wii U GamePad" picture never shows on the TV screen.
+- **RecompLauncher.** It installs, sets up and updates the game, and keeps its saves.
+
+What changed in each release: [CHANGELOG.md](CHANGELOG.md). Built with AI assistance (Claude and other LLMs).
+
+## The port
+
+Releases of this version are for **Windows** and **Linux** on x86-64 (the Steam Deck included). There is none for macOS,
+Android or ARM yet; the sources come from a port that also runs there, and the build steps below are that port's.
+Its PowerPC code is translated to C ahead of time, the Cafe OS libraries the game uses are
 reimplemented natively, and GX2 graphics are implemented directly on Metal (macOS) or Vulkan (all
-platforms), with no Cemu runtime and no GPU command emulation.
+platforms), with no Cemu runtime and no GPU command emulation. How it works and how it differs from running the game in
+Cemu: [docs/how-it-works.md](docs/how-it-works.md).
 
-How it works and how it differs from running the game in Cemu: [docs/how-it-works.md](docs/how-it-works.md).
-
-The project has three parts:
-- **The port** (this repository): the recompiled game on macOS, Linux, Windows and Android, described below.
-- **The decompilation** ([ZeldaWWHDDecomp/wwhd](https://github.com/ZeldaWWHDDecomp/wwhd)): readable C++ source
-  for the game's code, each function tested against the original. The port can already run it in an
-  **decomp build**, the path towards a fully native source port; see
-  [decomp build](#optional-decomp-build).
-- **Mods** ([ZeldaWWHDRecomp/ZeldaWWHDMods](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDMods)): built-in options
-  and a catalogue of community mods, installed from inside the game; see [Mods](#mods).
-
-## What's new
-
-**v0.5.2: the Japanese release, Link's look, an iPhone as the GamePad and a much faster renderer.**
-- **New:** the Japanese release is supported, Link's colours can be changed per save file, an iPhone can be the
-  Wii U GamePad for the Mac, randomized games are made right in the game, and there are new Fix original game bugs,
-  Classic Wind Waker (speedrun), Quit Game and Grass draw distance options. Updates keep your files and only
-  recompile what changed.
-- **Faster:** draw batching cuts the render thread by about a quarter on phones and more on the Mac, smoother frame
-  pacing on Android and the Steam Deck, and far less memory for Metal shaders.
-- **Decomp version:** setup lets you choose the recompiled or the decomp version on every platform, with code mods
-  and a much faster fast mode.
-- Many fixes: 60 fps now matches 30 fps in more places (sky colours, music fades, message icons, objects at sea),
-  the Steam Deck Game Mode crash, randomizer fixes for European and Japanese games, and more. Thanks to all
-  contributors and VR-WakerHD.
-
-The changes in each update are in [CHANGELOG.md](CHANGELOG.md) and in the release notes on the
-[Releases](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/releases) page.
+Related projects of ZeldaWWHDRecomp:
+- the decompilation ([ZeldaWWHDDecomp/wwhd](https://github.com/ZeldaWWHDDecomp/wwhd)): readable C++ source for the game's
+  code; see [decomp build](#optional-decomp-build);
+- mods ([ZeldaWWHDRecomp/ZeldaWWHDMods](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDMods)): built-in options and a
+  catalogue of community mods, installed from inside the game; see [Mods](#mods).
 
 ## Legal notice
 
@@ -56,32 +66,21 @@ redistributed. The `.gitignore` keeps all of it out of the repository.
 
 ## Install (releases)
 
-Releases are portable: unzip, start **Wind Waker HD**, choose your dump. Releases contain only this
+Releases are portable: unzip, start **Wind Waker HD Revamped**, choose your dump. Releases contain only this
 project's runtime, tools and setup: **no game files, no game code and no keys**. The game's code can
 only exist once it is built from your own dump, so the first start prepares the game once, on your
 computer (about two minutes); every later start launches the game directly.
 
 1. Download the zip for your system from the
-   [Releases](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/releases) page and unzip it anywhere
+   [Releases](https://github.com/SomeoneIsWorking/ZeldaWWHDRecomp/releases) page and unzip it anywhere
    (a games folder, an external drive):
-   - **macOS**: Apple Silicon, macOS 14 or newer (Metal renderer; Vulkan through MoltenVK, included, can
-     be picked in Graphics > Renderer)
-   - **Windows**: x86-64 (`windows-x86_64`, Windows 10 version 1903 or newer, or Windows 11) or arm64 (`windows-arm64`, Windows 11 on
-     ARM, e.g. Snapdragon X), a GPU with Vulkan 1.3 drivers (or Vulkan 1.1 / 1.2 drivers with
-     `VK_KHR_dynamic_rendering`). The arm64 zip runs natively, and only on ARM64 (its setup says so
-     on an x86-64 PC). On ARM, 60 fps keeps the game's speed by default (Graphics > "Keep game
-     speed"), as on Android: where two frames per step do not fit, in-between frames are skipped
-     instead of slowing the whole game down
-   - **Linux**: x86-64 (`linux-x86_64`) or arm64 (`linux-aarch64`, e.g. Raspberry Pi 5, Asahi Linux
-     on Apple Silicon, other ARM boards and laptops), glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+,
-     Fedora 36+, Arch, SteamOS 3, Raspberry Pi OS 12), a GPU with Vulkan 1.3 drivers (or 1.1 / 1.2 with
-     `VK_KHR_dynamic_rendering`). Take the zip
-     that matches `uname -m` (`x86_64` or `aarch64`); setup says so if it doesn't. Or take the
-     single-file **AppImage** (same two architectures) instead of the zip (issue #55): `chmod +x` it
-     and start it from anywhere, Steam Deck included. Nothing is unzipped and the file itself is never
-     written to.
-2. Start **Wind Waker HD** (`Wind Waker HD.app`, `Wind Waker HD.exe`, or `wind-waker-hd` /
-   `Wind Waker HD.desktop` on Linux). The first start asks for:
+   - **Windows** (`windows-x86_64`): Windows 10 version 1903 or newer, x86-64, a GPU with Vulkan 1.3 drivers (or 1.1 / 1.2
+     with `VK_KHR_dynamic_rendering`)
+   - **Linux** (`linux-x86_64`): glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 36+, Arch, SteamOS 3), the same
+     Vulkan drivers. Or take the single-file **AppImage** instead of the zip: make it executable and start it from
+     anywhere, Steam Deck included. Nothing is unzipped and the file itself is never written to.
+2. Start **Wind Waker HD Revamped** (`Wind Waker HD Revamped.exe`, or `wind-waker-hd` /
+   `Wind Waker HD Revamped.desktop` on Linux). The first start asks for:
    - your **disc image** (`.wux` or `.wud`), a **Cemu archive** (`.wua`), or an already **extracted
      game folder** (with `code`, `content` and `meta`, e.g. from dumpling or Cemu). An extracted folder
      is used where it is, nothing is copied; a disc image or Cemu archive is extracted into the
@@ -108,34 +107,20 @@ computer (about two minutes); every later start launches the game directly.
    update copied over it). The European game plays in English, French, German, Italian or Spanish —
    its own text, chosen in the settings' Language tab. The Japanese game plays in Japanese; One
    screen mode's Options order is USA/Europe only. How one port serves all three: [docs/builds.md](docs/builds.md).
-3. That's it: start Wind Waker HD to play. To repair, update or change the game, hold **Shift** while
-   starting it (macOS, Windows) or start it with `--setup` (Linux; also the "Setup" action of its
+3. That's it: start Wind Waker HD Revamped to play. To repair, update or change the game, hold **Shift** while
+   starting it (Windows) or start it with `--setup` (Linux; also the "Setup" action of its
    menu entry).
 
 First start, per system:
-- **macOS**: the release is not signed by Apple, so the first time macOS says the app "cannot be
-  opened". macOS 14: right-click (Ctrl-click) the app, **Open**, **Open**. macOS 15 and newer: click
-  **Done**, then **System Settings › Privacy & Security › Open Anyway**. If Apple's Command Line Tools
-  (the free compiler, which also brings Python) are missing, Wind Waker HD offers Apple's installer.
-  Start the app **inside the unzipped folder** and keep it there: it needs `tools/`, `sdk/` and
-  `portable.txt` next to it. Don't drag only `Wind Waker HD.app` into Applications; to keep the game
-  somewhere else, move the whole folder. The folder must be writable (not a disk image or a read-only
-  drive). If macOS asks whether Wind Waker HD may access your Downloads (or Desktop, Documents) folder,
-  click **Allow**: the game is prepared in that folder. Releases up to v0.2.3 stopped with "Setup could
-  not continue … must stay in the unpacked release folder" when started straight from the unzipped
-  download (issue #48, macOS App Translocation); with those, run
-  `xattr -dr com.apple.quarantine <the unzipped folder>` in Terminal once, then open the app again.
-  When setup cannot continue it says what failed and what to do, and writes it to
-  `data/setup-window.log` (or `~/Library/Logs/Wind Waker HD setup.log` when the folder is not writable).
 - **Windows**: the release is not code-signed, so SmartScreen may say "Windows protected your PC":
   **More info › Run anyway**. Python comes with the release (`tools/python`, the official embeddable
   Python). The first start downloads the compiler (llvm-mingw, 190 MB) into the release folder, SHA-256 checked, no administrator rights; at the end you can remove
   the compiler again (it is only needed to repair, and downloaded again then).
-- **Linux**: start `wind-waker-hd` (or `Wind Waker HD.desktop`; some desktops ask to allow launching
+- **Linux**: start `wind-waker-hd` (or `Wind Waker HD Revamped.desktop`; some desktops ask to allow launching
   it first). It uses your Python 3 and downloads the compiler (zig, 55 MB; the x86-64 or arm64 build
   matching your system) into the release folder;
   you can remove it at the end.
-- **Linux (AppImage)**: `chmod +x WindWakerHD-*-linux-*.AppImage`, then start that file (from a file
+- **Linux (AppImage)**: `chmod +x WindWakerHDRevamped-*-linux-*.AppImage`, then start that file (from a file
   manager, a terminal or Steam as a non-Steam game). It needs no unzipping and no writable folder of
   its own. Ubuntu 24.04 and newer have no FUSE by default: install `libfuse2t64` (`libfuse2` on older
   releases), or start it with `--appimage-extract-and-run`. Repair or change the game with `--setup`.
@@ -164,7 +149,7 @@ by default for a source build; `--desktop-entry` / `--no-desktop-entry` answer i
 keep the choice, and "no" removes an entry an earlier setup added (only its own). To remove everything,
 delete the file, those two folders and the menu entry if you added one. **Portable use** (the AppImage runtime's own portable mode): start the AppImage once with
 `--appimage-portable-home`, or create a folder named like it plus `.home` next to it (for example
-`WindWakerHD-v0.2.13-linux-x86_64.AppImage.home`). The AppImage then uses that folder as your home
+`WindWakerHDRevamped-v1.0.0-linux-x86_64.AppImage.home`). The AppImage then uses that folder as your home
 folder, so the game, its code, saves, settings and caches stay in it (`.local/share/wwhd`,
 `.config/wwhd`, `.cache`); keep the file and the folder together, and start the AppImage itself (the
 setup's menu entry stays inside that folder too). If your session sets `XDG_DATA_HOME` or
@@ -945,6 +930,9 @@ The code of this project is licensed under the Mozilla Public License 2.0 (see `
 Vendored third-party code keeps its own license: Cemu (MPL-2.0), metal-cpp (Apache-2.0), {fmt} (MIT), Dear ImGui (MIT) and ImGuizmo (MIT); see Credits. The extractor links zstd (BSD-3-Clause); releases build it from its pinned release source. The game itself is Nintendo's property and is not included.
 
 ## Credits
+
+Wind Waker HD Revamped is built on [ZeldaWWHDRecomp](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp) by its authors and
+contributors; the credits below are that project's.
 
 European-game builds and the executable-derived address map are by
 [ElFDA](https://github.com/ElFDA), contributed in [PR #77](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/pull/77).

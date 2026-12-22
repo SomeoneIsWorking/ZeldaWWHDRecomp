@@ -6,59 +6,26 @@
                    [--decomp] [--zig DIR]
 
 The runtime is built with the zig pinned in tools/installer/toolchains.json against placeholder game code, SDL3 in
-an Ubuntu 22.04 container (sdl.Containerfile, podman), and both are packaged (package.py) and guarded (guard.py). Output: OUT/PACKAGE-VERSION-linux-ARCH/
-and its .zip. Downloads and build trees stay in WORK, so a second build compiles only what changed.
+an Ubuntu 22.04 container (sdl.Containerfile, podman), and both are packaged (package.py) and guarded (guard.py). Output: OUT/PACKAGE-VERSION-linux-ARCH/,
+its .zip, and the .AppImage with its .zsync (appimage.py). Downloads and build trees stay in WORK, so a second build compiles only what changed.
 --decomp adds the parts of setup's decomp version (two more builds). --zig: an unpacked zig of the pinned version.
 """
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
 import platform
-import re
 import shutil
-import subprocess
 import sys
-import tarfile
-import urllib.request
 
 import product
-
-ROOT = Path(__file__).resolve().parents[2]
-
-
-def run(*command, env=None):
-    print("+", " ".join(map(str, command)), flush=True)
-    subprocess.run([str(c) for c in command], check=True, cwd=ROOT, env=env)
+from release_inputs import ROOT, package_folder, pinned, run, unpacked
 
 
-def pinned(name):
-    """An `env:` value of the release workflow, which owns the pins."""
-    text = (ROOT / ".github/workflows/release.yml").read_text()
-    return re.search(rf"^  {name}: (\S+)$", text, re.M)[1]
-
-
-def unpacked(work, url, sha256, folder):
-    """The download's folder, fetched, checked and unpacked once."""
-    target = work / folder
-    if target.is_dir():
-        return target
-    archive = work / url.rsplit("/", 1)[1]
-    if not archive.is_file():
-        partial = archive.with_name(archive.name + ".part")
-        with urllib.request.urlopen(url) as response, open(partial, "wb") as out:
-            shutil.copyfileobj(response, out)
-        partial.rename(archive)
-    found = hashlib.sha256(archive.read_bytes()).hexdigest()
-    if found != sha256:
-        sys.exit(f"{archive}: SHA-256 {found}, expected {sha256}")
-    staging = work / (folder + ".part")
-    with tarfile.open(archive) as tar:
-        tar.extractall(staging, filter="data")
-    (staging / folder).rename(target)
-    staging.rmdir()
-    return target
+# release-3.4.18 with one X11 change: the window's WM_NAME is a type every program can read (the AppImage catalog looks for it)
+SDL_COMMIT = "19400c9fa93aba7027f39264f606e77ac3cd048b"
+SDL_URL = f"https://github.com/SomeoneIsWorking/SDL/archive/{SDL_COMMIT}.tar.gz"
+SDL_SHA256 = "17a4452643015756022b08bf1eb729da723ec61a5608ea0a9cceb72a06ac490d"
 
 
 def compiler_wrappers(work, zig, target):
@@ -106,8 +73,7 @@ def main():
     wrappers = compiler_wrappers(work, zig, pin["target"])
     vulkan = unpacked(work, pinned("VULKAN_HEADERS_URL"), pinned("VULKAN_HEADERS_SHA256"),
                       "Vulkan-Headers-" + pinned("VULKAN_HEADERS_URL").rsplit("/v", 1)[1].removesuffix(".tar.gz"))
-    sdl_url = pinned("SDL3_URL")
-    sdl = unpacked(work, sdl_url, pinned("SDL3_SHA256"), sdl_url.rsplit("/", 1)[1].removesuffix(".tar.gz"))
+    sdl = unpacked(work, SDL_URL, SDL_SHA256, f"SDL-{SDL_COMMIT}")
 
     env = dict(os.environ, ZIG_GLOBAL_CACHE_DIR=str(work / "zig-cache"), CCACHE_COMPILERTYPE="clang")
     launcher = ["-DCMAKE_C_COMPILER_LAUNCHER=ccache", "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"] if shutil.which("ccache") else []
@@ -142,10 +108,7 @@ def main():
                   targets=("wwhd",))
             parts += [f"--{name}-build", work / f"rel-{name}"]
 
-    package = a.out.resolve() / f"{product.PACKAGE}-{a.version}-linux-{arch}"
-    for old in (package, package.with_name(package.name + ".zip")):
-        if old.exists():
-            sys.exit(f"{old} is there already: remove it or give another --version")
+    package = package_folder(a.out, f"{product.PACKAGE}-{a.version}-linux-{arch}")
     licences = {
         "SDL3 (zlib)": sdl / "LICENSE.txt",
         "Vulkan-Headers (Apache-2.0)": vulkan / "LICENSE.md",
@@ -159,6 +122,7 @@ def main():
         "--runtime-file", prefix / "lib/libSDL3.so.0", "--linkonly-lib", loader,
         *(x for name, path in licences.items() for x in ("--license", f"{name}={path}")), env=env)
     run(sys.executable, "tools/release/guard.py", package.with_name(package.name + ".zip"))
+    run(sys.executable, "tools/release/appimage.py", package, "--out", a.out.resolve())
     print(package)
 
 

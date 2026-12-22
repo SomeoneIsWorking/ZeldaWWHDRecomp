@@ -89,6 +89,7 @@ INSTALLER_FILES = [
     "tools/installer/object_cache.py",
     "tools/installer/build_cache.py",
     "tools/installer/release_update.py",
+    "tools/installer/recomplauncher.py",
     "tools/installer/decomp_setup.py",
     "tools/installer/decomp_platform.py",
     "tools/installer/shader_prebuild.py",
@@ -765,6 +766,7 @@ def main():
     if a.setup_gui:
         add_setup_gui(pkg, a.platform, a.setup_gui, a.version)
 
+    copy(os.path.join(ROOT, "recomplauncher.json"), os.path.join(pkg, "recomplauncher.json"))
     copy(os.path.join(ROOT, "README.md"), os.path.join(pkg, "README.md"))
     copy(os.path.join(ROOT, "CHANGELOG.md"), os.path.join(pkg, "CHANGELOG.md"))
     lic = os.path.join(ROOT, "LICENSE")
