@@ -34,6 +34,24 @@ first menu design are made while the test device is off.
 - Every place that shows a button has its Xbox version: HUD, dialog, menus, tutorials and painted pictures.
 - The buttons switch while the game runs.
 
+### Layout on an Xbox pad
+
+Decided on 2026-12-22 (Fedora): the sword swings on Xbox X; A talks, acts and confirms; B goes back. This is the
+default for Xbox pads. The original positions stay as the other choice in Controls, and hand-edited bindings are kept.
+
+Proposed, not confirmed by the player yet:
+
+| Xbox | In play | In menus, dialogs and the item screen |
+|---|---|---|
+| A | the game's A | OK |
+| B | the item the game keeps on X | back (the game's B) |
+| X | the game's B (sword) | does not go back |
+| Y | the item the game keeps on Y | its item slot |
+| RB | the item the game keeps on R | its item slot |
+
+Every prompt follows it: HUD, item slots (B, Y, RB), dialog and tutorials. To check: talking, aiming an item, reading
+signs, sailing, carrying, and the cutscene skip.
+
 ## Audit
 
 - Two frames start it, with an Xbox 360 pad: gameplay HUD and one prompt, with Button prompts on Automatic and
@@ -50,5 +68,4 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
 - The first frames of the audit (Ally, v0.6.2, 360 pad, one-screen play): Automatic and Xbox show the same Xbox
   letters on the HUD and in the item menu. Found: the buttons keep the game's pale round art, "Crouch" covers the RT
   label, and the game's A action is on Xbox B (confirm on the right-hand button).
-- Waiting for a decision: whether A confirms and B goes back by default on an Xbox pad.
 - Nothing is built yet.
