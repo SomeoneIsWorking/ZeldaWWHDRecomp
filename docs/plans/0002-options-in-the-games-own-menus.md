@@ -47,4 +47,8 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
 
 - The settings are listed with proposed verdicts in [settings-verdicts.md](../settings-verdicts.md), waiting for a
   decision together with the first menu design.
+- The first frames of the audit (Ally, v0.6.2, 360 pad, one-screen play): Automatic and Xbox show the same Xbox
+  letters on the HUD and in the item menu. Found: the buttons keep the game's pale round art, "Crouch" covers the RT
+  label, and the game's A action is on Xbox B (confirm on the right-hand button).
+- Waiting for a decision: whether A confirms and B goes back by default on an Xbox pad.
 - Nothing is built yet.
