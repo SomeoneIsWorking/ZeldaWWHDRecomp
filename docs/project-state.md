@@ -1,6 +1,6 @@
 # State
 
-Current focus: S007, the first release (plan 0004).
+Current focus: S007, the RecompLauncher listing (plan 0004).
 
 | ID | What a player gets | State | Evidence or gap | Goals |
 |---|---|---|---|---|
@@ -9,8 +9,10 @@ Current focus: S007, the first release (plan 0004).
 | S003 | Options in the game's own menu | partial | plan 0002; save states and the randomizer are only in the overlay | G001 |
 | S004 | Faster doors, climbing, pushing, running and sailing | verified | plan 0002 | G002 |
 | S005 | No GamePad placeholder on the TV screen | verified | issue 0003 | G001 |
-| S006 | Setup step and data folder for RecompLauncher | partial | plan 0004; not tried in the launcher itself | G003 |
-| S007 | Published packages for Linux and Windows | missing | plan 0004 | G003 |
+| S006 | Setup step and data folder for RecompLauncher | partial | plan 0004; both v1.0.0 packages set up and played by their `recomplauncher.json`; not tried in the launcher itself | G003 |
+| S007 | Published packages for Linux and Windows | verified | release v1.0.0; Windows seen under Wine, not on Windows itself | G003 |
+| S009 | Published packages for macOS, Android and ARM | missing | see Releases below | G003 |
+| S010 | Shaders ready before play | missing | docs/caveats.md | G001 |
 | S008 | Randomized European and Japanese games | blocked | issue 0006 | G001 |
 
 ## Comparison baseline

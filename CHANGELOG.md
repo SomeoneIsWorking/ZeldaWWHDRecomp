@@ -20,11 +20,11 @@ The first release of this version, on ZeldaWWHDRecomp v0.6.2.
 - **Faster sailing and automatic wind.** The boat can sail faster, and the wind can follow the boat with the normal sail
   too. Both are off by default.
 - **Xbox layout.** On an Xbox controller A acts, talks and confirms, B goes back and X swings the sword; the item of the
-  Wii U's X is on B. The button pictures follow what works at that moment. **Controls › Face buttons › Original** brings
+  Wii U's X is on B. The button pictures follow what works at that moment. **Controls › Button layout** brings
   the Wii U's places back; your own bindings are kept (docs/controller-input.md).
-- **Skip cutscenes.** Hold **Menu** (**+** on a Nintendo controller) during a cutscene to skip the rest of it: it races by without sound, so the game
-  ends up where watching would have left it. Questions and parts you play stop the
-  skip. **Mods › Built-in › Skip cutscenes**, on by default (docs/cutscene-skip.md).
+- **Skip cutscenes.** Hold **Menu** (**+** on a Nintendo controller) during a cutscene to skip the rest of it: it races by without
+  sound, so the game ends up where watching would have left it. Questions and parts you play stop the skip.
+  **Settings › Skip cutscenes**, on by default (docs/cutscene-skip.md).
 
 ### Fixed
 - **No more "Currently playing on Wii U GamePad" screen.** In Off-TV Play the window now shows the game in every
