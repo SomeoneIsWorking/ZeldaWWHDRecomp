@@ -127,7 +127,7 @@ def main():
 
     stub, tree = work / "gen-stub", work / "rel"
     run(sys.executable, "tools/recomp/stubgen.py", stub)
-    build(tree, stub, "-DWWHD_SETUP_GUI=ON", "-DWWHD_RANDO=ON", targets=("wwhd", "wwhd-setup", "wwhd-extract", "wwhd-rando", "wwhd_yaz0"))
+    build(tree, stub, "-DWWHD_SETUP_GUI=ON", "-DWWHD_RANDO=ON", targets=("wwhd", "wwhd-setup", "wwhd-extract", "wwhd-rando", "wwhd-rando-data", "wwhd_yaz0"))
 
     parts = []
     if a.decomp:
