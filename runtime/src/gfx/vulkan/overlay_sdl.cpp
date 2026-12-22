@@ -15,6 +15,7 @@
 #include "t60/t60.h"  // (Frame rate: true logic, saved as t60Steps)
 #endif
 #include "framegen.h"
+#include "mods/player_menu.h"
 #include "overlay/hostui.h"
 #include "platform/host.h"
 #include "platform/perf_hint.h"
@@ -299,12 +300,27 @@ bool apply_startup_fullscreen(bool saved) {
     return requested;
 }
 #endif
+#ifndef __ANDROID__
+// a setup that never chose a picture starts on the menu's Automatic quality and Smooth motion; saved with the next change
+void add_first_choices_locked() {
+    if (path().empty()) return;  // test runs keep the plain picture
+    if (!g_values.count("resScale") && !g_values.count("dynResMin")) {
+        const auto& automatic = player_menu::kQualities[0];
+        g_values["resScale"] = std::to_string(automatic.scale);
+        g_values["dynResMin"] = std::to_string(automatic.least);
+    }
+    if (!g_values.count("t60Steps") && !g_values.count("interpFps")) g_values.emplace("fps60", "1");
+}
+#endif
 // start-up (backend.cpp init): the saved graphics options
 void load_saved_options() {
     std::map<std::string, std::string> v;
     {
         std::lock_guard<std::mutex> lk(g_mu);
         load_locked();
+#ifndef __ANDROID__
+        add_first_choices_locked();
+#endif
         v = g_values;
     }
     auto saved = [&](const char* key, std::initializer_list<const char*> env) { return !env_set(env) && v.count(key); };

@@ -287,7 +287,7 @@ public:
             tx -= 10;
         }
         if (tab_labels.size() > 1) out.push_back(text(kWinX + 56, kWinY + 82, 19, kInkSoft, texts.tabs));
-        out.push_back(box("nb:panel", kRowX - 20, kRowY - 16, kRowW + 40, kRowH * kRowsShown + 30));
+        out.push_back(box("nb:panel", kRowX - 20, kRowY - 20, kRowW + 40, kRowH * kRowsShown + 46));
         for (unsigned i = 0; i < kRowsShown && top_ + i < rows.size(); i++) {
             const Row& r = rows[top_ + i];
             const float y = kRowY + kRowH * float(i);

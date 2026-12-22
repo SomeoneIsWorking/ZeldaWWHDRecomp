@@ -10,6 +10,7 @@ what is on `devel` and not released yet (also in the
 ### New
 - **A simpler settings menu.** The page left of the items now opens on a short list in plain words, with pages for the
   picture, the controls, changing buttons and the options that save time (docs/settings-page.md).
+  A setup that never chose a picture starts on **Automatic** quality and **Smooth** motion.
 - **Faster pushing.** Blocks are pushed and pulled in half the time: **Faster Link › Pushing**. Off by default.
 - **Xbox layout.** On an Xbox controller A acts, talks and confirms, B goes back and X swings the sword; the item of the
   Wii U's X is on B. The button pictures follow what works at that moment. **Controls › Face buttons › Original** brings

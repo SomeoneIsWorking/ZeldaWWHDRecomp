@@ -628,6 +628,8 @@ void pad(input::PadState& p, Cpu* c) {
         g_entry.clear();
         if (g_page.open()) g_page.hide();
     }
+    // the buttons' work can change after the page opened: a read can come before the menu is known (interpolation)
+    if (story_notebook::game_ui().prompts) g_look.prompts = story_notebook::game_ui().prompts();
     static bool arrow_drawn = false;  // the entry arrow was drawn at the last read
     const bool arrow_was_drawn = arrow_drawn;
     arrow_drawn = false;
@@ -644,7 +646,6 @@ void pad(input::PadState& p, Cpu* c) {
             load_art(m.items);
             read_arrow_place(m.items);
             g_page.game_arrow = {g_arrow.x, g_arrow.y, g_arrow.w, g_arrow.h};
-            if (story_notebook::game_ui().prompts) g_look.prompts = story_notebook::game_ui().prompts();
             if (static bool dumped = false; !dumped && getenv("WWHD_GAME_SETTINGS_PANES") && story_notebook::game_ui().dump) {
                 dumped = true;  // research aid: the item screen's panes and textures, in the log
                 story_notebook::game_ui().dump(c, m.items, "");

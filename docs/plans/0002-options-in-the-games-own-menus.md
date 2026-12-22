@@ -76,7 +76,14 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
 ## Progress
 
 - The new menu is written: a first page and the pages Picture, Controls, Change buttons, Faster Link, More and Mods
-  ([settings-page.md](../settings-page.md)). Pushing blocks faster exists now. Not yet seen in the running game.
+  ([settings-page.md](../settings-page.md)). Every page was looked at in the running game (Ally, 2026-12-22): it reads
+  like the game's own menus, with Xbox letters, and is walked with the pad alone.
+- A setup that never chose a picture starts on Automatic quality and Smooth motion, in `settings.ini` and in the menu.
+- Pulling the block at the entrance of Dragon Roost Cavern takes about half the time with **Pushing** on Fast; it stops on
+  the same squares.
+- The page's own button pictures follow the Xbox layout with Smooth motion too: Back shows B.
+- Sailing, measured on one course: 41 units a step as in the original, 55 with **Sailing wind** always behind the boat,
+  82 with the faster boat as well.
 - Not in it yet: aiming by tilting and mouse speed. Save states and the randomizer are still only in the overlay window,
   which Esc or holding Select opens, so that window cannot be closed off from players yet.
 
