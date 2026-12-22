@@ -2016,8 +2016,10 @@ static std::atomic<bool> g_gamecube_pad{false};
 PadFamily pad_family() {
     const int active = g_active_family.load(std::memory_order_relaxed);
     if (active != (int)PadFamily::kUnknown) return (PadFamily)active;
-    const auto seen = (PadFamily)g_family.load(std::memory_order_relaxed);
-    return seen == PadFamily::kUnknown && recomplauncher::playstation_pad() ? PadFamily::kPlayStation : seen;
+    if (const auto seen = (PadFamily)g_family.load(std::memory_order_relaxed); seen != PadFamily::kUnknown) return seen;
+    // before the first controller: the one the launcher saw
+    return recomplauncher::playstation_pad() ? PadFamily::kPlayStation
+         : recomplauncher::xbox_pad() ? PadFamily::kXbox : PadFamily::kUnknown;
 }
 void note_gamecube(bool detected) {
     if (g_gamecube_pad.exchange(detected, std::memory_order_relaxed) != detected)

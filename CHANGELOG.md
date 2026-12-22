@@ -30,6 +30,11 @@ The first release of this version, on ZeldaWWHDRecomp v0.6.2.
 - **No more "Currently playing on Wii U GamePad" screen.** In Off-TV Play the window now shows the game in every
   GamePad screen mode, and the game's placeholder picture is never drawn.
 
+### Known limits
+- Short hitches are possible the first time a place or an effect is seen: this version has no shader pack yet, so shaders
+  are made while you play and kept for later.
+- Save states and the randomizer are in the F1 window, not in the game's own menu.
+
 ## v0.6.2
 
 An update to v0.6.1: true 90 fps game logic in the decomp version, the game's sound with its highs back (the audio chip's own sample-rate conversion), the Boomerang's item modes for mods, live rooms and marks in the mod editor, and fixes for setup on Android and Windows (#997, #999, #1001).

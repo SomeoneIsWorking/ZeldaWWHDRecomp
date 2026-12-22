@@ -12,4 +12,5 @@ inline bool active() { return !given("RECOMPLAUNCHER").empty(); }
 // Play was pressed in the launcher's full-screen view
 inline bool big_picture() { return given("RECOMPLAUNCHER_MODE") == "bigpicture"; }
 inline bool playstation_pad() { return given("RECOMPLAUNCHER_PAD") == "playstation"; }
+inline bool xbox_pad() { return given("RECOMPLAUNCHER_PAD") == "xbox"; }
 }  // namespace recomplauncher

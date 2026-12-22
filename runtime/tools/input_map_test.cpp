@@ -2785,7 +2785,26 @@ static void test_plus_button_name() {
     CHECK(plus_button_name(m, style) == "+");
 }
 
+// (no setenv on Windows; an empty value counts as not given)
+static void launcher_pad(const char* name) {
+#ifdef _WIN32
+    _putenv_s("RECOMPLAUNCHER_PAD", name);
+#else
+    setenv("RECOMPLAUNCHER_PAD", name, 1);
+#endif
+}
+
+static void test_launcher_names_the_first_pad() {
+    launcher_pad("xbox");
+    CHECK(pad_family() == PadFamily::kXbox);
+    launcher_pad("playstation");
+    CHECK(pad_family() == PadFamily::kPlayStation);
+    launcher_pad("");
+    CHECK(pad_family() == PadFamily::kUnknown);
+}
+
 int main() {
+    test_launcher_names_the_first_pad();  // before any controller is seen
     test_plus_button_name();
     test_swap_pad_binding();
     {
