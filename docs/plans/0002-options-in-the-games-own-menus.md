@@ -21,6 +21,8 @@ first menu design are made while the test device is off.
 - Each setting has one good default, picked for the device, so most players never open the menu.
 - Values already in a player's settings.ini keep working.
 - Everything is quick to reach with a gamepad alone.
+- Conveniences that save the player time, such as faster climbing and faster pushing, stay reachable in the menu
+  (2026-12-22). Faster pushing does not exist yet and has to be made.
 
 ## The game's own look
 

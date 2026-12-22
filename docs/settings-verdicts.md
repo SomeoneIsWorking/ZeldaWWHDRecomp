@@ -153,9 +153,12 @@ decided yet.
 | Letterbox while targeting | Out | |
 | First-person shortcut | Out | |
 | Enemy lock-on: on, range, cycling | Out | |
-| Quick-use locked items | Out | |
-| Run and swim speed, boost, cooldown, bar | Out | |
-| Ladder, sidle, ivy, ledge and climbing speed; sailing speed, Swift Sail speed | Keep | Climbing and sailing: Fast, Original |
+| Quick-use locked items | Keep | Use items while locked on |
+| Run and swim speed | Keep | Running and swimming: Fast, Original |
+| Run boost time, cooldown, bar | Out | |
+| Ladder, sidle, ivy, ledge and climbing speed | Keep | Climbing: Fast, Original |
+| Sailing speed, Swift Sail speed | Keep | Sailing: Fast, Original |
+| Pushing and pulling speed (does not exist yet) | Keep | Pushing: Fast, Original |
 | Jump anywhere, double jump, no automatic jumps | Out | |
 | Deku Leaf: wave to rise, height | Out | |
 | Item ring | Out | |
@@ -191,4 +194,5 @@ decided yet.
 - **Picture**: Picture quality, Movement, Picture shape, Hearts and buttons, Full screen (desktop).
 - **Controls**: Button pictures, A and B, Change buttons, Camera up and down, Camera left and right, Camera speed,
   Vibration, Aim by tilting and Mouse speed (only with that hardware).
-- **Gameplay**: Skip cutscenes, Text, Doors and loading, Climbing and sailing, Sailing wind.
+- **Gameplay**: Skip cutscenes, Text, Doors and loading, Faster actions, Sailing wind, Use items while locked on.
+- **Faster actions**: Climbing, Pushing, Sailing, Running and swimming.
