@@ -5,11 +5,10 @@
     build_linux.py --version v0.6.2-devel.1a2b3c4d [--work build/release-linux] [--out build/dist] [--jobs 8]
                    [--decomp] [--zig DIR]
 
-The runtime is built with the zig pinned in tools/installer/toolchains.json against placeholder game code, SDL3 with
-the system's compiler, and both are packaged (package.py) and guarded (guard.py). Output: OUT/WindWakerHD-VERSION-linux-ARCH/
+The runtime is built with the zig pinned in tools/installer/toolchains.json against placeholder game code, SDL3 in
+an Ubuntu 22.04 container (sdl.Containerfile, podman), and both are packaged (package.py) and guarded (guard.py). Output: OUT/WindWakerHD-VERSION-linux-ARCH/
 and its .zip. Downloads and build trees stay in WORK, so a second build compiles only what changed.
 --decomp adds the parts of setup's decomp version (two more builds). --zig: an unpacked zig of the pinned version.
-SDL3 needs the glibc of the system it is built on: a package for other machines is built in an Ubuntu 22.04 container.
 """
 import argparse
 import hashlib
@@ -72,6 +71,20 @@ def compiler_wrappers(work, zig, target):
     return folder
 
 
+def build_sdl(work, source, prefix, jobs):
+    """SDL3 against glibc 2.35, so the package starts on older systems too."""
+    podman = ["podman"] if shutil.which("podman") else ["distrobox-host-exec", "podman"]
+    image = "localhost/wwhd-sdl:22.04"
+    run(*podman, "build", "-t", image, "-f", ROOT / "tools/release/sdl.Containerfile", work / "zbin")
+    tree = work / "sdl3-build"
+    steps = [["cmake", "-S", source, "-B", tree, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DSDL_SHARED=ON",
+              "-DSDL_STATIC=OFF", "-DSDL_TESTS=OFF", "-DSDL_EXAMPLES=OFF", f"-DCMAKE_INSTALL_PREFIX={prefix}",
+              "-DCMAKE_INSTALL_LIBDIR=lib"],
+             ["cmake", "--build", tree, "-j", jobs], ["cmake", "--install", tree]]
+    for step in steps:
+        run(*podman, "run", "--rm", "--security-opt", "label=disable", "-v", f"{work}:{work}", image, *step)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", required=True)
@@ -98,11 +111,7 @@ def main():
     launcher = ["-DCMAKE_C_COMPILER_LAUNCHER=ccache", "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"] if shutil.which("ccache") else []
     prefix = work / "sdl3"
     if not (prefix / "lib/libSDL3.so.0").exists():
-        run("cmake", "-S", sdl, "-B", work / "sdl3-build", "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DSDL_SHARED=ON",
-            "-DSDL_STATIC=OFF", "-DSDL_TESTS=OFF", "-DSDL_EXAMPLES=OFF", f"-DCMAKE_INSTALL_PREFIX={prefix}",
-            "-DCMAKE_INSTALL_LIBDIR=lib")
-        run("cmake", "--build", work / "sdl3-build", "-j", a.jobs)
-        run("cmake", "--install", work / "sdl3-build")
+        build_sdl(work, sdl, prefix, a.jobs)
 
     loader = next(p for p in (Path(f"/usr/lib/{arch}-linux-gnu/libvulkan.so.1"), Path("/usr/lib64/libvulkan.so.1")) if p.exists())
 
