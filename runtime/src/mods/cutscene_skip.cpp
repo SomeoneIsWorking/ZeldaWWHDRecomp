@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <mutex>
 
@@ -32,7 +33,7 @@ std::atomic<bool> g_enabled{[] {
     return !e || !*e || *e != '0';
 }()};
 // logic steps run per shown frame: as many as fit in this time
-constexpr auto kFrameBudget = std::chrono::milliseconds(25);
+constexpr auto kFrameBudget = std::chrono::milliseconds(80);
 constexpr double kStepSeconds = 1.0 / 30;
 
 Machine g_machine;                      // game thread
@@ -135,11 +136,12 @@ void cutscene_skip_pad(input::PadState& p, bool repeat) {
 
 void cutscene_skip_frame() {
     if (!g_machine.skipping()) return;
-    // the clock covers what the last shown frame ran, so sounds and streams end when the steps expect it
+    // the clock covers what the last shown frame ran, so sounds and streams end when the steps expect it; a little
+    // more, as the game's own frame wait would otherwise hold it at the rate it has
     const auto now = clk::now();
     const double host = std::chrono::duration<double>(now - g_frame_start).count();
-    const double rate = g_frame_steps && host > 0 ? (g_frame_steps + 1) * kStepSeconds / host : 1;
-    fast_forward_skip_rate(unsigned(std::clamp(rate, 2.0, double(game_clock::kMaxRate))));
+    const double rate = host > 0 ? 1.25 * (g_frame_steps + 1) * kStepSeconds / host : 2;
+    fast_forward_skip_rate(unsigned(std::ceil(std::clamp(rate, 2.0, double(game_clock::kMaxRate)))));
     g_frame_start = now;
     g_frame_steps = 0;
 }
@@ -147,11 +149,12 @@ void cutscene_skip_frame() {
 bool cutscene_skip_more_steps() {
     // a press of A is one plain frame, so what it opens never sees it held
     if (!g_machine.skipping() || g_machine.pressing()) return false;
-    // the event is over and no stage change follows: the player's first steps are shown ones
     const uint32_t info = GD(0x1046F0B0);
-    if (!ld8(info + kEventMode) && !ld8(info + kNextStageEnable) && ld32(info + kPlayer)) return false;
+    if (!ld32(info + kPlayer)) return false;  // a stage loads: its steps only wait for the loader and audio threads
+    // the event is over and no stage change follows: the player's first steps are shown ones
+    if (!ld8(info + kEventMode) && !ld8(info + kNextStageEnable)) return false;
     const PlayContext c = play_context();
-    if (needs_player(c) != Stop::kNone || c.has(kInPlay)) return false;
+    if (needs_player(c) != Stop::kNone || c.has(kInPlay) || needs_painting(c)) return false;
     if (g_frame_steps && clk::now() - g_frame_start >= kFrameBudget) return false;
     g_frame_steps++;
     return true;

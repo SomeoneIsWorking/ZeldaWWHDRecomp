@@ -19,7 +19,7 @@ constexpr double kNoticeSeconds = 4;                   // why a skip stopped ear
 constexpr uint64_t kPlaySteps = 4;                     // control held this many steps ends the skip (events chain)
 constexpr uint64_t kStallSteps = 1800;                 // no progress of the event for a minute of game time
 constexpr uint64_t kConductStallSteps = 300;           // the same while Link holds the Wind Waker
-constexpr uint64_t kIconSteps = 10;                    // the "go on" icon stays up this long before A (as touch_talk.h)
+constexpr uint64_t kIconSteps = 3;                     // the "go on" icon stays up this long before A
 
 enum class Stop : uint8_t { kNone, kDone, kQuestion, kInput, kMenu, kStalled, kCancelled };
 
@@ -44,6 +44,13 @@ inline Stop needs_player(const PlayContext& c) {
     if (c.has(kWindCompass | kPictoFinder | kAlbum | kZoomBar)) return Stop::kInput;
     if (c.has(kMenu)) return Stop::kMenu;
     return Stop::kNone;
+}
+
+// A message is up and neither opens, types nor closes. Its icon, a choice and a question are known only from a painted frame
+// (PlayContext reads the drawn panes), so no step goes unpainted then.
+constexpr uint8_t kMesgOpening = 2, kMesgTyping = 6, kMesgClosing = 18;
+inline bool needs_painting(const PlayContext& c) {
+    return c.mesg_status != 0 && c.mesg_status != kMesgOpening && c.mesg_status != kMesgTyping && c.mesg_status != kMesgClosing;
 }
 
 struct In {

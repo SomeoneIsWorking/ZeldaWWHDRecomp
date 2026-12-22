@@ -21,12 +21,14 @@ import struct
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "savegame"))
 import wwsave  # noqa: E402
 
 PLUS, A = 0x0008, 0x8000
-PLAY, SOUND = "1046F0B0", "101FFC78"  # game info; JAIZelBasic, its main track at +0x88
+STAGE, SOUND = "104741E4", "101FFC78"  # game info + 0x5134; JAIZelBasic, its main track at +0x88
+IDLE = {"4", "5"}  # Link stands: with or without one of his idle gestures
 # The clocks run on with the number of steps; a page is turned at another moment than the watching player turns it.
 CLOCKS = {"status_b.date_ipl", "status_b.time", "status_b.date"}
 
@@ -42,7 +44,7 @@ def launch(a, name, extra):
         "WWHD_TEST_ORIGIN": str(a.origin), "WWHD_TEST_END": str(a.end), "WWHD_TEST_FIXED_SEED": "1",
         "WWHD_EVENT_TIMELINE": "events.txt", "WWHD_LINK_TRACE": "link.txt", "WWHD_SE_TRACE": "se.txt",
         "WWHD_SAVEINFO_DUMP": "end.bin", "WWHD_PLAYCTX_LOG": "1",
-        "WWHD_MEM_DUMP": f"stage.bin:*{PLAY}+5134:20,music.bin:*{SOUND}+88:4",
+        "WWHD_MEM_DUMP": f"stage.bin:{STAGE}:20,music.bin:*{SOUND}+88:4",
     })
     if a.state:
         env["WWHD_PORTABLE_LOAD"] = str(a.state)
@@ -137,7 +139,7 @@ def compare(w, s):
     else:
         far = max(abs(float(x) - float(y)) for x, y in zip(w["Link"][1:4], s["Link"][1:4]))
         turn = abs((int(w["Link"][4]) - int(s["Link"][4]) + 0x8000) % 0x10000 - 0x8000)
-        if far > 1 or turn > 0x100 or w["Link"][0] != s["Link"][0]:
+        if far > 1 or turn > 0x100 or (w["Link"][0] != s["Link"][0] and not {w["Link"][0], s["Link"][0]} <= IDLE):
             bad.append(f"Link: watched {w['Link']}, skipped {s['Link']}")
     return bad
 
@@ -170,7 +172,8 @@ def main():
     runs = [launch(a, "watch", {"WWHD_MOD_CUTSCENE_SKIP": "0", "WWHD_TEST_PRESS": ",".join(shared + taps)}),
             launch(a, "skip", {"WWHD_MOD_CUTSCENE_SKIP": "1", "WWHD_TEST_PRESS": ",".join(shared + [hold])})]
     limit = a.limit or a.end * 2 + 60
-    seconds = [finish(*r, limit) for r in runs]
+    with ThreadPoolExecutor(2) as pool:
+        seconds = list(pool.map(lambda r: finish(*r, limit), runs))
     watched, skipped = (read(r[0]) for r in runs)
     for name, r, sec in (("watched", watched, seconds[0]), ("skipped", skipped, seconds[1])):
         steps, ends = r["steps"]

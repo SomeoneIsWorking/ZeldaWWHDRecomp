@@ -20,11 +20,15 @@ the music are the event's own.
 | `runtime/src/mods/fast_forward.cpp` | the clock: `fast_forward_skip`; silence is in `audio_out.cpp` |
 | `runtime/src/overlay/cutscene_cover.cpp` | the hint, the black picture, the notice |
 
-- An extra step is a whole frame of the game that is never painted. The game empties its draw lists at the start of
-  its next draw; an unpainted step empties them itself (025F03C4), so a deleted packet is never still listed.
+- An extra step is a whole frame of the game that is never painted. What painting would end, the step ends itself: the
+  models' jobs on the `update_ubo` thread (027F9AC0, 027F9A10, 027F9A7C) and the draw lists (025F03C4). Without that a
+  job or a list outlives the model it belongs to.
 - Before each extra step the game's loader threads are waited for (at most 200 ms).
 - The clock's rate follows the steps run per host time, up to 32 times.
-- A page of text gets A for one frame once its icon has been up for 10 steps.
+- While a stage loads (no Link yet) no extra steps run: they would only wait for the loader and audio threads.
+- While a message is up and waits, every step is painted: its icon and a question are read from what the
+  game draws.
+- A page of text gets A for one frame once its icon has been up for 3 steps. Text appears at once (`instant_text.cpp`), as with the Instant text option.
 
 ## What ends it
 

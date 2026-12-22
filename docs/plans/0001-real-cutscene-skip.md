@@ -34,10 +34,16 @@ Shown by comparing the state after a skip with the state after watching, on seve
 
 ## Progress
 
-Unproven: the skip is built and its rules are tested ([cutscene-skip.md](../cutscene-skip.md)), but it has not run in
-the game yet.
+The skip runs in the game ([cutscene-skip.md](../cutscene-skip.md)). Compared with watching on 2026-12-22 on the Ally,
+with `runtime/tools/cutscene_skip_scenario.py`:
+
+| Cutscene | Warp | State | Time to skip |
+| --- | --- | --- | --- |
+| Getting the Hero's Shield | `LinkRM:0:201:9` | same | 9 s |
+| Meeting the Deku Tree | `Omori:0:213:8` | same | 45 s |
 
 Still to do:
 
-- the first skip in the running game, and how long it takes;
-- the state after a skip against the state after watching, on several different cutscenes.
+- it is far too slow to count as over in a moment (the machine was busy, but the longer scene ran 2841 steps);
+- more cutscenes: one that changes stage, a pearl, one with a question, one with gameplay inside;
+- a look at the hint, the cover and the notice.

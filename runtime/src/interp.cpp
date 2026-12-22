@@ -120,6 +120,9 @@ void f_02039834_orig(Cpu* c);
 
 void f_025D42EC(Cpu* c);       // fapGm_Execute
 void f_025F03C4(Cpu* c);       // mDoGph_BeforeOfDraw: empties the draw lists
+void f_027F9AC0(Cpu* c);       // PipelineFrameQueue::submitWork
+void f_027F9A10(Cpu* c);       // PipelineFrameQueue::flushModels: waits for the update_ubo thread
+void f_027F9A7C(Cpu* c);       // PipelineFrameQueue::resetWork
 void f_025DE788_orig(Cpu* c);  // fpcEx_Handler
 void f_025DE024_orig(Cpu* c);  // fpcDt_Handler
 void f_025E0EE4_orig(Cpu* c);  // fpcPi_Handler
@@ -2698,11 +2701,14 @@ extern "C" void hook_0203593C(Cpu* c) {
             g_in_frame = false;
             passlog::end_pass(g_passes, g_logic_steps, false, 0, 1, pass_t(), (double)g_logic_steps - 1.0 + pass_t());
         };
-        // a cutscene skip: whole steps nobody sees, before the one that is shown. Their draw lists are never painted:
-        // emptied here, or a packet the next step deletes would still be listed (J3DPacket.cpp:157)
+        // a cutscene skip: whole steps nobody sees, before the one that is shown. Nothing paints them, so what painting
+        // ends is ended here: the models' jobs on the update_ubo thread (0272AD80) and the draw lists. A model or packet
+        // the next step deletes would still be used otherwise.
         while (mods::cutscene_skip_more_steps()) {
             const uint32_t r3 = c->r[3], lr = c->lr;
             exact_pass();
+            if (const uint32_t queue = ld32(GD(0x101F997C)))
+                for (auto* end : {f_027F9AC0, f_027F9A10, f_027F9A7C}) c->r[3] = queue, end(c);
             f_025F03C4(c);  // mDoGph_BeforeOfDraw
             c->r[3] = r3, c->lr = lr;
             threads::loads_wait(200);

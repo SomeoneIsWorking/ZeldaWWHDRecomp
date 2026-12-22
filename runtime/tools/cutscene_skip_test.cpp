@@ -61,7 +61,17 @@ int main() {
             assert(!(last && b));
             last = b != 0, presses += last;
         }
-        assert(presses >= 2 && presses <= 4);
+        assert(presses >= 2 && presses <= int(40 / kIconSteps));
+    }
+    {  // steps go unpainted while no message is up or its text is typed; what a waiting page shows must be painted
+        PlayContext c{};
+        assert(!needs_painting(c));
+        for (uint8_t s : {kMesgOpening, kMesgTyping, kMesgClosing}) {
+            c.mesg_status = s;
+            assert(!needs_painting(c));
+        }
+        c.mesg_status = 14;
+        assert(needs_painting(c));
     }
     const struct { uint32_t flag; Stop stop; } stops[] = {
         {kChoice, Stop::kQuestion}, {kQuestion, Stop::kQuestion}, {kNumberEntry, Stop::kQuestion}, {kShop, Stop::kQuestion},
