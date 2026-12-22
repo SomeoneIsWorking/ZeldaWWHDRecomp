@@ -1,5 +1,6 @@
 // Controls mapping model, JSON persistence and evaluation (see input_map.h).
 #include "input_map.h"
+#include "platform/recomplauncher.h"
 
 #include "platform/keycodes.h"
 #include "platform/host.h"
@@ -2014,7 +2015,9 @@ static std::atomic<bool> g_gamecube_pad{false};
 
 PadFamily pad_family() {
     const int active = g_active_family.load(std::memory_order_relaxed);
-    return (PadFamily)(active != (int)PadFamily::kUnknown ? active : g_family.load(std::memory_order_relaxed));
+    if (active != (int)PadFamily::kUnknown) return (PadFamily)active;
+    const auto seen = (PadFamily)g_family.load(std::memory_order_relaxed);
+    return seen == PadFamily::kUnknown && recomplauncher::playstation_pad() ? PadFamily::kPlayStation : seen;
 }
 void note_gamecube(bool detected) {
     if (g_gamecube_pad.exchange(detected, std::memory_order_relaxed) != detected)

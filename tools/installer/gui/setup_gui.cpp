@@ -23,6 +23,7 @@
 //   --console-setup ARGS (Windows, first argument only) the setup in the console window this program was
 //                        started from: run setup.py ARGS with the bundled Python, exit with its exit code
 //                        (tools\Setup in a console window.bat)
+//   --prepare ARGS       (first argument only) RecompLauncher's setup step: setup.py --prepare ARGS, no window
 // With SDL_VIDEO_DRIVER=offscreen the window is never shown (software rendering).
 #include "product_name.h"
 #include <SDL3/SDL.h>
@@ -54,6 +55,7 @@
 #include <CoreGraphics/CoreGraphics.h>
 #endif
 
+#include "../../../runtime/src/platform/recomplauncher.h"
 #include "../../../runtime/src/platform/appimage_notice.h"  // the v0.2.13 .data hint (issue #55)
 #include "../../../runtime/src/randomizer_settings.h"
 #include "game_args.h"
@@ -379,6 +381,12 @@ static bool launch_game() {
     if (!CreateProcessW(wide(g_exe).c_str(), cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, cwd.c_str(), &si, &pi))
         return false;
     CloseHandle(pi.hThread);
+    if (recomplauncher::active()) {  // the launcher takes this program's end for the game's
+        WaitForSingleObject(pi.hProcess, INFINITE);
+        DWORD code = 0;
+        GetExitCodeProcess(pi.hProcess, &code);
+        ExitProcess(code);
+    }
     CloseHandle(pi.hProcess);
     return true;
 #else
@@ -2234,7 +2242,7 @@ static void fail_no_package(const PackageSearch& r) {
 // (portable.txt in the release folder); otherwise the per-user folder of earlier releases, the same
 // rule as setup.py default_data_dir()/legacy_data_dir() (this program cannot call it, so the platform
 // fallbacks are spelled out again). An AppImage has no portable.txt (its mount is read-only,
-// issue #55), so it lands in the per-user folder. --data-dir overrides both.
+// issue #55), so it lands in the per-user folder. RecompLauncher's folder wins over both, --data-dir over all.
 // check it can be written before anything starts, so a read-only place (a disk image, a read-only drive or
 // share, a folder of another user) is reported as such and not as a failure halfway through the setup.
 static bool pkg_is_portable(const std::string& pkg) {
@@ -2249,6 +2257,7 @@ static std::string data_dir_of(const std::string& pkg, const std::vector<std::st
         if (s == "--data-dir" && i + 1 < passthru.size() && !passthru[i + 1].empty()) return passthru[i + 1];
         if (s.rfind("--data-dir=", 0) == 0 && s.size() > strlen("--data-dir=")) return s.substr(strlen("--data-dir="));
     }
+    if (const char* given = SDL_getenv("RECOMPLAUNCHER_DATA"); given && *given) return given;
     if (pkg_is_portable(pkg)) return pkg + "data";
 #if defined(__APPLE__)
     const char* home = SDL_getenv("HOME");
@@ -2505,12 +2514,37 @@ static void begin_setup() {
 #endif
 }
 
+static int prepare(const std::vector<std::string>& args) {
+    const std::string pkg = find_package().pkg;
+#ifdef _WIN32
+    return console_setup(pkg, args);
+#else
+    if (pkg.empty()) {
+        fprintf(stderr, "The release files next to this program are missing. Install the release again.\n");
+        return 1;
+    }
+#ifdef __APPLE__
+    std::vector<std::string> command = {"/bin/bash", pkg + "tools/Setup in Terminal.command"};
+#else
+    std::vector<std::string> command = {"/bin/sh", pkg + "tools/setup-in-terminal.sh"};
+#endif
+    command.insert(command.end(), args.begin(), args.end());
+    std::vector<char*> argv;
+    for (auto& a : command) argv.push_back(a.data());
+    argv.push_back(nullptr);
+    execv(argv[0], argv.data());
+    fprintf(stderr, "The setup could not start: %s\n", strerror(errno));
+    return 1;
+#endif
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     if (argc > 1 && !strcmp(argv[1], "--console-setup")) {
         return console_setup(find_package().pkg, std::vector<std::string>(argv + 2, argv + argc));
     }
 #endif
+    if (argc > 1 && !strcmp(argv[1], "--prepare")) return prepare(std::vector<std::string>(argv + 1, argv + argc));
     std::string automate;
     bool want_setup = false, want_decomp = false;
     for (int i = 1; i < argc; i++) {

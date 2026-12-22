@@ -24,3 +24,8 @@ Decided by the user on 2026-12-22 (Fedora): this fork is released as a version o
   saves and settings carry over.
 - The Windows package has to be seen in play under Wine before it is published: the published file itself, with a user
   name outside ASCII (Łukasz).
+- RecompLauncher: `recomplauncher.json` is valid against the launcher's schema, and setup has a step without a window
+  (`tools/installer/README.md`, RecompLauncher). Not yet tried in the launcher.
+- The Windows package is cross-built on Linux by `tools/release/build_windows.py`; the Linux one gets an AppImage with
+  update information.
+- Hosted workflows are off on this repository, so a tag starts nothing.

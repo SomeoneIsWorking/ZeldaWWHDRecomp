@@ -67,10 +67,14 @@ import build_cache  # noqa: E402
 import code_mods  # noqa: E402
 from code_mods import atomic_replace  # noqa: E402
 import decomp_setup  # noqa: E402
+import recomplauncher  # noqa: E402
 PKG = os.path.normpath(os.path.join(HERE, "..", ".."))
 # Portable release (portable.txt in the release folder): everything setup and the game create stays
 # in <release folder>/data. Without the marker: the per-user locations of earlier releases.
-PORTABLE = os.path.isfile(os.path.join(PKG, "portable.txt"))
+# RecompLauncher gives the game a data folder of its own, which wins over both.
+LAUNCHER_ENV = recomplauncher.take_environment()
+LAUNCHER_DATA = LAUNCHER_ENV.get("RECOMPLAUNCHER_DATA") or ""
+PORTABLE = bool(LAUNCHER_DATA) or os.path.isfile(os.path.join(PKG, "portable.txt"))
 # no __pycache__ anywhere (Apple's Python would put it under ~/Library/Caches)
 sys.dont_write_bytecode = True
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -259,6 +263,10 @@ class SetupError(Exception):
 
 # ---------------------------------------------------------------------------------------------
 # output and logging
+
+
+class NoSpace(SetupError):
+    """The drive is full: no fault of the player's copy."""
 
 
 class Log:
@@ -758,6 +766,8 @@ def ask_key(ui, what, hint):
 
 
 def default_data_dir():
+    if LAUNCHER_DATA:
+        return LAUNCHER_DATA
     if PORTABLE:
         return os.path.join(PKG, "data")
     return legacy_data_dir()
@@ -1575,7 +1585,7 @@ def extract_game(image, keys, info, data_dir, title=None):
     total = int(info.get("bytes", 0))
     need = total + (1 << 30)
     if free_space(data_dir) < need:
-        raise SetupError("not enough free disk space in %s: %s needed" % (data_dir, human(need)))
+        raise NoSpace("not enough free disk space in %s: %s needed" % (data_dir, human(need)))
     run_extract(image, keys, tmp, title)
     if not valid_game_folder(tmp):
         raise SetupError("the extracted files are incomplete (no code/cking.rpx)")
@@ -1633,7 +1643,7 @@ def copy_game_folder(src, data_dir):
         return
     total = folder_size(src)
     if free_space(data_dir) < total + (1 << 30):
-        raise SetupError("not enough free disk space in %s: %s needed" % (data_dir, human(total + (1 << 30))))
+        raise NoSpace("not enough free disk space in %s: %s needed" % (data_dir, human(total + (1 << 30))))
     tmp = game_staging_dir(data_dir)
     pr = Progress("copying")
     done = 0
@@ -2791,10 +2801,11 @@ def launch(state, data_dir, decomp=None, game_args=None):
             return
     args = [exe, "--game", state.get("game_dir") or os.path.join(data_dir, "game"), "--save", os.path.join(data_dir, "save")]
     args += game_args
+    env = dict(os.environ, **LAUNCHER_ENV)
     if IS_WIN:
-        subprocess.Popen(args, cwd=data_dir, creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | NEW_GROUP
+        subprocess.Popen(args, cwd=data_dir, env=env, creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | NEW_GROUP
     else:
-        subprocess.Popen(args, cwd=data_dir, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(args, cwd=data_dir, env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -3568,7 +3579,7 @@ def install(ctx, source, keys=None, info=None, ui=None, check_keys=None, update_
         game_dir = os.path.join(data_dir, "game")
         say("  Game files are in %s (%d s)" % (game_dir, time.time() - t0))
     elif kind == "folder":
-        if PORTABLE:  # use the extracted game where it is: no copy
+        if PORTABLE and not LAUNCHER_DATA:  # use the extracted game where it is: no copy
             game_dir = os.path.abspath(source[1])
             say("  Using the game files in %s (not copied)" % game_dir)
         else:
@@ -3918,6 +3929,9 @@ def run_language_source(args, ui, data_dir, path):
 def main():
     ap = argparse.ArgumentParser(description="Wind Waker HD setup", formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=__doc__)
+    ap.add_argument("--prepare", action="store_true", help="RecompLauncher's setup step: no window, no questions, "
+                    "progress lines on stdout (recomplauncher.py)")
+    ap.add_argument("--copy", metavar="PATH", help="--prepare: the player's copy (.wua, .wux, .wud or an extracted game folder)")
     ap.add_argument("--image", help="disc image (.wux or .wud; a .wua is taken as --archive)")
     ap.add_argument("--archive", help="Cemu Wii U archive (.wua): no keys needed")
     ap.add_argument("--disc-key", help="disc key file or Cemu keys.txt (default: IMAGE.key)")
@@ -4012,6 +4026,8 @@ def main():
     note_open_file_limit()  # (issue #178: the decomp version's link opens about 1500 files at once)
     if args.gui_protocol:
         return gui_main(args)
+    if args.prepare:
+        return prepare_main(args)
     interactive = not (args.yes or os.environ.get("WWHD_SETUP_NONINTERACTIVE")) and sys.stdin.isatty()
     ui = UI(interactive)
     try:
@@ -4031,6 +4047,13 @@ def main():
         except (EOFError, KeyboardInterrupt):
             pass
     return rc
+
+
+def prepare_main(args):
+    global GUI
+    use_utf8_pipes()
+    GUI = recomplauncher.StepOutput()
+    return recomplauncher.prepare(sys.modules[__name__], args, GUI)
 
 
 CANCELLED = "Cancelled; the game the next start plays is unchanged"

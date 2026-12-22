@@ -54,11 +54,30 @@ that folder; the game finds it through the app's launcher script (`runtime/src/p
 the app. `install.json` then keeps `exe` and `game_dir` as absolute paths (`rel_to_data` is a
 no-op without the marker).
 
+## RecompLauncher
+
+`recomplauncher.json` (repository root, copied into every package) tells the launcher how to set up and start the game.
+
+- **One data folder.** With `RECOMPLAUNCHER_DATA` set, `data/` above is that folder, as in a portable release, whatever
+  `portable.txt` says. An extracted game folder is copied into it, not used in place. `--data-dir` still wins.
+- **The setup step** is `wind-waker-hd --prepare --copy=PATH [--disc-key=FILE] [--common-key=FILE]`: no window and no
+  questions. It prints `progress 0.40 text`, `progress 1 Already built` when this release was built from this copy, and
+  `wrong-input game|disc-key reason` for a refused file. A new release builds again from `data/game`, without the copy.
+  `install.json` remembers the copy (`picked_copy`: name, size, time).
+- **Saves.** With no save in the folder, the step copies the saves and settings of an installation outside the launcher.
+- **Variables.** `setup.py` takes the `RECOMPLAUNCHER*` variables out of its environment, so compilers and other programs
+  do not get them; the game does. `RECOMPLAUNCHER_MODE=bigpicture` starts in full screen, `RECOMPLAUNCHER_PAD=playstation`
+  picks the first button pictures (`runtime/src/platform/recomplauncher.h`).
+- On Windows the program stays until the game ends, since the launcher takes its end for the game's.
+
+`test_recomplauncher.py` checks the step and that the file names what setup reads.
+
 ## Pieces
 
 | file | what |
 |---|---|
 | `setup.py` | all of the installation logic (Python 3.8+, standard library only) |
+| `recomplauncher.py` | RecompLauncher's setup step (above) |
 | `decomp_setup.py` | the optional decomp version (macOS, Linux, Windows; fast mode by default, `--decomp-plain` the plain decomp build; [docs/decomp-build.md](../../docs/decomp-build.md)) |
 | `decomp_platform.py` | the decomp version's per-OS parts: unit isolation on Linux (zig `ld.lld -r` + `tools/decomp_build/elf_localize.py`) and Windows (`unit_ir.py --libllvm`), capstone pins, the Windows path limit |
 | `toolchains.json` | pinned compilers and Python downloads (URL + SHA-256); CI builds with the same ones |

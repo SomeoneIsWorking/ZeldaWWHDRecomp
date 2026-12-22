@@ -23,6 +23,7 @@
 #include "platform/dual_display.h"
 #include "runtime.h"
 #include "platform/gaming_mode.h"
+#include "platform/recomplauncher.h"
 #include "platform/touch_options.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -386,7 +387,7 @@ void load_saved_options() {
     // only log it
     const auto defaults = gaming_mode::defaults(gaming_mode::active(), g_mode, true,
         v.count("tvFullScreen") && v.at("tvFullScreen") == "1", v.count("tvFullScreen") != 0);
-    apply_startup_fullscreen(defaults.fullscreen);
+    apply_startup_fullscreen(defaults.fullscreen || recomplauncher::big_picture());
     if (const char* reason = gaming_mode::reason()) {
         int window_count = 0;
         SDL_Window** windows = SDL_GetWindows(&window_count);
