@@ -19,6 +19,7 @@
 #include "camera_mouse.h"
 #include "packages.h"
 #include "game_settings_graphics.h"
+#include "player_menu.h"
 #include "player_name.h"
 #include "../aspect.h"
 #include "../dynres.h"
@@ -122,8 +123,8 @@ std::vector<std::string> tabs() {
     for (const char* t : kTabOrder)
         for (const Item& it : registry())
             if (it.tab == t) { out.push_back(t); break; }
-    for (const Item& it : registry())
-        if (std::find(out.begin(), out.end(), it.tab) == out.end()) out.push_back(it.tab);
+    for (const Item& it : registry())  // (the player's menu has its own pages, player_menu.h)
+        if (!it.tab.starts_with("menu") && std::find(out.begin(), out.end(), it.tab) == out.end()) out.push_back(it.tab);
     return out;
 }
 std::string tab_label(const std::string& tab) {
@@ -173,6 +174,7 @@ std::string value_text(const Item& item) {
     switch (item.kind) {
     case Kind::Toggle: return v >= 0.5f ? "On" : "Off";
     case Kind::Choice: {
+        if (item.format) return item.format(v);
         const size_t i = size_t(std::clamp(int(std::lround(v)), 0, int(item.choices.size()) - 1));
         return item.choices.empty() ? "" : item.choices[i];
     }
@@ -824,6 +826,7 @@ void register_game() {
         {"sidle-speed", "Faster sidling", "Link sidles along walls faster."},
         {"ivy-speed", "Faster ivy climbing", "Link climbs ivy and vines faster."},
         {"hang-speed", "Faster ledge hanging", "Link moves along ledges faster while hanging."},
+        {"push-speed", "Faster pushing", "Link pushes and pulls blocks faster."},
         {"sail-speed", "Sailing speed", "The boat sails faster."},
         {"auto-wind", "Automatic wind", "The wind follows the boat with the normal sail too."},
     };
@@ -1068,6 +1071,7 @@ void register_builtin() {
     register_graphics();
     register_game();
     register_mod_options();
+    player_menu::register_items();
 }
 
 }  // namespace game_settings

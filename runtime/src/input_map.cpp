@@ -762,6 +762,14 @@ void set_pad_binding(Mapping& m, int action, int pad) {
     if (action <= kY || is_menu(action)) m.face_auto = false;  // a hand-edited face binding is nobody's preset
 }
 
+void swap_pad_binding(Mapping& m, int action, int pad) {
+    if (action < 0 || action >= kActionCount || m.pad[action] == pad) return;
+    const int former = m.pad[action];
+    for (int other : pad_users(m, pad, action))
+        if (!is_menu(other)) set_pad_binding(m, other, former);
+    set_pad_binding(m, action, pad);
+}
+
 std::vector<int> key_users(const Mapping& m, int code, int except) {
     std::vector<int> v;
     if (code == kNoKey) return v;
@@ -1262,6 +1270,19 @@ PromptStyle text_prompt_style() {
     if (face_layout(v) != FaceLayout::kXbox) return active_prompt_style();
     return prompt_style(v, pad_family(), input_device());
 }
+
+std::string plus_button_name(const Mapping& view, const PromptStyle& style) {
+    if (style.face == FaceStyle::kKeyboard) return prompt_key_label(view, kPlus);
+    const int pad = view.pad[kPlus];
+    if (style.face == FaceStyle::kOriginal || pad == kPadNone) return "+";
+    return pad_name(pad, style.face);
+}
+std::string pad_name(int pad, FaceStyle face) {
+    static const char* const playstation[] = {"", "Cross", "Circle", "Square", "Triangle", "L1", "R1", "L2", "R2", "Options", "Create"};
+    if (face == FaceStyle::kPlayStation && pad > 0 && pad <= kPadOptions) return playstation[pad];
+    return pad_short_label(pad);
+}
+std::string plus_button_name() { return plus_button_name(active_view(current()), text_prompt_style()); }
 
 void store_view(Mapping& m, const Mapping& view, int index) {
     if (index < 0 || index >= (int)m.controllers.size()) {

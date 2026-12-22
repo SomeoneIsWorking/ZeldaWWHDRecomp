@@ -62,7 +62,7 @@ inline std::string bold(const std::string& s) { return kBold + s; }
 // One row as the driver gives it (from game_settings.h)
 struct Row {
     std::string id, label, value, help;
-    bool number = false, toggle = false, choice = false, action = false, on = false, enabled = true;
+    bool number = false, toggle = false, choice = false, action = false, submenu = false, on = false, enabled = true;
     bool stepped() const { return number || choice; }  // Left / Right step it (chevrons on its plate)
 };
 
@@ -82,6 +82,7 @@ struct Action {
     std::string id;     // the row to change
     int direction = 0;  // -1 / +1, 0: toggle (A)
     bool closed = false;
+    bool back = false;  // B on a nested page: one page back
 };
 
 inline float ease_out(float t) { t = std::clamp(t, 0.0f, 1.0f); return 1 - (1 - t) * (1 - t) * (1 - t); }
@@ -92,6 +93,7 @@ class Page {
 public:
     float (*measure)(const std::string& text, float size) = nullptr;  // the game's font, when loaded
     ArrowPlace game_arrow;  // the game's right page arrow
+    bool nested = false;    // the page was opened from another one: B goes back to it, + closes
     // the page's own words (the driver translates them: game_settings_text.h)
     struct Texts { std::string title = "Settings", change = "Change", back = "Back", tabs = "L / R: tabs", more = "More in Settings (Esc / hold Select)"; } texts;
 
@@ -114,6 +116,7 @@ public:
     }
     void hide() { open_ = false; }
     void set_tab(int tab) { tab_ = tab, selected_ = 0, top_ = 0, on_tabs_ = false; }
+    void select(int row) { selected_ = std::max(0, row), top_ = 0, glide_ = 1; }
     // buttons and stick directions held now act only after their release (a page opened from a row closed with them)
     void hold_buttons() { held_ = ~0u; }
 
@@ -170,7 +173,8 @@ public:
             repeat_ = 0;
         }
         dirs_ = dirs;
-        if (pressed & (kPadB | kPadPlus)) return close(act);
+        if (pressed & kPadPlus) return close(act);
+        if (pressed & kPadB) return leave(act);
         if ((pressed & (kPadL | kPadR)) && tabs > 1) {
             tab_ = (tab_ + ((pressed & kPadR) ? 1 : tabs - 1)) % tabs, selected_ = 0, top_ = 0, turn_ = 0;
             act.sound = Sound::Tab;
@@ -212,7 +216,7 @@ public:
             // the prompts can be tapped too (touch and mouse players): Back closes, Change acts as A
             const Prompts pr = prompt_places();
             const float py = kWinY + kWinH - 66 - 10, ph = 56;
-            if (inside(in_x_, in_y_, pr.back_x - 10, py, pr.back_w + 20, ph)) return close(act);
+            if (inside(in_x_, in_y_, pr.back_x - 10, py, pr.back_w + 20, ph)) return leave(act);
             if (inside(in_x_, in_y_, pr.change_x - 10, py, pr.change_w + 20, ph) && !rows.empty()) {
                 if (on_tabs_) {  // (A on the tab row: its rows)
                     on_tabs_ = false, selected_ = 0, top_ = 0, act.sound = Sound::Decide;
@@ -291,6 +295,10 @@ public:
             if (i && !sel && (on_tabs_ || int(top_ + i) != selected_ + 1)) out.push_back(line(kRowX + 10, y, kRowX + kRowW - 10, y, kRule, 2));
             const uint32_t ink = r.enabled ? kInk : kInkDim;
             out.push_back(text(kRowX + 20, y + 15, 28, ink, sel ? bold(r.label) : r.label));
+            if (r.submenu) {
+                chevron(out, kValueX + kValueW - 26, y + kRowH / 2, 9, true, ink);
+                continue;
+            }
             // the value: a plate (lit when on), with step marks on numbers
             // On: the game's strong green plate with white letters; Off and dimmed rows: the muted tab plate;
             // numbers and choices: the light plate
@@ -349,13 +357,18 @@ private:
     mutable std::vector<float> tab_x_, tab_w_;  // the tabs' places as last drawn (taps)
     float down_x_ = 0, down_y_ = 0, in_x_ = 0, in_y_ = 0;
 
+    Action& leave(Action& act) {
+        if (!nested) return close(act);
+        act.back = true, act.sound = Sound::Cancel;
+        return act;
+    }
     Action& close(Action& act) {
         open_ = false, act.closed = true, act.sound = Sound::Close;
         return act;
     }
     void change(Action& act, const Row& r, int direction) {
         if (!r.enabled) { act.sound = Sound::Blocked; return; }
-        act.id = r.id, act.direction = direction, act.sound = Sound::Change, bump_ = 0;
+        act.id = r.id, act.direction = direction, act.sound = r.submenu ? Sound::Decide : Sound::Change, bump_ = 0;
     }
     void track_touch(const Input& in, bool& tap) {
         if (in.touch && !touch_) down_x_ = in.x, down_y_ = in.y;

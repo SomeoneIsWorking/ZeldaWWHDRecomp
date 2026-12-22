@@ -2,8 +2,10 @@
 
 The common settings have a page of their own in the game's item menu, drawn like the game's
 menus. Its letters, paper and buttons are read from your game files while the game runs, and its
-sounds are the menu sounds of your game. The full Settings window (Esc, F1, or hold Select on a
-controller) stays for every other option.
+sounds are the menu sounds of your game.
+
+It opens on a short first page; a row with an arrow opens another page (`runtime/src/mods/player_menu.cpp`). The former
+tabs with every setting are still there for developers: `developerPages=1` in settings.ini or `WWHD_DEVELOPER_PAGES=1`.
 
 The idea comes from the GreenNaugahyde Android fork, whose options page slides in left of the
 item page. This port has its own implementation, which works the same on the desktop, the Steam Deck
@@ -26,16 +28,31 @@ The page is only offered on the items page, not on the second page or while a ba
 
 | | Controller / keyboard | Touch / mouse |
 |---|---|---|
-| Tabs | L / R | Tap a tab |
+| Open a page | A on a row with an arrow | Tap the row |
+| Back to the page before | B | **Back** |
 | Choose a setting | Up / Down (or the stick) | Tap its row |
 | Change it | Left / Right, or A | Tap its value. On numbers and choices, the left half steps down and the right half steps up |
-| Back to the items | B or + | The arrow at the right edge, or **Back** |
+| Back to the items | +, or B on the first page | The arrow at the right edge, or **Back** |
 
 The buttons follow your **Face buttons** setting, and the button pictures follow **Button
 prompts**. Changes apply at once and are saved, the same as in the Settings window. Both show the
 same values.
 
-## What is on it
+## The pages
+
+| Page | Rows |
+|---|---|
+| Settings | Skip cutscenes, Text, Sound volume, Progress, and the pages below; Mods once an installed mod has options |
+| Picture | Picture quality, Movement, Picture shape, Hearts and buttons |
+| Controls | Button layout, Change buttons, Button pictures, Camera speed, Camera up and down, Camera left and right, Vibration |
+| Change buttons | one row per use (act, sword, the three items, target, shield, look, item screen); a button in use elsewhere swaps places |
+| Faster Link | Doors and loading, Running and swimming, Climbing, Pushing, Sailing, Sailing wind, Items in a fight |
+| More | Language, Full screen, Link's name, Jump button, Achievements, Quit the game |
+
+A row stands for the settings below it, so both always show the same value; a value the row has no word for keeps
+working and shows as the first choice. Which setting went where and why: [settings-verdicts.md](settings-verdicts.md).
+
+## What is on the developer tabs
 
 - **Camera:** invert up/down, right stick up/down (Zoom (original) / Look up and down; `camera.stick-pitch`, #661) and
   zoom while holding (Off / L / ZL; `camera.zoom-hold`, #688, dimmed with Zoom),

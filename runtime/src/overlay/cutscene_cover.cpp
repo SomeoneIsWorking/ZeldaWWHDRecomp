@@ -2,7 +2,9 @@
 #include "cutscene_cover.h"
 
 #include <cstdio>
+#include <string>
 
+#include "../input_map.h"
 #include "../mods/cutscene_race.h"
 #include "../mods/cutscene_skip_host.h"
 #include "extensions.h"
@@ -25,7 +27,8 @@ bool draw(float w, float h) {
     std::snprintf(skipping, sizeof skipping, "Skipping  %u:%02u", view.scene_seconds / 60, view.scene_seconds % 60);
     if (!view.skipping && !view.hint) return false;
     // the plate at the bottom right fills while + is held
-    const char* text = view.skipping ? skipping : "Hold + to skip";
+    const std::string hold = view.skipping ? std::string() : "Hold " + input_map::plus_button_name() + " to skip";
+    const char* text = view.skipping ? skipping : hold.c_str();
     const float size = h * 0.032f, pad = size * 0.6f;
     const ImVec2 extent = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0, text);
     const ImVec2 to(w - size * 1.5f, h - size * 1.5f), from(to.x - extent.x - 2 * pad, to.y - extent.y - pad);

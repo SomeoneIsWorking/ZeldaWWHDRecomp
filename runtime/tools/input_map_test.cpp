@@ -2760,7 +2760,34 @@ static void test_gamecube() {
     set_current(original,false);
 }
 
+static void test_swap_pad_binding() {
+    Mapping m = Mapping::defaults();
+    const int a = m.pad[kA], r = m.pad[kR], confirm = m.pad[kMenuConfirm];
+    swap_pad_binding(m, kA, r);
+    CHECK(m.pad[kA] == r && m.pad[kR] == a && m.pad[kMenuConfirm] == confirm && !m.face_auto);
+    swap_pad_binding(m, kA, a);
+    CHECK(m.pad[kA] == a && m.pad[kR] == r);
+    CHECK(pad_name(kPadRB, FaceStyle::kPlayStation) == "R1" && pad_name(kPadRB, FaceStyle::kXbox) == "RB");
+}
+
+static void test_plus_button_name() {
+    Mapping m = Mapping::defaults();
+    PromptStyle style;
+    CHECK(plus_button_name(m, style) == "+");
+    style.face = FaceStyle::kXbox;
+    CHECK(plus_button_name(m, style) == "Menu");
+    style.face = FaceStyle::kPlayStation;
+    CHECK(plus_button_name(m, style) == "Options");
+    style.face = FaceStyle::kKeyboard;
+    CHECK(plus_button_name(m, style) == prompt_key_label(m, kPlus));
+    style.face = FaceStyle::kXbox;
+    m.pad[kPlus] = kPadNone;
+    CHECK(plus_button_name(m, style) == "+");
+}
+
 int main() {
+    test_plus_button_name();
+    test_swap_pad_binding();
     {
         auto m = Mapping::defaults();
         m.prompts = Mapping::Prompts::kKeyboard;

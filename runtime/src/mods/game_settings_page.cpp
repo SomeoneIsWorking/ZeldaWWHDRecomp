@@ -26,6 +26,7 @@
 
 #include "game_settings.h"
 #include "game_settings_text.h"
+#include "player_menu.h"
 #include "console_language.h"
 #include "game_look.h"
 #include "guest_hud.h"
@@ -388,6 +389,7 @@ void entry_cursor(const Menu& m, bool focus) {
 }
 
 Page g_page;
+player_menu::Path g_path;  // the player's menu: the page shown and the way back
 std::atomic<bool> g_has_controller{false};  // the entry stop, page or slide out has the controller
 std::atomic<uint32_t> g_swallow{0};
 std::atomic<bool> g_swallow_x{false}; // a stick used to leave the entry stop must return to centre
@@ -407,6 +409,7 @@ std::string tr(const std::string& english) { return game_settings_text::tr(engli
 std::vector<Row> rows_of(const std::string& tab) {
     std::vector<Row> rows;
     for (const game_settings::Item* it : game_settings::items(tab)) {
+        if (it->shown && !it->shown()) continue;
         Row r;
         const std::string value = game_settings::value_text(*it);
         const bool port = it->owner == "port";  // (mods' texts are shown as their manifests write them)
@@ -414,6 +417,7 @@ std::vector<Row> rows_of(const std::string& tab) {
         if (it->next_start) r.help += " " + tr("(applies at the next start)");
         r.number = it->kind == game_settings::Kind::Number, r.toggle = it->kind == game_settings::Kind::Toggle;
         r.choice = it->kind == game_settings::Kind::Choice, r.action = it->kind == game_settings::Kind::Action;
+        r.submenu = !player_menu::target(it->id).empty();
         r.value = r.number || r.action || (!port && r.choice) ? value : tr(value);
         r.on = r.toggle && value == "On";
         r.enabled = !it->enabled || it->enabled();
@@ -593,10 +597,14 @@ void pad(input::PadState& p, Cpu* c) {
         if (last != state) LOG("[game-settings] %s", state.c_str()), last = state;
     }
     const bool other_page = story_notebook::page_open();
-    const std::vector<std::string> tabs = game_settings::tabs();
+    const bool player = !player_menu::developer_pages();
+    const std::vector<std::string> tabs = player ? std::vector<std::string>{g_path.page()} : game_settings::tabs();
     std::vector<std::string> labels;
-    for (const std::string& t : tabs) labels.push_back(tr(game_settings::tab_label(t)));
-    g_page.texts = {tr("Settings"), tr("Change"), tr("Back"), tr("L / R: tabs"), tr("More in Settings (Esc / hold Select)")};
+    if (!player)
+        for (const std::string& t : tabs) labels.push_back(tr(game_settings::tab_label(t)));
+    g_page.texts = {tr(player ? player_menu::title(g_path.page()) : "Settings"), tr("Change"), tr("Back"), tr("L / R: tabs"),
+                    player ? std::string() : tr("More in Settings (Esc / hold Select)")};
+    g_page.nested = player && g_path.nested();
     Input in;
     in.buttons = p.buttons, in.lx = p.lx, in.ly = p.ly, in.touch = p.touch, in.dt = dt;
     in.x = p.tx * 1280.0f, in.y = p.ty * 720.0f;  // the GamePad picture as the page's 1280 x 720
@@ -626,6 +634,7 @@ void pad(input::PadState& p, Cpu* c) {
     if (!g_page.open()) {
         if (!enabled) g_page.cancel_entry();
         g_page.tick(dt);
+        if (!g_page.shown() && g_path.nested()) g_path.reset(), g_page.set_tab(0);  // it opens on the first page
         if (const uint32_t s = g_swallow.load(std::memory_order_relaxed)) {
             g_swallow.store(s & p.buttons, std::memory_order_relaxed);
             p.buttons &= ~s;
@@ -702,6 +711,7 @@ void pad(input::PadState& p, Cpu* c) {
             g_test_detail = 30;
             for (size_t i = 0; i < tabs.size(); i++)
                 if (tabs[i] == test_tab) g_page.set_tab(int(i));
+            if (player && *test_tab) g_path.open(test_tab, 0);
         }
         if ((g_page.entry(watched) || test_open) && eligible) {
             const int tab = g_page.tab();
@@ -790,6 +800,7 @@ void pad(input::PadState& p, Cpu* c) {
     auto tab_name = [&] { return tabs.empty() ? std::string() : tabs[size_t(std::min<int>(g_page.tab(), int(tabs.size()) - 1))]; };
     std::string tab = tab_name();
     std::vector<Row> rows = rows_of(tab);
+    if (size_t(g_page.selected()) < rows.size() && rows[size_t(g_page.selected())].submenu) g_page.texts.change = tr("Open");
     const bool was_on_tabs = g_page.on_tabs();
     const Action act = g_page.input(in, rows, int(tabs.size()));
     g_page.tick(dt);
@@ -798,7 +809,16 @@ void pad(input::PadState& p, Cpu* c) {
         shot_after(10);
     }
     if (tab_name() != tab) rows = rows_of(tab = tab_name());  // L / R: the new tab's rows at once (not the old tab's for a read)
-    if (!act.id.empty())
+    if (const std::string page = player_menu::target(act.id); !page.empty() || act.back) {  // another page of the player's menu
+        int row = 0;
+        if (act.back) row = g_path.back();
+        else g_path.open(page, g_page.selected());
+        g_page.set_tab(0), g_page.select(row), g_page.nested = g_path.nested();
+        g_page.texts.title = tr(player_menu::title(g_path.page()));
+        rows = rows_of(g_path.page());
+        LOG("[game-settings] page %s", g_path.page().c_str());
+        shot_after(10);
+    } else if (!act.id.empty())
         if (const game_settings::Item* it = game_settings::find(act.id)) {
             const float v = game_settings::apply(*it, act.direction);
             LOG("[game-settings] %s -> %g", act.id.c_str(), double(v));

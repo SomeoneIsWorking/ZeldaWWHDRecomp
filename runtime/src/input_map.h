@@ -386,6 +386,11 @@ PromptStyle active_prompt_style();
 // The same for a button named inside a text: with the Xbox layout a text means the buttons in play ("X swings the
 // sword"), also while the text itself is read with the menu buttons.
 PromptStyle text_prompt_style();
+// The + button by the name on the player's device: "+", "Menu", "Options" or its key.
+std::string plus_button_name(const Mapping& view, const PromptStyle& style);
+std::string plus_button_name();
+// A controller input by the name on that kind of controller: "RB", "R1", "Cross".
+std::string pad_name(int pad, FaceStyle face);
 // Where each Wii U face's HUD button is drawn, so the cluster matches the pad: an action on a
 // host face button takes that button's spot (Xbox A south is where the game draws B, and so on);
 // any other action keeps its own spot if it is free, else takes the first free one (A, B, X, Y).
@@ -396,6 +401,8 @@ const char* shoulder_names_label(Mapping::ShoulderNames n);  // for the UI
 // Rewrite one controller binding. A hand-edited face binding (kA..kY) drops the Automatic preset,
 // so a custom binding is not overwritten when the next pad connects.
 void set_pad_binding(Mapping& m, int action, int pad);
+// The same, and whatever used `pad` in play takes the action's former input: no button is lost or doubled.
+void swap_pad_binding(Mapping& m, int action, int pad);
 
 // actions (other than `except`) that use this key / controller input
 std::vector<int> key_users(const Mapping& m, int code, int except = -1);

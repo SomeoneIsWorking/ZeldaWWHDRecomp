@@ -29,9 +29,10 @@ struct Item {
     float min = 0, max = 1, step = 1;  // Number
     std::function<float()> get;        // any thread (the owners keep their values in atomics)
     std::function<void(float)> set;    // main thread (apply() posts it): applies and saves
-    std::function<std::string(float)> format;  // Number: the value as shown ("1.25x"); empty: "%.2f"
+    std::function<std::string(float)> format;  // Number, Choice: the value as shown ("1.25x"); empty: "%.2f", the choice
     std::function<std::string()> text;  // Action: what its plate shows (as it is, not translated)
     std::function<bool()> enabled;     // false: shown dimmed (it depends on another item); empty: always
+    std::function<bool()> shown;       // false: the row is left out; empty: always
     std::string owner = "port";
     bool next_start = false;  // a change applies at the next start (the page says so after the help)
 };

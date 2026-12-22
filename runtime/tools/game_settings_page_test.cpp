@@ -7,6 +7,7 @@
 #include "mods/game_settings_page.h"
 #include "mods/game_settings_entry.h"
 #include "mods/game_settings_text.h"
+#include "mods/player_menu.h"
 
 using namespace game_settings_page;
 static const float kEntryX = Page().entry_x(), kArrowYc = ArrowPlace().y, kBackXc = ArrowPlace().x;
@@ -22,7 +23,42 @@ static Input touch(bool down, float x, float y) {
     return in;
 }
 
+// The player's menu: a row opens a page, B goes back to the row it was opened from, + closes everything.
+static void player_pages() {
+    assert(player_menu::target("open:menu.picture") == "menu.picture" && player_menu::target("menu.skip").empty());
+    player_menu::Path path;
+    assert(path.page() == player_menu::kFirst && !path.nested());
+    path.open("menu.picture", 3);
+    assert(path.page() == "menu.picture" && path.nested());
+    assert(path.back() == 3 && path.page() == player_menu::kFirst && !path.nested());
+    path.open("menu.picture", 3);
+    path.reset();
+    assert(path.page() == player_menu::kFirst && !path.nested());
+    for (int i = 0; i < 3; i++) assert(player_menu::quality_of(player_menu::kQualities[i].scale) == i);
+    for (int i = 0; i < 3; i++) assert(player_menu::camera_speed_of(player_menu::kCameraSpeeds[i]) == i);
+    std::vector<Row> rows(2);
+    rows[0].id = "open:menu.picture", rows[0].action = rows[0].submenu = true, rows[1].id = "x", rows[1].toggle = true;
+    Page p;
+    p.show(1);
+    p.input(pad(0), rows, 1);
+    Action a = p.input(pad(kPadA), rows, 1);
+    assert(a.id == "open:menu.picture" && a.sound == Sound::Decide && !a.closed);
+    p.nested = true;
+    p.input(pad(0), rows, 1);
+    a = p.input(pad(kPadB), rows, 1);
+    assert(a.back && !a.closed && p.open());
+    p.input(pad(0), rows, 1);
+    a = p.input(pad(kPadPlus), rows, 1);
+    assert(a.closed && !a.back && !p.open());
+    p.nested = false;
+    p.show(1);
+    p.input(pad(0), rows, 1);
+    a = p.input(pad(kPadB), rows, 1);
+    assert(a.closed && !a.back);
+}
+
 int main() {
+    player_pages();
     // The arrow requires the game's right target, with neither a left target nor Back.
     for (int mask = 0; mask < 16; ++mask)
         assert(entry_exists(mask & 1, mask & 2, mask & 4, mask & 8) == (mask == 3));

@@ -133,6 +133,7 @@ namespace gfxvk { bool buffer_cache_enabled(); unsigned submission_pool_slots();
 #include "open_reason.h"
 #include "host_focus.h"
 #include "binding_capture.h"
+#include "../saved_language.h"
 #include "mobile_ui.h"
 #include "../report_header.h"
 #include "../dynres.h"
@@ -2372,11 +2373,11 @@ void builtin_options(const std::string& id) {
              "chosen game button in Controls. Roll, then hold A: roll while running and keep A "
              "held as you come out of the roll to boost until you let go. It is always held "
              "(Press to toggle does not apply) and works on land only.");
-    } else if (id == "ladder-speed" || id == "sidle-speed" || id == "ivy-speed" || id == "hang-speed") {
+    } else if (id == "ladder-speed" || id == "sidle-speed" || id == "ivy-speed" || id == "hang-speed" || id == "push-speed") {
         const char* key = id == "ladder-speed" ? "ladder-speed.factor" : id == "sidle-speed" ? "sidle-speed.factor"
-                        : id == "ivy-speed" ? "ivy-speed.factor" : "hang-speed.factor";
+                        : id == "ivy-speed" ? "ivy-speed.factor" : id == "hang-speed" ? "hang-speed.factor" : "push-speed.factor";
         float factor = id == "ladder-speed" ? mods::ladder_speed_factor() : id == "sidle-speed" ? mods::sidle_speed_factor()
-                     : id == "ivy-speed" ? mods::ivy_speed_factor() : mods::hang_speed_factor();
+                     : id == "ivy-speed" ? mods::ivy_speed_factor() : id == "hang-speed" ? mods::hang_speed_factor() : mods::push_speed_factor();
         if (ImGui::SliderFloat("Speed", &factor, 1.f, 3.f, "%.2fx"))
             hostui::post([key, factor] { mods::manager::set_traversal_option(key, factor); });
     } else if (id == "sail-speed") {
@@ -3767,25 +3768,6 @@ void tab_controls() {
     g_details_open = false;
 }
 
-int saved_language() {
-    std::string v;
-    if (hostui::get("language", v) && !v.empty()) {
-        int l = atoi(v.c_str());
-        if (l >= 0 && l < game_lang::kLanguages) return l;
-    }
-    return 1;
-}
-
-// the region of the saved language when it comes from a language source (game_lang::kNoRegion: the game's own)
-int saved_language_region() {
-    std::string v;
-    if (hostui::get("language_region", v)) {
-        const int r = game_lang::region_from_code(v);
-        if (r != game_lang::kUsa) return r;
-    }
-    return game_lang::kNoRegion;
-}
-
 // "English, French and Spanish"
 std::string language_list(const std::vector<int>& langs) {
     std::string s;
@@ -3797,10 +3779,7 @@ std::string language_list(const std::vector<int>& langs) {
 void choose_language(int language, int region) {
     U.language = language;
     U.language_region = region;
-    hostui::post([language, region] {
-        hostui::set("language", std::to_string(language));
-        hostui::set("language_region", game_lang::region_code(region));
-    });
+    hostui::post([language, region] { saved_language::save(language, region); });
 }
 
 void tab_about() {
@@ -3810,8 +3789,8 @@ void tab_about() {
     const long env_value = env_set ? strtol(env, &end, 10) : 1;
     const int env_language = env_set && !*end && env_value >= 0 && env_value < game_lang::kLanguages ? (int)env_value : 1;
     if (U.language < 0) {
-        U.language = saved_language();
-        U.language_region = saved_language_region();
+        U.language = saved_language::language();
+        U.language_region = saved_language::region();
         const game_lang::Start now = game_lang::current();
         U.language_at_start = now.language;  // the game reads it early in the boot
         U.language_region_at_start = now.pack ? now.region : game_lang::kNoRegion;
