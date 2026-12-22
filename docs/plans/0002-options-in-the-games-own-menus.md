@@ -36,10 +36,14 @@ first menu design are made while the test device is off.
 
 ### Layout on an Xbox pad
 
-Decided on 2026-12-22 (Fedora): the sword swings on Xbox X; A talks, acts and confirms; B goes back. This is the
+Decided on 2026-12-22 (Fedora): the sword swings on Xbox X, as the attack does in Tears of the Kingdom. This is the
 default for Xbox pads. The original positions stay as the other choice in Controls, and hand-edited bindings are kept.
 
-Proposed, not confirmed by the player yet:
+**Open, nothing of the layout is built until the player answers:** which button confirms. Either A confirms and B goes
+back, as in the table below, or B confirms as it does now and only the sword moves to X. The table and the rules for B
+under it hold for the first choice only.
+
+If A confirms:
 
 | Xbox | In play | In menus, dialogs and the item screen |
 |---|---|---|
