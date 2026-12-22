@@ -143,6 +143,7 @@ void f_025E1A40_orig(Cpu* c);
 void f_025E1A7C_orig(Cpu* c);
 void f_025E1AA4_orig(Cpu* c);
 void f_027F55FC_orig(Cpu* c);  // J3DModel::viewCalc
+void f_027F9994_orig(Cpu* c);  // PipelineFrameQueue: wait for the jobs
 void f_027F5018_orig(Cpu* c);  // J3DModel UBO update
 
 }
@@ -1852,8 +1853,10 @@ extern "C" void hook_025A4204(Cpu* c) {
 #endif
 // PipelineFrameQueue's wait for the update_ubo thread: submit the work, then wait until it is done. The game checks the
 // flag with the queue's lock in a loop; a host thread that takes a lock again at once keeps the other out, and the
-// job needs the same lock to set the flag. So the flag is read without it.
+// job needs the same lock to set the flag. While a cutscene is skipped, where this wait is most of a step, the flag is
+// read without it.
 extern "C" void hook_027F9994(Cpu* c) {
+    if (!mods::cutscene_skip_view().skipping) return f_027F9994_orig(c);
     constexpr uint32_t kLock = 0x1C, kSignal = 0x2E0, kWork = 0x368, kDone = 0x388;
     const uint32_t queue = c->r[3], signal = ld32(queue + kSignal);
     guest_call(c, ld32(ld32(signal + 0xC) + 0x1C), {signal, queue + kWork, 0});

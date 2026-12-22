@@ -31,7 +31,7 @@ the music are the event's own.
   step (`fopAc_Draw` 025D4654, `fopAcCnd_NODRAW_e`).
 - What only prepares the picture is left out of an extra step: the models' view matrices (027F55FC) and the layouts'
   pane matrices (028766CC).
-- The wait for the `update_ubo` job (027F9994) reads the job's flag without the queue's lock. The game's loop takes the
+- While a skip runs, the wait for the `update_ubo` job (027F9994) reads the job's flag without the queue's lock. The game's loop takes the
   lock again at once, which on host threads keeps the job from setting the flag.
 - The message box and its page icon are hidden while the scene races by (`hud_fade.cpp`): blended frames would lay one
   page's text over the next.
