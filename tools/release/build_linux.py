@@ -85,6 +85,7 @@ def main():
 
     def build(tree, stub, *options, targets=()):
         run("cmake", "-S", ROOT, "-B", tree, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", f"-DWWHD_VERSION={a.version}",
+            f"-DWWHD_COMMIT={os.environ.get('WWHD_COMMIT', '')}",  # (a source folder without git names it here)
             f"-DGEN_DIR={stub}", f"-DCMAKE_C_COMPILER={wrappers / 'zcc'}", f"-DCMAKE_CXX_COMPILER={wrappers / 'zcxx'}",
             f"-DCMAKE_AR={wrappers / 'zar'}", f"-DCMAKE_RANLIB={wrappers / 'zranlib'}", "-DWWHD_BUNDLED_DEPS=ON",
             # zig 0.16 crashes on the linker's --dependency-file
