@@ -45,26 +45,31 @@ Shown by comparing the state after a skip with the state after watching, on seve
 ## Progress
 
 The skip runs in the game ([cutscene-skip.md](../cutscene-skip.md)). Compared with watching on 2026-12-22 on the Ally
-with `runtime/tools/cutscene_skip_scenario.py`, several runs at once on a busy machine:
+with `runtime/tools/cutscene_skip_scenario.py`, with the scene racing by. The times are the build's best: the first
+three from a run alone on an idle machine, the next three from two runs at once.
 
 | Cutscene | Warp | After the skip | Steps | Time |
 | --- | --- | --- | --- | --- |
-| Getting the Hero's Shield | `LinkRM:0:201:9` | same state | 1057 | 8 s |
-| Meeting the Deku Tree | `Omori:0:213:8` | same state | 2980 | 41 s; 14 s run alone |
-| The Master Sword | `kenroom:0:200:-1` | same state | 2576 | 28 s |
-| Jabun, then the sea | `Pjavdou:0:200:8` | same state | 2056 | 27 s |
-| Hyrule Castle's intro | `Hyroom:0:0:-1` | same state | 632 | 6 s |
-| Caught in the mansion | `majroom:0:0:-1` | same state | 85 | 1 s |
-| Finding the sister, to Windfall | `Mjtower:0:16:-1` | same save, stage and place | 5738 | 50 s; 34 s beside one other run |
+| Getting the Hero's Shield | `LinkRM:0:201:9` | same state | 1060 | 1.2 s |
+| Meeting the Deku Tree | `Omori:0:213:8` | same state | 2937 | 6.2 s |
+| Jabun, then the sea | `Pjavdou:0:200:8` | same state | 2056 | 2.5 s |
+| The Master Sword | `kenroom:0:200:-1` | same state | 2579 | 6.2 s |
+| Hyrule Castle's intro | `Hyroom:0:0:-1` | same state | 632 | 2.5 s |
+| Caught in the mansion | `majroom:0:0:-1` | same state | 84 | 0.2 s |
+| Finding the sister, to Windfall (before the racing view) | `Mjtower:0:16:-1` | same save, stage and place | 5738 | 34 s |
+
+On a busy machine the times are up to four times as long.
 
 In the last one Link faces another way only because the watching run pressed A at the boat after the scene.
 
 - Beedle's greeting (`Obshop:1:0:-1`) stops where the shop begins, with the notice.
 - Arriving in Hyrule by that warp (`Hyrule:0:219:-1`) never ends, watched or skipped: the skip gives up and says so.
-- The hint, its fill, the black cover and the notice were looked at in frames.
+- The hint, its fill, the fade, the scene racing by, its *Skipping* line and the notice were looked at in frames.
+- What was removed from a skipped step: the models' view matrices, the layouts' pane matrices, and a wait for the
+  `update_ubo` job that kept the job itself out (027F9994; 43% of the game thread's time in Jabun's scene).
 
 Still to do:
 
 - a plain yes/no question, and conducting the Wind Waker inside an event, seen in the game;
-- long scenes: about 3 to 5 ms a step, so a scene of three minutes takes some 30 s. What is left is the game's own logic;
+- the time of the longest scene (the sister) with the present build;
 - the hint names the Wii U's + and uses the overlay's font: that belongs to plan 0002.

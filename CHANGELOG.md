@@ -8,8 +8,8 @@ what is on `devel` and not released yet (also in the
 ## Next update
 
 ### New
-- **Skip cutscenes.** Hold **+** during a cutscene to skip the rest of it: it runs through at once behind a black
-  picture, without sound, so the game ends up where watching would have left it. Questions and parts you play stop the
+- **Skip cutscenes.** Hold **+** during a cutscene to skip the rest of it: it races by without sound, so the game
+  ends up where watching would have left it. Questions and parts you play stop the
   skip. **Mods › Built-in › Skip cutscenes**, on by default (docs/cutscene-skip.md).
 
 ### Fixed

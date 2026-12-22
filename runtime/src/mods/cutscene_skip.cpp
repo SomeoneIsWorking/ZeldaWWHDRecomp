@@ -33,7 +33,7 @@ std::atomic<bool> g_enabled{[] {
     return !e || !*e || *e != '0';
 }()};
 // logic steps run per shown frame: as many as fit in this time
-constexpr auto kFrameBudget = std::chrono::milliseconds(80);
+constexpr auto kFrameBudget = std::chrono::milliseconds(60);
 constexpr double kStepSeconds = 1.0 / 30;
 
 Machine g_machine;                      // game thread
@@ -43,6 +43,7 @@ uint64_t g_begin_step = 0;
 clk::time_point g_begin_time;
 std::mutex g_view_mu;
 CutsceneSkipView g_view;
+clk::time_point g_view_begin, g_view_end;  // (max: a skip runs)
 
 double seconds() { return std::chrono::duration<double>(clk::now().time_since_epoch()).count(); }
 
@@ -77,8 +78,12 @@ void publish(double now) {
     v.hint = g_machine.hint(now);
     v.hold = g_machine.hold(now);
     if (g_machine.notice(now)) v.notice = stop_text(g_machine.stop());
+    v.scene_seconds = unsigned(double(step() - g_begin_step) * kStepSeconds);
     std::lock_guard<std::mutex> lk(g_view_mu);
     g_view = v;
+    if (v.skipping) g_view_end = clk::time_point::max();
+    else if (g_view_end == clk::time_point::max()) g_view_end = clk::now();
+    g_view_begin = g_begin_time;
 }
 }  // namespace
 
@@ -91,7 +96,14 @@ bool cutscene_skipping() { return g_machine.skipping(); }
 
 CutsceneSkipView cutscene_skip_view() {
     std::lock_guard<std::mutex> lk(g_view_mu);
-    return g_view;
+    CutsceneSkipView v = g_view;
+    const auto now = clk::now();
+    const auto since = [&](clk::time_point t) { return std::chrono::duration<double>(now - t).count(); };
+    if (g_view_begin == clk::time_point{}) return v;
+    if (!v.skipping && since(g_view_end) > 1) return v;
+    v.since_begin = since(g_view_begin);
+    if (!v.skipping) v.since_end = since(g_view_end);
+    return v;
 }
 
 void cutscene_skip_pad(input::PadState& p, bool repeat) {

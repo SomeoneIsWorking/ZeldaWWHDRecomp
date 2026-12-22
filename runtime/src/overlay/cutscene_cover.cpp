@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "cutscene_cover.h"
 
+#include <cstdio>
+
+#include "../mods/cutscene_race.h"
 #include "../mods/cutscene_skip_host.h"
 #include "extensions.h"
 #include "imgui.h"
@@ -14,14 +17,15 @@ void centred(ImDrawList* list, const char* text, float size, float x, float y, I
 bool draw(float w, float h) {
     const mods::CutsceneSkipView view = mods::cutscene_skip_view();
     ImDrawList* list = ImGui::GetBackgroundDrawList();
-    if (view.skipping) {
-        list->AddRectFilled(ImVec2(0, 0), ImVec2(w, h), IM_COL32_BLACK);
-        centred(list, "Skipping...", h * 0.045f, w / 2, h / 2, IM_COL32(255, 255, 255, 220));
-        return true;
+    if (view.since_begin >= 0) {
+        const int alpha = int(255 * mods::cutrace::cover(view.since_begin, view.since_end));
+        list->AddRectFilled(ImVec2(0, 0), ImVec2(w, h), IM_COL32(0, 0, 0, alpha));
     }
-    if (!view.hint) return false;
+    char skipping[32];
+    std::snprintf(skipping, sizeof skipping, "Skipping  %u:%02u", view.scene_seconds / 60, view.scene_seconds % 60);
+    if (!view.skipping && !view.hint) return false;
     // the plate at the bottom right fills while + is held
-    const char* text = "Hold + to skip";
+    const char* text = view.skipping ? skipping : "Hold + to skip";
     const float size = h * 0.032f, pad = size * 0.6f;
     const ImVec2 extent = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0, text);
     const ImVec2 to(w - size * 1.5f, h - size * 1.5f), from(to.x - extent.x - 2 * pad, to.y - extent.y - pad);
@@ -40,7 +44,7 @@ void add_cutscene_cover() {
     ext::add_frame_layer({[](std::string& toast) {
                               const mods::CutsceneSkipView view = mods::cutscene_skip_view();
                               if (*view.notice) toast = view.notice;
-                              return view.skipping || view.hint;
+                              return view.since_begin >= 0 || view.hint;
                           },
                           draw});
 }

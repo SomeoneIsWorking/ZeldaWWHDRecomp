@@ -1,7 +1,9 @@
 // The rules of the cutscene skip (mods/cutscene_skip.h) on hand-made readings, no game files.
+#include "mods/cutscene_race.h"
 #include "mods/cutscene_skip.h"
 
 #include <cassert>
+#include <cmath>
 #include <cstring>
 
 using namespace mods::cutskip;
@@ -124,6 +126,14 @@ int main() {
         r.c.player_status1 = kSt1Conduct;
         for (uint64_t i = 0; i <= kConductStallSteps; i++) r.step(kEvent, false, false);
         assert(!r.m.skipping() && r.m.stop() == Stop::kInput);
+    }
+    {  // a short skip is a fade to black and back; a long one shows the scene from two seconds on
+        using namespace mods::cutrace;
+        assert(cover(0, -1) == 0 && cover(1, -1) == 1 && cover(kBlackUntil + kFadeSeconds, -1) == 0);
+        assert(cover(1, 0) == 1 && cover(1 + kFadeSeconds, kFadeSeconds) == 0);
+        assert(cover(5, 0) == 0);
+        for (double t = 0; t < 4; t += 0.01) assert(std::abs(cover(t + 0.01, -1) - cover(t, -1)) < 0.05);
+        assert(share(0) == 0 && share(0.066) < 0.2 && share(10) > 0.99);
     }
     {  // a cancel (state load, focus) ends it quietly
         Run r;

@@ -2,8 +2,9 @@
 
 What has been shown in the running game: plan [0001](plans/0001-real-cutscene-skip.md).
 
-Hold **+** for 0.8 seconds during a cutscene and the rest of it runs through behind a black picture, silent, until
-Link is under control again. A short press only shows the hint. The option is *Skip cutscenes*
+Hold **+** for 0.8 seconds during a cutscene and the rest of it runs through silently until Link is under control
+again. The picture fades to black; a skip longer than 2 seconds then shows the scene racing by, with a small line that
+says how much of the scene has run. A short press only shows the hint. The option is *Skip cutscenes*
 (`mod.cutscene-skip.enabled`, `WWHD_MOD_CUTSCENE_SKIP`), on by default.
 
 ## How it works
@@ -18,7 +19,9 @@ the music are the event's own.
 | `runtime/src/mods/cutscene_skip.cpp` | reading the event, how many steps run per shown frame, the clock rate |
 | `runtime/src/interp.cpp` `hook_0203593C` | the extra steps before the shown one |
 | `runtime/src/mods/fast_forward.cpp` | the clock: `fast_forward_skip`; silence is in `audio_out.cpp` |
-| `runtime/src/overlay/cutscene_cover.cpp` | the hint, the black picture, the notice |
+| `runtime/src/overlay/cutscene_cover.cpp` | the hint, the fade, the *Skipping* line, the notice |
+| `runtime/src/mods/cutscene_race.h` | when the picture is black and how frames blend (pure, `cutscene_skip_test`) |
+| `runtime/src/gfx/vulkan/present.cpp` `show_running_picture` | the blend of the painted frames |
 
 - An extra step is a whole frame of the game that is never painted. What painting would end, the step ends itself: the
   models' jobs on the `update_ubo` thread (027F9AC0, 027F9A10, 027F9A7C) and the draw lists (025F03C4). Without that a
@@ -26,6 +29,14 @@ the music are the event's own.
 - An extra step keeps the game's draw methods, a third of its cost, because they are part of the logic: the play scene's
   draw moves the collision and changes the stage (025AF8A0), and an actor's draw decides whether it runs on the next
   step (`fopAc_Draw` 025D4654, `fopAcCnd_NODRAW_e`).
+- What only prepares the picture is left out of an extra step: the models' view matrices (027F55FC) and the layouts'
+  pane matrices (028766CC).
+- The wait for the `update_ubo` job (027F9994) reads the job's flag without the queue's lock. The game's loop takes the
+  lock again at once, which on host threads keeps the job from setting the flag.
+- The message box and its page icon are hidden while the scene races by (`hud_fade.cpp`): blended frames would lay one
+  page's text over the next.
+- Extra steps run for 60 ms before each painted one, so about 15 frames a second are seen. Each is blended over the ones
+  before it, so a hard cut melts instead of flashing.
 - Before each extra step the game's loader threads are waited for (at most 200 ms).
 - The clock's rate follows the steps run per host time, up to 32 times.
 - While a stage loads (no Link yet) no extra steps run: they would only wait for the loader and audio threads.

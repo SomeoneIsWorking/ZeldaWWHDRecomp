@@ -44,6 +44,7 @@ namespace interp {class NativeResumeBoundaryIssuer {public:static void after_ser
 #include <initializer_list>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -121,6 +122,8 @@ void f_02039834_orig(Cpu* c);
 void f_025D42EC(Cpu* c);       // fapGm_Execute
 void f_025F03C4(Cpu* c);       // mDoGph_BeforeOfDraw: empties the draw lists
 void f_027F9AC0(Cpu* c);       // PipelineFrameQueue::submitWork
+void f_027601BC(Cpu* c);       // lock
+void f_027601F0(Cpu* c);       // unlock
 void f_027F9A10(Cpu* c);       // PipelineFrameQueue::flushModels: waits for the update_ubo thread
 void f_027F9A7C(Cpu* c);       // PipelineFrameQueue::resetWork
 void f_025DE788_orig(Cpu* c);  // fpcEx_Handler
@@ -1847,9 +1850,25 @@ extern "C" void hook_025A4204(Cpu* c) {
 #ifdef WWHD_DECOMP_FAST
 #include "cheapib/cheapib_models.h"  // cheapib stage 1: replayed passes re-run the logic pass's viewCalcs
 #endif
+// PipelineFrameQueue's wait for the update_ubo thread: submit the work, then wait until it is done. The game checks the
+// flag with the queue's lock in a loop; a host thread that takes a lock again at once keeps the other out, and the
+// job needs the same lock to set the flag. So the flag is read without it.
+extern "C" void hook_027F9994(Cpu* c) {
+    constexpr uint32_t kLock = 0x1C, kSignal = 0x2E0, kWork = 0x368, kDone = 0x388;
+    const uint32_t queue = c->r[3], signal = ld32(queue + kSignal);
+    guest_call(c, ld32(ld32(signal + 0xC) + 0x1C), {signal, queue + kWork, 0});
+    const std::atomic_ref<uint8_t> done(*mem::ptr(queue + kDone));
+    while (!done.load(std::memory_order_acquire)) {
+        PPC_ENTER(0x027F9994u);  // the job's thread may share this one's core
+        std::this_thread::yield();
+    }
+    for (auto* step : {f_027601BC, f_027601F0}) c->r[3] = queue + kLock, step(c);  // the job has left the lock
+}
+
 // J3DModel::viewCalc(J3DModel*)
 extern "C" void hook_027F55FC(Cpu* c) {
     using namespace interp;
+    if (mods::unpainted_step()) return;  // it only fills the model's GPU buffers
     static const bool off = getenv("WWHD_INTERP_MODELS") && !atoi(getenv("WWHD_INTERP_MODELS"));  // debug
     if (!enabled() || off || g_ptcl_model_draw || (!g_hold && !g_record_logic && g_exact_step)) {
         passlog::viewcalc(c), f_027F55FC_orig(c);
@@ -2706,7 +2725,9 @@ extern "C" void hook_0203593C(Cpu* c) {
         // the next step deletes would still be used otherwise.
         while (mods::cutscene_skip_more_steps()) {
             const uint32_t r3 = c->r[3], lr = c->lr;
+            mods::set_unpainted_step(true);
             exact_pass();
+            mods::set_unpainted_step(false);
             if (const uint32_t queue = ld32(GD(0x101F997C)))
                 for (auto* end : {f_027F9AC0, f_027F9A10, f_027F9A7C}) c->r[3] = queue, end(c);
             f_025F03C4(c);  // mDoGph_BeforeOfDraw
