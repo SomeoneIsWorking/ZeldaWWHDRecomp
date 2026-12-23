@@ -68,6 +68,9 @@ In the last one Link faces another way only because the watching run pressed A a
 - What was removed from a skipped step: the models' view matrices, the layouts' pane matrices, and a wait for the
   `update_ubo` job that kept the job itself out (027F9994; 43% of the game thread's time in Jabun's scene).
 
+- 2026-12-23: the first six scenes of the table end in the same state with the story notebook and four example code mods
+  loaded too.
+
 Still to do:
 
 - a plain yes/no question, and conducting the Wind Waker inside an event, seen in the game;

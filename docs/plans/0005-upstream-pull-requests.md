@@ -18,3 +18,8 @@ Decided by the user on 2026-12-22 (Fedora): what other players would want goes u
 
 - 2026-12-22: the cutscene skip, [#1130](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/pull/1130), from the branch
   `pr/cutscene-skip`. Its clip is the prerelease `pr-1130-media`. Waiting for an answer before the next one.
+- 2026-12-23: reviewed. Fixed on the branch and here: the Japanese build's moved offsets (`GI`), the wait's address on
+  other builds (`GC`), the two missing build-identity inputs, the USA randomizer profile, and the play context, now read
+  only while the option is on. The six scenes were run again with the story system and five code mods loaded: same
+  state watched and skipped. The reviewers make the European and Japanese randomizer profiles and test the decomp build
+  and macOS.
