@@ -20,4 +20,5 @@ in the background; a game started meanwhile wrote its own cache over it.
 
 Fix: setup's own runs (`--warm-shaders`, the model sweep) keep the executable setup started (`code_mods_test`).
 
-The same code is in ZeldaWWHDRecomp v0.6.2.
+ZeldaWWHDRecomp v0.6.2 has the same defect; its `devel` fixed it on 2026-12-20 (61bb0123, #1101, `WWHD_KEEP_BUILD`), which also ends the
+processes left behind. No pull request is needed, and the next merge from there replaces the fix here.

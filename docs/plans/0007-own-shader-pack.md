@@ -27,14 +27,19 @@ name, so setup resolves none of them. The states come from `WWHD_VK_RECIPE_RECOR
 
 - 2026-12-23: recorded on Fedora in 15 minutes: 15,154 states, 12,049 pipelines, 1.9 MB. Setup prepared all but 24
   pipelines in about 3 minutes.
-- The same play with v1.0.0, from empty caches, without the template and with it (`WWHD_VK_STUTTER_TRACE`):
+- The same play with v1.1.0 on Fedora (Radeon RX 6700 XT), from empty caches, twice each way in turn (`WWHD_VK_STUTTER_TRACE`): Dragon
+  Roost Cavern, Forbidden Woods, Tower of the Gods, Windfall, Hyrule. An earlier single comparison, with a 4.3 s freeze
+  without the template, ran while the computer was busy and does not count.
 
-| Play | Shaders compiled | Waiting for pipelines | Longest frame |
-|---|---|---|---|
-| Outset, from its start | 512 / 20 | 1.5 s / 1.0 s | 908 ms / 725 ms |
-| Dragon Roost Cavern, Forbidden Woods, Tower of the Gods, Windfall, Hyrule | 961 / 1 | 9.4 s / 0.01 s | 4,322 ms / 836 ms |
-| Sailing | 163 / 6 | 0.5 s / 0.2 s | 505 ms / 450 ms |
+| | Without | With |
+|---|---|---|
+| Shaders compiled in play | 1,472 / 1,472 | 21 / 21 |
+| Waiting for pipelines | 2.9 s / 2.9 s | 0.2 s / 0.05 s |
+| Longest frame | 700 ms / 706 ms | 287 ms / 165 ms |
+| Freeze on entering each of the five places (second run) | 403 to 559 ms | 86 to 126 ms |
+| Frames over 50 ms | 25 / 24 | 21 / 20 |
 
+- The frames over 50 ms that stay are there without shaders to make too: mostly the loading of a place.
 - The first seconds after a start still wait while the prepared pipelines load (3 to 4 s in the background).
 - v1.1.0 is published with it (2026-12-23) for Linux and Windows. The published files prepared all 12,025 pipelines: the AppImage over a
   v1.0.0 installation, the Windows zip under Wine. Issue 0008 was found and fixed on the way.
