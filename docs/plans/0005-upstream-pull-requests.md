@@ -23,3 +23,4 @@ Decided by the user on 2026-12-22 (Fedora): what other players would want goes u
   only while the option is on. The six scenes were run again with the story system and five code mods loaded: same
   state watched and skipped. The reviewers make the European and Japanese randomizer profiles and test the decomp build
   and macOS.
+  The reply went out the same day, with the user's word; waiting for their answer and for them to start their checks.
