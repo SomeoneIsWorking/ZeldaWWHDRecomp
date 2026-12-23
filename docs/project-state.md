@@ -15,6 +15,8 @@ Current focus: S003, options in the game's own menu (plan 0002).
 | S010 | Shaders ready before play | verified | plan 0007, release v1.1.0; Windows seen under Wine; places the sweep does not reach still compile in play | G001 |
 | S008 | Randomized European and Japanese games | blocked | issue 0006 | G001 |
 
+Decompilation: `decomp/`, the fork SomeoneIsWorking/wwhd (branch `port`); findings about the game go there first (plan 0009).
+
 ## Comparison baseline
 
 [ZeldaWWHDRecomp](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp) v0.6.2, and the game on the Wii U. The rows above are the
