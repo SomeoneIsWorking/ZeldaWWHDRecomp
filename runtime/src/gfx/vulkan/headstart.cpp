@@ -33,21 +33,56 @@
 
 namespace gfxvk {
 namespace {
-struct Recording {
-  const std::optional<std::string> pathStorage = path_environment_utf8("WWHD_VK_RECIPE_RECORD");
-  const char* path = pathStorage ? pathStorage->c_str() : nullptr;
-  std::mutex mutex;
-  std::vector<std::pair<uint32_t, std::vector<uint8_t>>> records;
-  size_t bytes = 0, dropped = 0;
-  bool stopped = false;
-};
-Recording& recording() { static Recording value; return value; }
 void append_word(std::vector<uint8_t>& out, uint32_t value) {
   for (int i = 0; i < 4; ++i) out.push_back(uint8_t(value >> (8 * i)));
 }
 uint32_t word(const uint8_t* p) {
   return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24;
 }
+// WWHD_VK_RECIPE_RECORD: every record is appended to the file as it is made, so a run that stops keeps what it has
+// and the next run adds to it.
+class Recorder {
+ public:
+  bool on() const { return path_ && !path_->empty() && *path_ != "0"; }
+  void append(uint32_t type, const std::vector<uint8_t>& raw) {
+    std::vector<uint8_t> record;
+    append_word(record, type); append_word(record, uint32_t(raw.size()));
+    uLongf size = compressBound(uLong(raw.size()));
+    std::vector<uint8_t> compressed(size);
+    const bool packed = compress2(compressed.data(), &size, raw.data(), uLong(raw.size()), 6) == Z_OK;
+    append_word(record, uint32_t(size));
+    record.insert(record.end(), compressed.begin(), compressed.begin() + ptrdiff_t(size));
+    std::lock_guard lock(mutex_);
+    if (failed_) return;
+    if (!packed || !write(record)) {
+      failed_ = true;
+      std::fprintf(stderr, "[vulkan headstart] recording stopped after %zu records: cannot write %s\n", records_, path_->c_str());
+      return;
+    }
+    ++records_;
+  }
+  void report() {
+    std::lock_guard lock(mutex_);
+    if (records_) std::fprintf(stderr, "[vulkan headstart] recorded %zu shader/pipeline records -> %s\n", records_, path_->c_str());
+  }
+
+ private:
+  bool write(const std::vector<uint8_t>& record) {
+    if (!file_) {
+      std::error_code ignored;  // a missing folder shows as the failed open
+      const auto parent = std::filesystem::u8path(*path_).parent_path();
+      if (!parent.empty()) std::filesystem::create_directories(parent, ignored);
+      file_.reset(open_utf8_file(*path_, "ab"));
+    }
+    return file_ && std::fwrite(record.data(), 1, record.size(), file_.get()) == record.size() && !std::fflush(file_.get());
+  }
+  const std::optional<std::string> path_ = path_environment_utf8("WWHD_VK_RECIPE_RECORD");
+  std::mutex mutex_;
+  std::unique_ptr<FILE, decltype(&std::fclose)> file_{nullptr, &std::fclose};
+  size_t records_ = 0;
+  bool failed_ = false;
+};
+Recorder& recorder() { static Recorder value; return value; }
 struct ProgramPool {
   std::unordered_map<std::string, uint32_t> addresses;
   size_t bytes = 0;
@@ -102,8 +137,7 @@ void overlay_vertex_stage(std::array<uint32_t, 0x10000>& regs, const std::array<
 }  // namespace
 
 void record_headstart_shader(const uint32_t* regs, bool vertex, bool linkedVertex) {
-  auto& recorder = recording();
-  if (!recorder.path || !*recorder.path || !std::strcmp(recorder.path, "0")) return;
+  if (!recorder().on()) return;
   const uint32_t start = vertex ? mmSQ_PGM_START_VS : mmSQ_PGM_START_PS;
   const uint32_t address = regs[start] << 8, size = regs[start + 1] << 3;
   const uint32_t fetchAddress = regs[mmSQ_PGM_START_FS] << 8;
@@ -132,68 +166,22 @@ void record_headstart_shader(const uint32_t* regs, bool vertex, bool linkedVerte
   if (linkedVertex) raw.insert(raw.end(), mem::ptr(vsAddress), mem::ptr(vsAddress) + vsSize);
   for (uint32_t i = 0; i < 0x10000; ++i)
     if (regs[i]) { append_word(raw, i); append_word(raw, regs[i]); }
-  std::lock_guard lock(recorder.mutex);
-  if (recorder.stopped) return;
-  if (raw.size() > 128 * 1024 * 1024 - recorder.bytes) { ++recorder.dropped; return; }
-  recorder.bytes += raw.size();
-  recorder.records.emplace_back(linkedVertex ? 6 : 1, std::move(raw));
+  recorder().append(linkedVertex ? 6 : 1, raw);
 }
 
 void record_headstart_pipeline(const std::array<uint8_t, 48>& fingerprint,
     const std::shared_ptr<PipelineRecipe>& recipe) {
-  auto& recorder = recording();
-  if (!recorder.path || !*recorder.path || !std::strcmp(recorder.path, "0")) return;
+  if (!recorder().on()) return;
   try {
-    auto raw = encode_pipeline_recipes(fingerprint, {recipe});
-    std::lock_guard lock(recorder.mutex);
-    if (recorder.stopped) return;
-    if (raw.size() > 128 * 1024 * 1024 - recorder.bytes) { ++recorder.dropped; return; }
-    recorder.bytes += raw.size();
-    recorder.records.emplace_back(4, std::move(raw));
+    recorder().append(4, encode_pipeline_recipes(fingerprint, {recipe}));
   } catch (const std::exception& error) {
     std::fprintf(stderr, "[vulkan headstart] pipeline recording skipped: %s\n", error.what());
   }
 }
 
-// Thread-safe freeze: called at the scripted endpoint or under the renderer's
-// orderly shutdown lock. Compression and writes happen after recording stops.
 void save_headstart_recording() {
   save_pipeline_recipes();
-  auto& recorder = recording();
-  if (!recorder.path || !*recorder.path || !std::strcmp(recorder.path, "0")) return;
-  std::vector<std::pair<uint32_t, std::vector<uint8_t>>> records;
-  size_t dropped;
-  {
-    std::lock_guard lock(recorder.mutex);
-    if (recorder.stopped) return;
-    recorder.stopped = true;
-    records.swap(recorder.records);
-    dropped = recorder.dropped;
-  }
-  std::string temporary;
-  try {
-    auto parent = std::filesystem::u8path(recorder.path).parent_path();
-    if (!parent.empty()) std::filesystem::create_directories(parent);
-    std::unique_ptr<FILE, decltype(&std::fclose)> file(open_atomic_temporary(recorder.path, temporary), &std::fclose);
-    if (!file) throw std::runtime_error("cannot open recording output");
-    for (const auto& [type, raw] : records) {
-      uLongf size = compressBound(raw.size());
-      std::vector<uint8_t> compressed(size), header;
-      if (compress2(compressed.data(), &size, raw.data(), raw.size(), 6) != Z_OK)
-        throw std::runtime_error("recording compression failed");
-      append_word(header, type); append_word(header, raw.size()); append_word(header, size);
-      if (std::fwrite(header.data(), 1, header.size(), file.get()) != header.size() ||
-          std::fwrite(compressed.data(), 1, size, file.get()) != size)
-        throw std::runtime_error("recording write failed");
-    }
-    if (std::fclose(file.release())) throw std::runtime_error("recording close failed");
-    if (!host::replace_file(temporary, recorder.path)) throw std::runtime_error("recording replacement failed");
-    std::fprintf(stderr, "[vulkan headstart] recorded %zu shader/pipeline records, %zu dropped -> %s\n",
-        records.size(), dropped, recorder.path);
-  } catch (const std::exception& error) {
-    std::error_code ec; std::filesystem::remove(std::filesystem::u8path(temporary), ec);
-    std::fprintf(stderr, "[vulkan headstart] recording failed: %s\n", error.what());
-  }
+  recorder().report();
 }
 
 int warm_headstart_shaders() {

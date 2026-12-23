@@ -4,6 +4,13 @@ What changed in each update. Downloads and the same notes per release:
 [Releases](https://github.com/SomeoneIsWorking/ZeldaWWHDRecomp/releases). The sections up to v0.6.2 are the releases of
 [ZeldaWWHDRecomp](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp), which v1.0.0 is built on.
 
+## v1.1.0
+
+### New
+- **Fewer hitches the first time you see a place.** The downloads now carry a list of the game's shaders, and setup
+  makes them from your own copy before you play. That adds a few minutes to setup, once. To add it to a game that is
+  already set up, run setup again and choose repair/update.
+
 ## v1.0.0
 
 The first release of this version, on ZeldaWWHDRecomp v0.6.2.

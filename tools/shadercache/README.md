@@ -1,5 +1,18 @@
 # Shader template maintenance
 
+## This version's template
+
+Wind Waker HD Revamped ships a template of its own, recorded on a Linux computer without playing:
+
+```sh
+python3 tools/shadercache/record_template.py tools/shadercache/template.bin --game GAME_DIR --wwhd BUILT_WWHD --work build/shader-record
+```
+
+It takes about 15 minutes. The file stays out of git; the builders package it when it is there. Record it again after
+a change of the shader translation. The rest of this page is ZeldaWWHDRecomp's.
+
+## ZeldaWWHDRecomp's template
+
 The release template lives in the private `ZeldaWWHDRecomp/shader-template` repository.
 `template.ref` pins its exact commit and the SHA-256 of `template.bin`. Update both after publishing a
 new private template.
@@ -89,8 +102,8 @@ python3 tools/shaderprep.py build game/shadercache/headstart.bin --template game
 WWHD_RENDERER_RUNTIME=vulkan ./build/cmake/wwhd --game game --warm-shaders
 ```
 
-Play the scenes to cover and exit normally before conversion. Recording is opt-in and bounded to
-128 MiB; forced termination can lose the recording. Add `--merge game/shadercache/template.bin` to
+Play the scenes to cover. Recording is opt-in; each record is written as it is made, and later runs add
+to the same file. Add `--merge game/shadercache/template.bin` to
 `template` to retain existing states. `--max 0` resolves known states only; `--no-pipelines` excludes
 pipeline recipes. Vulkan and Metal skip the other renderer's typed recipes.
 
