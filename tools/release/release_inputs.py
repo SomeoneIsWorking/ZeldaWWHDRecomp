@@ -50,6 +50,14 @@ def unpacked(work, url, sha256, folder):
     return target
 
 
+def cleared(work, package, keep=()):
+    """After a finished build: only the downloads (and the names in `keep`) stay in WORK, and only the archives of the package."""
+    for entry in work.iterdir():
+        if entry.is_dir() and not entry.is_symlink() and entry.name not in keep:
+            shutil.rmtree(entry)
+    shutil.rmtree(package)
+
+
 def package_folder(out, name):
     """The package's folder; an earlier one of the same version is never written over."""
     package = out.resolve() / name

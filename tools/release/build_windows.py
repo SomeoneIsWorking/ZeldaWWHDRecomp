@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: MPL-2.0
 """Build the Windows package on Linux: the Windows steps of .github/workflows/release.yml, cross-compiled.
 
-    build_windows.py --version v1.0.0 [--work build/release-windows] [--out build/dist] [--jobs 8]
+    build_windows.py --version v1.0.0 [--work build/release-windows] [--out build/dist] [--jobs 8] [--keep-tree]
 
 The runtime is built against placeholder game code with the llvm-mingw release that setup downloads on the player's
 PC (tools/installer/toolchains.json), in its Linux edition: setup links these objects there. Then it is packaged
-(package.py) and guarded (guard.py). Output: OUT/PACKAGE-VERSION-windows-x86_64/ and its .zip. Downloads and the build
-tree stay in WORK, so a second build compiles only what changed.
+(package.py) and guarded (guard.py). Output: OUT/PACKAGE-VERSION-windows-x86_64.zip. The downloads stay in WORK; the build
+tree and the unpacked package go once the package is made (ccache keeps the compiles), unless --keep-tree is given.
 """
 import argparse
 import json
@@ -17,7 +17,7 @@ import shutil
 import sys
 
 import product
-from release_inputs import ROOT, fetched, package_folder, pinned, run, unpacked
+from release_inputs import ROOT, cleared, fetched, package_folder, pinned, run, unpacked
 
 TOOLCHAIN = "llvm-mingw-20260922"
 # the same release's build for Linux
@@ -34,6 +34,7 @@ def main():
     parser.add_argument("--work", type=Path, default=ROOT / "build/release-windows")
     parser.add_argument("--out", type=Path, default=ROOT / "build/dist")
     parser.add_argument("--jobs", type=int, default=os.cpu_count())
+    parser.add_argument("--keep-tree", action="store_true", help="keep the build tree and the unpacked package")
     a = parser.parse_args()
     work = a.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -80,7 +81,9 @@ def main():
         "--license-source", libusb_source,
         *(x for name, path in licences.items() for x in ("--license", f"{name}={path}")), env=env)
     run(sys.executable, "tools/release/guard.py", package.with_name(package.name + ".zip"))
-    print(package)
+    if not a.keep_tree:
+        cleared(work, package)
+    print(package.with_name(package.name + ".zip"))
 
 
 if __name__ == "__main__":

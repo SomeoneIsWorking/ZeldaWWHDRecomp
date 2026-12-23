@@ -25,7 +25,9 @@ differences from both.
 ## Releases
 
 Built on the maintainer's own machines, never by hosted workflows (Actions are off on this repository):
-`tools/release/build_linux.py` and `tools/release/build_windows.py`.
+`tools/release/build_linux.py` and `tools/release/build_windows.py`. A finished build leaves its archives and the downloads; the
+archives in `build/dist` go once the published files have the same checksums. The game copy, save and states for tests are in
+`env-assets/`.
 
 - Linux x86-64 and Windows x86-64 are built on Linux.
 - macOS and Android are missing: this version has not been built or played there, and no Mac can be reached from the

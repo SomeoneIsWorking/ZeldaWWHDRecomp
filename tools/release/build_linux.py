@@ -3,11 +3,12 @@
 """Build the portable Linux package on this machine: the Linux steps of .github/workflows/release.yml.
 
     build_linux.py --version v0.6.2-devel.1a2b3c4d [--work build/release-linux] [--out build/dist] [--jobs 8]
-                   [--decomp] [--zig DIR]
+                   [--decomp] [--zig DIR] [--keep-tree]
 
 The runtime is built with the zig pinned in tools/installer/toolchains.json against placeholder game code, SDL3 in
-an Ubuntu 22.04 container (ubuntu-build-image, podman), and both are packaged (package.py) and guarded (guard.py). Output: OUT/PACKAGE-VERSION-linux-ARCH/,
-its .zip, and the .AppImage with its .zsync (appimage.py). Downloads and build trees stay in WORK, so a second build compiles only what changed.
+an Ubuntu 22.04 container (ubuntu-build-image, podman), and both are packaged (package.py) and guarded (guard.py). Output: OUT/PACKAGE-VERSION-linux-ARCH.zip
+and the .AppImage with its .zsync (appimage.py). The downloads and SDL3 stay in WORK; the build trees and the unpacked package go once
+the package is made (ccache keeps the compiles), unless --keep-tree is given.
 --decomp adds the parts of setup's decomp version (two more builds). --zig: an unpacked zig of the pinned version.
 """
 import argparse
@@ -19,7 +20,7 @@ import shutil
 import sys
 
 import product
-from release_inputs import ROOT, package_folder, pinned, run, unpacked
+from release_inputs import ROOT, cleared, package_folder, pinned, run, unpacked
 
 
 # release-3.4.18 with one X11 change: the window's WM_NAME is a type every program can read (the AppImage catalog looks for it)
@@ -66,6 +67,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=os.cpu_count())
     parser.add_argument("--decomp", action="store_true")
     parser.add_argument("--zig", type=Path)
+    parser.add_argument("--keep-tree", action="store_true", help="keep the build trees and the unpacked package")
     a = parser.parse_args()
     work = a.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -128,7 +130,9 @@ def main():
         *(x for name, path in licences.items() for x in ("--license", f"{name}={path}")), env=env)
     run(sys.executable, "tools/release/guard.py", package.with_name(package.name + ".zip"))
     run(sys.executable, "tools/release/appimage.py", package, "--out", a.out.resolve())
-    print(package)
+    if not a.keep_tree:
+        cleared(work, package, keep=("sdl3",))
+    print(package.with_name(package.name + ".zip"))
 
 
 if __name__ == "__main__":
