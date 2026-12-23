@@ -6,7 +6,7 @@
                    [--decomp] [--zig DIR]
 
 The runtime is built with the zig pinned in tools/installer/toolchains.json against placeholder game code, SDL3 in
-an Ubuntu 22.04 container (sdl.Containerfile, podman), and both are packaged (package.py) and guarded (guard.py). Output: OUT/PACKAGE-VERSION-linux-ARCH/,
+an Ubuntu 22.04 container (ubuntu-build-image, podman), and both are packaged (package.py) and guarded (guard.py). Output: OUT/PACKAGE-VERSION-linux-ARCH/,
 its .zip, and the .AppImage with its .zsync (appimage.py). Downloads and build trees stay in WORK, so a second build compiles only what changed.
 --decomp adds the parts of setup's decomp version (two more builds). --zig: an unpacked zig of the pinned version.
 """
@@ -26,6 +26,10 @@ from release_inputs import ROOT, package_folder, pinned, run, unpacked
 SDL_COMMIT = "19400c9fa93aba7027f39264f606e77ac3cd048b"
 SDL_URL = f"https://github.com/SomeoneIsWorking/SDL/archive/{SDL_COMMIT}.tar.gz"
 SDL_SHA256 = "17a4452643015756022b08bf1eb729da723ec61a5608ea0a9cceb72a06ac490d"
+# the Ubuntu 22.04 image SDL3 is built in
+BUILD_IMAGE_COMMIT = "10241a37115668287bee1f1382effe3ce22ec562"
+BUILD_IMAGE_URL = f"https://github.com/SomeoneIsWorking/ubuntu-build-image/archive/{BUILD_IMAGE_COMMIT}.tar.gz"
+BUILD_IMAGE_SHA256 = "fb64822c99ede6c917f0af0448160706821f8fae2168c91a063df15a52bd3339"
 
 
 def compiler_wrappers(work, zig, target):
@@ -42,16 +46,16 @@ def compiler_wrappers(work, zig, target):
 
 def build_sdl(work, source, prefix, jobs):
     """SDL3 against glibc 2.35, so the package starts on older systems too."""
-    podman = ["podman"] if shutil.which("podman") else ["distrobox-host-exec", "podman"]
-    image = "localhost/wwhd-sdl:22.04"
-    run(*podman, "build", "-t", image, "-f", ROOT / "tools/release/sdl.Containerfile", work / "zbin")
+    sys.path.insert(0, str(unpacked(work, BUILD_IMAGE_URL, BUILD_IMAGE_SHA256, f"ubuntu-build-image-{BUILD_IMAGE_COMMIT}")))
+    import ubuntu_build_image
+    image = ubuntu_build_image.ensure("podman")
     tree = work / "sdl3-build"
     steps = [["cmake", "-S", source, "-B", tree, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DSDL_SHARED=ON",
               "-DSDL_STATIC=OFF", "-DSDL_TESTS=OFF", "-DSDL_EXAMPLES=OFF", f"-DCMAKE_INSTALL_PREFIX={prefix}",
               "-DCMAKE_INSTALL_LIBDIR=lib"],
              ["cmake", "--build", tree, "-j", jobs], ["cmake", "--install", tree]]
     for step in steps:
-        run(*podman, "run", "--rm", "--security-opt", "label=disable", "-v", f"{work}:{work}", image, *step)
+        run("podman", "run", "--rm", *ubuntu_build_image.run_options("podman"), "-v", f"{work}:{work}", image, *step)
 
 
 def main():

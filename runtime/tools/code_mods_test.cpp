@@ -80,13 +80,18 @@ os.replace(a.code_mods_status+'.tmp',a.code_mods_status)
     assert(hostui::get("code-mods",saved)&&saved=="0");
     // the decomp version (startup(..., true)) is never swapped for a ready code-mod build
     auto install=root/"install";auto cache=install/"code-builds"/"fp";
-    fs::create_directories(cache/"bin");std::ofstream(cache/"bin"/"wwhd")<<"cached build";
+    fs::create_directories(cache/"bin");std::ofstream(cache/"bin"/"wwhd")<<"#!/bin/sh\nexit 3\n";
+    fs::permissions(cache/"bin"/"wwhd",fs::perms::owner_all);  // starting it ends this test with 3
     std::ofstream(cache/"ready.json")<<R"({"fingerprint":"fp","hooks":true})";
     std::ofstream(install/"code-mods-active.json")<<R"({"state":"ready","hooks":true,"fingerprint":"fp","exe":")"
         <<(cache/"bin"/"wwhd").generic_string()<<R"("})";
     env("WWHD_INSTALL_DIR",install.string());clear_env("WWHD_CODE_MODS");
     startup(argc,argv,true);  // returns: an exec would end this test
     std::string error;assert(!restart(error)&&error.find("decomp")!=std::string::npos);
+    // nor are setup's own runs, which wait for the executable they started
+    std::string warm="--warm-shaders";char* warm_argv[]={argv[0],warm.data()};
+    startup(2,warm_argv);
+    env("WWHD_DSWEEP","title,1,2");startup(argc,argv);clear_env("WWHD_DSWEEP");
     clear_env("WWHD_INSTALL_DIR");
     fs::remove_all(root);
 }

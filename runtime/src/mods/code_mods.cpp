@@ -76,6 +76,11 @@ bool same_contents(const fs::path& a,const fs::path& b){
     return true;
 }
 #endif
+// Setup's own runs (preparing shaders, the model sweep) wait for the executable they started, and on Windows a swap ends it.
+bool setup_run(){
+    const char* sweep=std::getenv("WWHD_DSWEEP");
+    return (sweep&&*sweep)||std::find(launch_args.begin(),launch_args.end(),"--warm-shaders")!=launch_args.end();
+}
 fs::path selected(){
     if(!fs::is_regular_file(install_dir/"code-mods-active.json"))return {};
     auto active=read(install_dir/"code-mods-active.json");
@@ -134,7 +139,7 @@ void startup(int argc,char** argv,bool fixed_build,bool has_mod_hooks){
         return;
     }
     try {
-        auto exe=selected();if(exe.empty())return;
+        auto exe=selected();if(exe.empty()||setup_run())return;
         // a randomized game whose files were deleted by hand is selected: the normal game plays instead (its build, or
         // this installed executable itself), and that game says so once (randomizer_fallback.h)
         if(const auto missing=randomizer_fallback::missing_selected(install_dir)){
