@@ -1,5 +1,5 @@
 # Caveats
 
-- 2026-12-23: releases of this version have no shader template (`tools/shadercache/template.bin`): ZeldaWWHDRecomp keeps
-  its own in a private repository and packages forks without it. Shaders are compiled the first time they are needed.
-  Lifted by plan 0007.
+- 2026-12-23: the shader template is recorded by hand (`tools/shadercache/record_template.py`) and is not in git. A release
+  built without it, or after a change of the shader translation without a new recording, prepares fewer shaders and only the
+  packaging output says so. A check in the release tools would lift it.

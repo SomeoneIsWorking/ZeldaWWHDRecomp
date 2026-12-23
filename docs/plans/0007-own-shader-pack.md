@@ -1,7 +1,7 @@
 ---
 id: 0007
 title: A shader pack of this version's own
-status: in-progress
+status: done
 created: 2026-12-23
 ---
 
@@ -36,4 +36,5 @@ name, so setup resolves none of them. The states come from `WWHD_VK_RECIPE_RECOR
 | Sailing | 163 / 6 | 0.5 s / 0.2 s | 505 ms / 450 ms |
 
 - The first seconds after a start still wait while the prepared pipelines load (3 to 4 s in the background).
-- Open: the template in a published release, on Linux and Windows.
+- v1.1.0 is published with it (2026-12-23) for Linux and Windows. The published files prepared all 12,025 pipelines: the AppImage over a
+  v1.0.0 installation, the Windows zip under Wine. Issue 0008 was found and fixed on the way.
