@@ -4,6 +4,7 @@
 //   /vol/meta/...     -> <game>/meta/...
 //   /vol/save/...     -> <save dir>/...
 #include "../mods/game_archive_copies.h"
+#include "game_files.h"
 #include "../mods/story_mail.h"
 #include "../mods/actor_model_cache.h"
 #include "../mods/game_layouts.h"
@@ -72,7 +73,9 @@ enum FSStatus : int32_t {
 };
 
 struct OpenFile {
-    FILE* f;
+    FILE* f;                                          // null for a file read inside the disc image, which is:
+    std::shared_ptr<const game_files::File> image{};  // that file (game_files.h)
+    uint64_t at = 0;                                  // and where it is read next
     std::string path;  // guest path
     std::string mode;
     uint64_t limit = UINT64_MAX;  // the game's part of a save file with the story block (story_store.h)
@@ -82,8 +85,7 @@ struct OpenFile {
     bool failed = false;          // a write failed: the temporary file never replaces final_host
 };
 struct OpenDir {
-    DIR* d;
-    std::string path;  // host path
+    std::vector<std::filesystem::path> entries;
     std::string gpath;
     uint32_t read = 0;  // entries returned so far
 };
@@ -193,8 +195,7 @@ std::string merged_language_pack(const std::string& guest, const std::string& mo
     const std::string file = slash == std::string::npos ? guest : guest.substr(slash + 1);
     if (mods::content::pack_language(file).empty()) return mod_pack;
     const std::string common = "/vol/content/Common/Pack/" + file;
-    std::error_code ec;
-    auto exists = [&](const std::string& p) { return !p.empty() && std::filesystem::is_regular_file(p, ec); };
+    auto exists = [&](const std::string& p) { return !p.empty() && game_files::is_file(p); };
     std::string original = game_lang::redirect(guest);
     if (!exists(original)) original = game_lang::redirect(common);
     if (!exists(original)) original = host_path(common);
@@ -234,10 +235,8 @@ void make_parent_dirs(const std::string& path) {
     std::error_code ec; std::filesystem::create_directories(std::filesystem::path(path).parent_path(),ec);
 }
 
-void fill_stat(uint32_t out, const struct stat& st, uint64_t size = UINT64_MAX) {
+void fill_stat(uint32_t out, bool dir, uint64_t size) {
     memset(mem::ptr(out), 0, 0x64);
-    bool dir = S_ISDIR(st.st_mode);
-    if (size == UINT64_MAX) size = (uint64_t)st.st_size;
     st32(out + 0x00, dir ? 0x80000000u : 0x01000000u);
     st32(out + 0x04, 0x666);
     st32(out + 0x10, dir ? 0 : (uint32_t)size);
@@ -270,6 +269,15 @@ uint64_t game_size(const std::string& gpath, const std::string& hp, const struct
                                                                       : (uint64_t)st.st_size;
 }
 
+// a file or folder on the disk, or of the installed game inside its image
+bool stat_host(const std::string& gpath, const std::string& hp, uint32_t out) {
+    struct stat st;
+    if (stat(hp.c_str(), &st) == 0) return fill_stat(out, S_ISDIR(st.st_mode), game_size(gpath, hp, st)), true;
+    const bool dir = game_files::is_folder(hp);
+    if (!dir && !game_files::is_file(hp)) return false;
+    return fill_stat(out, dir, dir ? 0 : game_files::file_size(hp)), true;
+}
+
 int32_t open_file(const std::string& gpath, const std::string& mode, uint32_t out_handle) {
     std::string hp = read_path(gpath,mode);
     if (mode.find_first_of("wa") != std::string::npos) make_parent_dirs(hp);
@@ -285,8 +293,9 @@ int32_t open_file(const std::string& gpath, const std::string& mode, uint32_t ou
         if (!save_folder::prepare_written(final_host, mode[0] != 'w')) return FS_ACCESS_ERROR;
     }
     FILE* f = fopen(hp.c_str(), m.c_str());
-    TRACE("[fs] open %s (%s) -> %s", gpath.c_str(), mode.c_str(), f ? "ok" : "not found");
-    if (!f) return FS_NOT_FOUND;
+    auto image = f || mode.find_first_of("wa+") != std::string::npos ? nullptr : game_files::open_in_image(hp);
+    TRACE("[fs] open %s (%s) -> %s", gpath.c_str(), mode.c_str(), f || image ? "ok" : "not found");
+    if (!f && !image) return FS_NOT_FOUND;
     const bool story = story_store::is_save_file(gpath);
     uint64_t limit = UINT64_MAX;
     if (story && mode.find_first_of("wa") == std::string::npos) limit = story_store::opened_for_read(gpath, hp);
@@ -298,9 +307,24 @@ int32_t open_file(const std::string& gpath, const std::string& mode, uint32_t ou
     }
     std::lock_guard<std::mutex> lk(g_fs_mutex);
     uint32_t h = g_next_handle++;
-    g_files[h] = {f, gpath, m, limit, story, hp, final_host};
+    g_files[h] = {f, std::move(image), 0, gpath, m, limit, story, hp, final_host};
     st32(out_handle, h);
     return FS_OK;
+}
+
+// up to n bytes of a file inside the disc image from where it is read next, on which it moves; false for any other file
+bool read_image(uint32_t h, void* dst, size_t n, size_t& got) {
+    std::shared_ptr<const game_files::File> image;
+    uint64_t at = 0;
+    {
+        std::lock_guard<std::mutex> lk(g_fs_mutex);
+        const auto it = g_files.find(h);
+        if (it == g_files.end() || !it->second.image) return false;
+        image = it->second.image, at = it->second.at;
+        it->second.at = std::min<uint64_t>(at + n, std::max(at, image->size()));
+    }
+    got = image->read(at, dst, n);
+    return true;
 }
 
 FILE* file(uint32_t h) {
@@ -310,20 +334,17 @@ FILE* file(uint32_t h) {
 }
 
 int32_t stat_path(const std::string& gpath, uint32_t out) {
-    struct stat st;
-    const std::string hp = read_path(gpath);
-    if (stat(hp.c_str(), &st) != 0) return FS_NOT_FOUND;
-    fill_stat(out, st, game_size(gpath, hp, st));
-    return FS_OK;
+    return stat_host(gpath, read_path(gpath), out) ? FS_OK : FS_NOT_FOUND;
 }
 
 int32_t open_dir(const std::string& gpath, uint32_t out_handle) {
-    DIR* d = opendir(host_path(gpath).c_str());
-    TRACE("[fs] opendir %s -> %s", gpath.c_str(), d ? "ok" : "not found");
-    if (!d) return FS_NOT_FOUND;
+    const std::string hp = host_path(gpath);
+    const bool found = game_files::is_folder(hp);
+    TRACE("[fs] opendir %s -> %s", gpath.c_str(), found ? "ok" : "not found");
+    if (!found) return FS_NOT_FOUND;
     std::lock_guard<std::mutex> lk(g_fs_mutex);
     uint32_t h = g_next_handle++;
-    g_dirs[h] = {d, host_path(gpath), gpath};
+    g_dirs[h] = {game_files::list(hp), gpath};
     st32(out_handle, h);
     return FS_OK;
 }
@@ -356,7 +377,7 @@ HLE(coreinit, FSCloseFile) {
         if (it != g_files.end()) {
             // a temporary file is on the disk, whole, before it can replace the save
             if (!it->second.final_host.empty()) complete = !it->second.failed && host::flush_file(it->second.f);
-            if (fclose(it->second.f) != 0) complete = false;
+            if (it->second.f && fclose(it->second.f) != 0) complete = false;
             written = it->second.story && it->second.mode.find_first_of("wa+") != std::string::npos;
             written_guest = it->second.path, written_host = it->second.host, final_host = it->second.final_host;
             g_files.erase(it);
@@ -381,8 +402,9 @@ HLE(coreinit, FSCloseFile) {
 
 HLE(coreinit, FSReadFile) {
     uint32_t dst = arg(c, 2), size = arg(c, 3), count = arg(c, 4);
-    FILE* f = file(arg(c, 5));
-    if (!f || size == 0) { ret(c, 0); return; }
+    const uint32_t h = arg(c, 5);
+    FILE* f = file(h);
+    if (size == 0) { ret(c, 0); return; }
     uint64_t limit = UINT64_MAX;
     bool save_file = false;
     {
@@ -403,7 +425,8 @@ HLE(coreinit, FSReadFile) {
         // the kernel writes guest memory here: write-protected texture pages would fail the read
         // (EFAULT) instead of faulting into the write tracker (write_watch.h)
         wwatch::HostWrite w(dst, (uint32_t)std::min<uint64_t>((uint64_t)size * count, 0x100000000ull - dst));
-        n = fread(mem::ptr(dst), 1, (size_t)size * count, f);
+        if (f) n = fread(mem::ptr(dst), 1, (size_t)size * count, f);
+        else if (!read_image(h, mem::ptr(dst), (size_t)size * count, n)) n = 0;
         // test only: WWHD_TEST_FS_MBPS=x reads at x MB/s (slow or cold storage, e.g. a phone's first
         // start; used for the ResMgr boot race, runtime/src/resmgr_sync.cpp)
         static const double mbps = getenv("WWHD_TEST_FS_MBPS") ? atof(getenv("WWHD_TEST_FS_MBPS")) : 0;
@@ -432,6 +455,15 @@ HLE(coreinit, FSWriteFile) {
 }
 
 HLE(coreinit, FSSetPosFile) {
+    {
+        std::lock_guard<std::mutex> lk(g_fs_mutex);
+        const auto it = g_files.find(arg(c, 2));
+        if (it != g_files.end() && it->second.image) {
+            it->second.at = arg(c, 3);
+            ret(c, FS_OK);
+            return;
+        }
+    }
     FILE* f = file(arg(c, 2));
     ret(c, f && host::file_seek(f,arg(c,3),SEEK_SET) == 0 ? FS_OK : FS_ACCESS_ERROR);
 }
@@ -439,16 +471,25 @@ HLE(coreinit, FSSetPosFile) {
 HLE(coreinit, FSGetStat) { ret(c, stat_path(mem::read_cstr(arg(c, 2)), arg(c, 3))); }
 
 HLE(coreinit, FSGetStatFile) {
+    {
+        std::lock_guard<std::mutex> lk(g_fs_mutex);
+        const auto it = g_files.find(arg(c, 2));
+        if (it != g_files.end() && it->second.image) {
+            fill_stat(arg(c, 3), false, it->second.image->size());
+            ret(c, FS_OK);
+            return;
+        }
+    }
     FILE* f = file(arg(c, 2));
     struct stat st;
     if (!f || fstat(fileno(f), &st) != 0) { ret(c, FS_NOT_FOUND); return; }
-    uint64_t size = UINT64_MAX;
+    uint64_t size = (uint64_t)st.st_size;
     {
         std::lock_guard<std::mutex> lk(g_fs_mutex);
         auto it = g_files.find(arg(c, 2));
         if (it != g_files.end() && it->second.story) size = game_size(it->second.path, it->second.host, st);
     }
-    fill_stat(arg(c, 3), st, size);
+    fill_stat(arg(c, 3), S_ISDIR(st.st_mode), size);
     ret(c, FS_OK);
 }
 
@@ -459,19 +500,15 @@ HLE(coreinit, FSReadDir) {
     std::lock_guard<std::mutex> lk(g_fs_mutex);
     auto it = g_dirs.find(arg(c, 2));
     if (it == g_dirs.end()) { ret(c, FS_NOT_DIR); return; }
-    struct dirent* de;
-    while ((de = readdir(it->second.d))) {
-        if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, "..")) continue;
-        struct stat st;
-        auto path=it->second.path + "/" + de->d_name;
-        auto replacement=mods::content::replacement(it->second.gpath + "/" + de->d_name);
-        if(replacement.empty())replacement=overlay_path(it->second.gpath + "/" + de->d_name);
-        if(!replacement.empty())path=std::move(replacement);
-        if (stat(path.c_str(), &st) != 0) continue;
-        const std::string entry = it->second.gpath + "/" + de->d_name;
-        fill_stat(out, st, game_size(entry, path, st));
-        mem::write_cstr(out + 0x64, de->d_name, 256);
-        it->second.read++;
+    OpenDir& d = it->second;
+    while (d.read < d.entries.size()) {
+        const auto& listed = d.entries[d.read++];
+        const std::string name = listed.filename().string(), entry = d.gpath + "/" + name;
+        std::string path = mods::content::replacement(entry);
+        if (path.empty()) path = overlay_path(entry);
+        if (path.empty()) path = listed.string();
+        if (!stat_host(entry, path, out)) continue;
+        mem::write_cstr(out + 0x64, name, 256);
         ret(c, FS_OK);
         return;
     }
@@ -480,11 +517,7 @@ HLE(coreinit, FSReadDir) {
 
 HLE(coreinit, FSCloseDir) {
     std::lock_guard<std::mutex> lk(g_fs_mutex);
-    auto it = g_dirs.find(arg(c, 2));
-    if (it != g_dirs.end()) {
-        closedir(it->second.d);
-        g_dirs.erase(it);
-    }
+    g_dirs.erase(arg(c, 2));
     ret(c, FS_OK);
 }
 
@@ -530,7 +563,7 @@ void fs_ss_save(ss::Writer& w) {
         w.u32(h);
         w.str(f.path);
         w.str(f.mode);
-        w.u64((uint64_t)host::file_tell(f.f));
+        w.u64(f.f ? (uint64_t)host::file_tell(f.f) : f.at);
     }
     keys.clear();
     for (auto& [h, d] : g_dirs) keys.push_back(h);
@@ -548,9 +581,9 @@ bool fs_ss_check(ss::Reader r,std::string& why) {return ss::check_file_section(r
 void fs_ss_load(ss::Reader& r) {
     std::lock_guard<std::mutex> lk(g_fs_mutex);
     uint32_t next = r.u32();
-    for (auto& [h, f] : g_files) fclose(f.f);
+    for (auto& [h, f] : g_files)
+        if (f.f) fclose(f.f);
     g_files.clear();
-    for (auto& [h, d] : g_dirs) closedir(d.d);
     g_dirs.clear();
     uint32_t n = r.u32();
     for (uint32_t i = 0; i < n && r.ok; i++) {
@@ -559,36 +592,33 @@ void fs_ss_load(ss::Reader& r) {
         uint64_t pos = r.u64();
         // reopening must not truncate or create: writers continue in update mode
         std::string m = mode.find_first_of("wa+") != std::string::npos ? "r+b" : "rb";
-        FILE* f = fopen(read_path(gp,m).c_str(), m.c_str());
+        const std::string hp = read_path(gp,m);
+        FILE* f = fopen(hp.c_str(), m.c_str());
+        auto image = f || m != "rb" ? nullptr : game_files::open_in_image(hp);
+        if (image) {
+            g_files[h] = {nullptr, std::move(image), pos, gp, mode, UINT64_MAX, false, hp};
+            continue;
+        }
         if (!f) {
             LOG("[savestate] cannot reopen %s", gp.c_str());
             continue;
         }
         host::file_seek(f,pos,SEEK_SET);
-        const std::string hp = read_path(gp,m);
         const bool story = story_store::is_save_file(gp);
         uint64_t limit = UINT64_MAX;
         if (story && mode.find_first_of("wa") == std::string::npos) {
             struct stat st;
             if (fstat(fileno(f), &st) == 0) limit = story_store::game_size(hp, (uint64_t)st.st_size);
         }
-        g_files[h] = {f, gp, mode, limit, story, hp};
+        g_files[h] = {f, nullptr, 0, gp, mode, limit, story, hp};
     }
     n = r.u32();
     for (uint32_t i = 0; i < n && r.ok; i++) {
         uint32_t h = r.u32();
         std::string gp = r.str();
         uint32_t read = r.u32();
-        DIR* d = opendir(host_path(gp).c_str());
-        if (!d) continue;
-        OpenDir od{d, host_path(gp), gp, 0};
-        while (od.read < read) {
-            struct dirent* de = readdir(d);
-            if (!de) break;
-            if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, "..")) continue;
-            od.read++;
-        }
-        g_dirs[h] = od;
+        const std::string hp = host_path(gp);
+        if (game_files::is_folder(hp)) g_dirs[h] = {game_files::list(hp), gp, read};
     }
     g_next_handle = std::max(g_next_handle, next);
 }

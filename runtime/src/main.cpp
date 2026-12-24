@@ -49,6 +49,7 @@
 #include "background_shaders.h"
 #include "mods/cemu_pack.h"
 #include "mods/content.h"
+#include "game_files.h"
 #include "mods/text_merge.h"
 #include "gx2/gx2.h"
 #include "recomp_table.h"
@@ -295,6 +296,8 @@ static void init_data_imports() {
     }
     mem_init_data_imports(alloc, alloc_ex, free_);
 }
+
+constexpr int kGameFilesMissing = 12;  // exit code: the disc image or key file the game reads is gone
 
 // Portable mode (portable.txt next to the executable, see host::portable_user_dir): the macOS paths
 // that do not go through host::config_dir() get their existing overrides pointed into the folder.
@@ -696,6 +699,12 @@ int main(int argc, char** argv) {
         return result;
     }
 #endif
+    // the disc image or key file the game is read from (game_files.h) has moved or gone
+    game_files::set_report(+[](const char* line) { LOG("[files] %s", line); });
+    if (const std::string problem = game_files::problem(config::game_dir); !problem.empty()) {
+        ask_player(WWHD_PRODUCT_NAME ": game files", problem + "\n\nPut the file back, or run the setup again and choose it there.", {"Quit"});
+        return kGameFilesMissing;
+    }
 #ifdef WWHD_DECOMP
     // the decomp version plays only the game as it is (decomp_mods.cpp): a seed chosen on the Randomizer page needs the
     // normal game (setup starts that one for it); started anyway, it says so and plays the unrandomized game

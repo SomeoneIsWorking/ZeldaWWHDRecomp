@@ -214,12 +214,16 @@ if(WWHD_HAS_VULKAN)
 endif()
 target_compile_options(cemu_latte PRIVATE -w -O2)
 
+# ---- the installed game's files, on the disk or inside the player's disc image (runtime/src/game_files.h)
+add_library(wwhd_game_files STATIC runtime/src/game_files.cpp)
+target_link_libraries(wwhd_game_files PRIVATE wuddisc)
+
 # ---- GameCube player models (runtime/src/gcmodel, from GreenNaugahyde/ZeldaWWHDRecompAndroid, MPL-2.0): a player
 # model pack's Link.arc converted onto HD's Link (the mod manager's import); tiling through Cemu's address library
 file(GLOB GCMODEL_SOURCES CONFIGURE_DEPENDS runtime/src/gcmodel/*.cpp)
 # (with the mod manager's player model packages: the import and the conversion thread's work)
 add_library(wwhd_gcmodel STATIC ${GCMODEL_SOURCES} runtime/src/mods/player_model_packages.cpp)
-target_link_libraries(wwhd_gcmodel PUBLIC cemu_latte)
+target_link_libraries(wwhd_gcmodel PUBLIC cemu_latte wwhd_game_files)
 target_include_directories(wwhd_gcmodel PRIVATE runtime/src)
 target_compile_options(wwhd_gcmodel PRIVATE "SHELL:-include \"${CEMU_DIR}/cemu_shim.h\"" -O2)
 
@@ -290,6 +294,7 @@ endif()
 file(GLOB RUNTIME_SOURCES CONFIGURE_DEPENDS runtime/src/*.cpp runtime/src/*.c runtime/src/hle/*.cpp runtime/src/mods/*.cpp runtime/src/motion/*.cpp
                                             runtime/src/overlay/*.cpp runtime/src/editor/*.cpp runtime/src/remote_pad/*.cpp)
 list(REMOVE_ITEM RUNTIME_SOURCES ${CMAKE_SOURCE_DIR}/runtime/src/mods/player_model_packages.cpp)  # (in wwhd_gcmodel)
+list(REMOVE_ITEM RUNTIME_SOURCES ${CMAKE_SOURCE_DIR}/runtime/src/game_files.cpp)  # (in wwhd_game_files)
 # the world editor's MCP interface for Claude and other tool clients (runtime/src/editor/mcp.h): only in the
 # --editor launch mode of desktop builds, off until turned on in Settings -> Editor
 option(WWHD_EDITOR_MCP "world editor: the MCP interface for tool clients (localhost, token, off by default)" ON)
@@ -1439,8 +1444,11 @@ include(cmake/FullStateCodecs.cmake)
 target_link_libraries(wwhd PRIVATE wwhd_state_codecs)
 add_library(wudcrypto STATIC tools/wudextract/crypto.cpp)
 target_include_directories(wudcrypto PUBLIC tools/wudextract)
-add_executable(wwhd-extract tools/wudextract/wwhd_extract.cpp tools/wudextract/zarchive.cpp)
-target_link_libraries(wwhd-extract PRIVATE wudcrypto wwhd_zstd)
+# reads a disc image or archive in place: the extractor and the game itself
+add_library(wuddisc STATIC tools/wudextract/disc.cpp tools/wudextract/zarchive.cpp tools/wudextract/random_file.cpp)
+target_link_libraries(wuddisc PUBLIC wudcrypto PRIVATE wwhd_zstd)
+add_executable(wwhd-extract tools/wudextract/wwhd_extract.cpp)
+target_link_libraries(wwhd-extract PRIVATE wuddisc)
 if(WIN32)
   target_link_libraries(wwhd-extract PRIVATE shell32)
   wwhd_windows_resources(wwhd-extract "Wind Waker HD game extractor (disc images, Cemu archives)" "wwhd-extract.exe" console)
@@ -1464,6 +1472,10 @@ add_executable(extract_crypto_test tools/wudextract/crypto_test.cpp)
 target_link_libraries(extract_crypto_test PRIVATE wudcrypto)
 add_executable(extract_test tools/wudextract/extract_test.cpp)
 target_link_libraries(extract_test PRIVATE wudcrypto)
+if(UNIX)  # reading speed, by hand: the disc image against an extracted folder
+  add_executable(extract_bench EXCLUDE_FROM_ALL tools/wudextract/extract_bench.cpp)
+  target_link_libraries(extract_bench PRIVATE wuddisc)
+endif()
 add_executable(wua_test tools/wudextract/wua_test.cpp)
 target_link_libraries(wua_test PRIVATE wudcrypto wwhd_zstd)
 
@@ -1863,6 +1875,16 @@ add_test(NAME main_profile COMMAND main_profile_test)
 add_test(NAME extract_crypto COMMAND extract_crypto_test)
 add_test(NAME extract_synthetic COMMAND extract_test $<TARGET_FILE:wwhd-extract> ${CMAKE_BINARY_DIR}/extract_test_work)
 add_test(NAME extract_wua COMMAND wua_test $<TARGET_FILE:wwhd-extract> ${CMAKE_BINARY_DIR}/wua_test_work)
+add_executable(game_files_test runtime/tools/game_files_test.cpp)
+target_include_directories(game_files_test PRIVATE runtime/src)
+target_link_libraries(game_files_test PRIVATE wwhd_game_files wudcrypto wwhd_zstd Threads::Threads)
+add_test(NAME game_files COMMAND game_files_test ${CMAKE_BINARY_DIR}/game_files_test_work)
+set_tests_properties(game_files PROPERTIES FIXTURES_SETUP game_files_folders)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME game_files_python COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/test_game_files.py
+    ${CMAKE_BINARY_DIR}/game_files_test_work $<TARGET_FILE:wwhd-extract>)
+  set_tests_properties(game_files_python PROPERTIES FIXTURES_REQUIRED game_files_folders)
+endif()
 add_executable(exception_report_test runtime/tools/exception_report_test.cpp)
 target_include_directories(exception_report_test PRIVATE runtime/src)
 target_compile_options(exception_report_test PRIVATE -UNDEBUG)
@@ -4905,3 +4927,14 @@ foreach(mode format damaged shape size)
 endforeach()
 
 add_test(NAME mod_game_build_constraint COMMAND mod_package_test --game-build-constraint)
+
+# whatever compiles one of the readers of game files (runtime/src/game_files.h) links their module
+get_property(WWHD_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+foreach(target IN LISTS WWHD_TARGETS)
+  get_target_property(type ${target} TYPE)
+  get_target_property(sources ${target} SOURCES)
+  if(type STREQUAL "EXECUTABLE" AND NOT target STREQUAL "wwhd" AND
+     sources MATCHES "/(fs|stage_files|game_languages|game_font|achievements|content|game_layouts|item_icons|link_masks|link_masks_port|link_poses_port|mod_stages|player_models|story_resident_walk_files|story_world_placement|text_merge)[.]cpp")
+    target_link_libraries(${target} PRIVATE wwhd_game_files)
+  endif()
+endforeach()

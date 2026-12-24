@@ -4,6 +4,18 @@
 #include "crypto.h"
 
 #include <cstring>
+#if defined(__x86_64__) || defined(_M_X64)
+#define WUD_AES_NI 1
+#include <immintrin.h>
+#ifdef _MSC_VER
+#include <intrin.h>
+#endif
+#endif
+#if defined(__GNUC__)
+#define WUD_AES_TARGET __attribute__((target("aes,ssse3")))
+#else
+#define WUD_AES_TARGET
+#endif
 
 namespace wudcrypto {
 namespace {
@@ -161,7 +173,49 @@ void Aes128Dec::decrypt_block(const uint8_t in[16], uint8_t out[16]) const {
     store_be(out + 12, last(s3, s2, s1, s0) ^ k[3]);
 }
 
+#ifdef WUD_AES_NI
+namespace {
+
+bool has_aes() {
+#ifdef _MSC_VER
+    int r[4];
+    __cpuid(r, 1);
+    return (r[2] & 1 << 25) && (r[2] & 1 << 9);
+#else
+    return __builtin_cpu_supports("aes") && __builtin_cpu_supports("ssse3");
+#endif
+}
+
+// whole blocks, eight at a time: CBC decryption has no chain between them
+WUD_AES_TARGET void cbc_decrypt_ni(const uint32_t rk[44], uint8_t iv[16], uint8_t* data, size_t blocks) {
+    const __m128i swap = _mm_set_epi8(12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3);  // the words are big-endian
+    __m128i key[11];
+    for (int r = 0; r < 11; r++) key[r] = _mm_shuffle_epi8(_mm_loadu_si128((const __m128i*)(rk + 4 * r)), swap);
+    __m128i prev = _mm_loadu_si128((const __m128i*)iv);
+    auto* at = (__m128i*)data;
+    while (blocks) {
+        const size_t n = blocks < 8 ? blocks : 8;
+        __m128i in[8], x[8];
+        for (size_t i = 0; i < n; i++) in[i] = _mm_loadu_si128(at + i), x[i] = _mm_xor_si128(in[i], key[0]);
+        for (int r = 1; r < 10; r++)
+            for (size_t i = 0; i < n; i++) x[i] = _mm_aesdec_si128(x[i], key[r]);
+        for (size_t i = 0; i < n; i++) {
+            _mm_storeu_si128(at + i, _mm_xor_si128(_mm_aesdeclast_si128(x[i], key[10]), prev));
+            prev = in[i];
+        }
+        at += n, blocks -= n;
+    }
+    _mm_storeu_si128((__m128i*)iv, prev);
+}
+
+}  // namespace
+#endif
+
 void aes128_cbc_decrypt(const Aes128Dec& k, uint8_t iv[16], uint8_t* data, size_t len) {
+#ifdef WUD_AES_NI
+    static const bool ni = has_aes();
+    if (ni) return cbc_decrypt_ni(k.rk, iv, data, len / 16);
+#endif
     uint8_t prev[16], cur[16];
     memcpy(prev, iv, 16);
     for (size_t off = 0; off + 16 <= len; off += 16) {

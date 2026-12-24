@@ -20,6 +20,7 @@
 #include "../savestate.h"
 #include "game_progress_host.h"
 #include "player_models_core.h"
+#include "../game_files.h"
 
 namespace player_models {
 namespace {
@@ -38,20 +39,16 @@ struct Set {
 
 // a file's path, size and time (made again: read again)
 std::string stamp(const std::string& p) {
-    struct stat st {};
-    if (stat(p.c_str(), &st) != 0) return p;
-    return p + "\t" + std::to_string((long long)st.st_size) + "\t" + std::to_string((long long)st.st_mtime);
+    const int64_t when = game_files::modified(p);
+    if (!when) return p;
+    return p + "\t" + std::to_string((long long)game_files::file_size(p)) + "\t" + std::to_string((long long)when);
 }
 
 bool read_file(const std::string& p, Bytes& out) {
-    FILE* f = fopen(p.c_str(), "rb");
+    const auto f = game_files::open(p);
     if (!f) return false;
-    out.clear();
-    uint8_t buf[65536];
-    size_t n;
-    while ((n = fread(buf, 1, sizeof buf, f)) > 0) out.insert(out.end(), buf, buf + n);
-    fclose(f);
-    return true;
+    out.resize(size_t(f->size()));
+    return f->read(0, out.data(), out.size()) == out.size();
 }
 
 // Link.bfres out of a Link.szs

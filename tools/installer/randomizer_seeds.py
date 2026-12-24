@@ -27,6 +27,9 @@ import tempfile
 import time
 from pathlib import Path
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import game_files  # noqa: E402
+
 REGISTRY_FORMAT = 1
 PRESETS = ("beginner", "standard", "everything")
 OUTPUT_ROOM = 1 << 30  # a seed's changed files (about 600 MB) and its logs
@@ -324,8 +327,9 @@ def make(setup, ctx, say=print, preset=None, permalink=None, settings_file=None,
             shutil.copyfile(settings_dir(data_dir) / f, tmp / f)
         t0 = time.time()
         say("  Randomizing (TWWHD Randomizer)...")
-        res = call(setup, tmp, "generate", "--game", ctx.game_dir, "--out", tmp / "out")
-        n, size = trim_unchanged(tmp / "out", ctx.game_dir)
+        with game_files.as_folder(ctx.game_dir, tmp) as game:
+            res = call(setup, tmp, "generate", "--game", game, "--out", tmp / "out")
+            n, size = trim_unchanged(tmp / "out", game)
         rpx = tmp / "out" / "code" / "cking.rpx"
         with open(rpx, "rb") as f:
             from hashlib import sha256
@@ -420,7 +424,8 @@ def import_seed(setup, ctx, path, say=print):
     try:
         t0 = time.time()
         say("  Importing the randomized game from %s..." % folder)
-        n, size, left, left_size = copy_changed(folder, ctx.game_dir, tmp / "out")
+        with game_files.as_folder(ctx.game_dir, tmp) as game:
+            n, size, left, left_size = copy_changed(folder, game, tmp / "out")
         rpx = tmp / "out" / "code" / "cking.rpx"
         if setup.file_sha256(str(rpx)) != digest:
             raise setup.SetupError("The randomized game changed while it was imported. Import it again once the randomizer is done.")

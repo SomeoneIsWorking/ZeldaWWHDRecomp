@@ -40,6 +40,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import notebook_model as base  # noqa: E402
+import game_files  # noqa: E402
 import collision_mesh  # noqa: E402
 from skinned_actor_model import append_dictionary, append_string  # noqa: E402
 
@@ -128,17 +129,15 @@ def room_files(game, archive):
     """name -> bytes of the room archive: a loose Stage archive or a member of a permanent pack."""
     common = os.path.join(game, 'content', 'Common')
     loose = os.path.join(common, 'Stage', archive)
-    if os.path.isfile(loose):
-        with open(loose, 'rb') as f:
-            raw = f.read()
+    if game_files.is_file(loose):
+        raw = game_files.read(loose)
     else:
         raw = None
         for pack in PACKS:
             path = os.path.join(common, 'Pack', pack)
-            if not os.path.isfile(path):
+            if not game_files.is_file(path):
                 continue
-            with open(path, 'rb') as f:
-                members = dict(base.shaderprep.sarc(f.read()))
+            members = dict(base.shaderprep.sarc(game_files.read(path)))
             if archive in members:
                 raw = members[archive]
                 break

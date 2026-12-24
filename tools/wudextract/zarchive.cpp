@@ -49,29 +49,18 @@ std::string to_utf8(const uint8_t* p, size_t n) {
 }  // namespace
 
 bool Reader::detect(const fs::path& p) {
-    std::ifstream f(p, std::ios::binary);
-    if (!f) return false;
-    f.seekg(0, std::ios::end);
-    auto size = (uint64_t)f.tellg();
-    if (size <= FOOTER) return false;
+    const wudfile::RandomFile f(p);
     uint8_t t[8];
-    f.seekg((std::streamoff)(size - 8));
-    f.read((char*)t, 8);
-    return f.gcount() == 8 && be(t, 4) == VERSION1 && be(t + 4, 4) == MAGIC;
+    return f.is_open() && f.size() > FOOTER && f.read(f.size() - 8, t, 8) && be(t, 4) == VERSION1 && be(t + 4, 4) == MAGIC;
 }
 
-void Reader::raw_read(uint64_t off, uint8_t* dst, uint64_t len) {
+void Reader::raw_read(uint64_t off, uint8_t* dst, uint64_t len) const {
     if (off > size_ || len > size_ - off) bad("read beyond the end of the archive");
-    f_.clear();
-    f_.seekg((std::streamoff)off);
-    f_.read((char*)dst, (std::streamsize)len);
-    if ((uint64_t)f_.gcount() != len) bad("the archive is truncated or unreadable");
+    if (!f_.read(off, dst, len)) bad("the archive is truncated or unreadable");
 }
 
-Reader::Reader(const fs::path& p) : f_(p, std::ios::binary) {
-    if (!f_) bad("cannot open the archive");
-    f_.seekg(0, std::ios::end);
-    size_ = (uint64_t)f_.tellg();
+Reader::Reader(const fs::path& p) : f_(p), size_(f_.size()) {
+    if (!f_.is_open()) bad("cannot open the archive");
     if (size_ <= FOOTER) bad("not a Cemu Wii U archive (.wua): too small");
     uint8_t ft[FOOTER];
     raw_read(size_ - FOOTER, ft, FOOTER);
@@ -153,7 +142,6 @@ Reader::Reader(const fs::path& p) : f_(p, std::ios::binary) {
                 bad("corrupt archive (folder entries out of range)");
         }
     }
-    cache_.resize(BLOCK);
 }
 
 std::vector<uint32_t> Reader::children(uint32_t dir) const {
@@ -164,37 +152,21 @@ std::vector<uint32_t> Reader::children(uint32_t dir) const {
     return v;
 }
 
-const uint8_t* Reader::block(uint64_t index) {
-    if (index == cached_) return cache_.data();
+std::vector<uint8_t> Reader::block(uint64_t index) const {
     if (index >= block_off_.size()) bad("corrupt archive (block index)");
-    uint64_t off = block_off_[index], len = block_len_[index];
+    const uint64_t off = block_off_[index], len = block_len_[index];
     if (off > data_size_ || len > data_size_ - off) bad("corrupt archive (block out of range)");
-    cached_ = ~0ull;
-    if (len == BLOCK) {  // stored uncompressed
-        raw_read(data_off_ + off, cache_.data(), BLOCK);
-    } else {
-        packed_.resize(len);
-        raw_read(data_off_ + off, packed_.data(), len);
-        size_t r = ZSTD_decompress(cache_.data(), BLOCK, packed_.data(), len);
-        if (ZSTD_isError(r) || r != BLOCK)
-            damaged("block " + std::to_string(index) + " cannot be decompressed: the archive is damaged");
-    }
-    cached_ = index;
-    return cache_.data();
+    std::vector<uint8_t> data(len);
+    raw_read(data_off_ + off, data.data(), len);
+    if (len == BLOCK) return data;  // stored uncompressed
+    std::vector<uint8_t> plain(BLOCK);
+    const size_t r = ZSTD_decompress(plain.data(), BLOCK, data.data(), len);
+    if (ZSTD_isError(r) || r != BLOCK)
+        damaged("block " + std::to_string(index) + " cannot be decompressed: the archive is damaged");
+    return plain;
 }
 
-void Reader::read_file(uint32_t file, const std::function<void(const uint8_t*, uint64_t)>& out) {
-    const Node& nd = nodes_.at(file);
-    uint64_t pos = nd.offset, remaining = nd.size;
-    while (remaining > 0) {
-        uint64_t within = pos % BLOCK, n = std::min(remaining, BLOCK - within);
-        const uint8_t* b = block(pos / BLOCK);
-        out(b + within, n);
-        pos += n, remaining -= n;
-    }
-}
-
-bool Reader::verify(const std::function<void(uint64_t, uint64_t)>& progress) {
+bool Reader::verify(const std::function<void(uint64_t, uint64_t)>& progress) const {
     wudcrypto::Sha256 sha;
     std::vector<uint8_t> buf(4 << 20);
     uint64_t pos = 0, hash_at = size_ - FOOTER + 96;

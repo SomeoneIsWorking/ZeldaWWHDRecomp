@@ -19,6 +19,7 @@ import zlib
 # sibling modules are found through it explicitly (issue #280).
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import notebook_model as base  # noqa: E402
+import game_files  # noqa: E402
 
 BuildError = base.BuildError
 MAX_SOURCE = 64 * 1024 * 1024  # static_model_validation.h kMaxSourceBytes
@@ -516,7 +517,7 @@ def build(game, glb_path, identity, out, collision_out=None, textures=None):
     else:
         names = ('Vbeso.bfres', 'vbeso.sharcfb')
         archive = base.ARCHIVE
-    with open(os.path.join(game,archive),'rb') as source: files=dict(base.shaderprep.sarc(base.shaderprep.yaz0(source.read())))
+    files=dict(base.shaderprep.sarc(base.shaderprep.yaz0(game_files.read(os.path.join(game,archive)))))
     require(set(files)==set(names),'unexpected player template archive')
     template, shaders = files[names[0]], files[names[1]]
     if island:

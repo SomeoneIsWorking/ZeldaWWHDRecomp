@@ -17,6 +17,7 @@
 
 #include "../overlay/hostui.h"
 #include "../runtime.h"
+#include "../game_files.h"
 
 namespace link_poses {
 namespace {
@@ -80,7 +81,7 @@ bool render_now(const PoseSpec& pose, int size, Bytes& rgba, std::string& why) {
         }
         if (path.empty()) return why = "the game hasn't opened its 3D pack yet", false;
         Bytes pack;
-        std::ifstream f(path, std::ios::binary);
+        game_files::Stream f(path);
         if (!f) return why = path + " can't be read", false;
         pack.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
         Bytes link;
@@ -100,7 +101,7 @@ int export_to(const std::string& dir, bool (*encode)(uint32_t w, uint32_t h, con
     if (path.empty()) return 0;
     Bytes pack;
     {
-        std::ifstream f(path, std::ios::binary);
+        game_files::Stream f(path);
         if (!f) {
             LOG("[link-poses] %s can't be read; the buttons keep their words", path.c_str());
             return -1;
@@ -111,7 +112,7 @@ int export_to(const std::string& dir, bool (*encode)(uint32_t w, uint32_t h, con
     Bytes pack0;
     {
         const std::filesystem::path p0 = std::filesystem::path(path).parent_path() / "szs_permanent0.pack";
-        std::ifstream f(p0, std::ios::binary);
+        game_files::Stream f(p0);
         if (f) pack0.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
     }
     Bytes link, anim;

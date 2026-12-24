@@ -12,6 +12,7 @@
 #include <string>
 
 #include "runtime.h"
+#include "game_files.h"
 
 namespace game_lang {
 namespace {
@@ -45,12 +46,11 @@ const KnownPack* known(const std::string& filename) {
 
 // <root>/content/Common/Pack matched without case (the disc's spelling, any host file system); empty if absent
 fs::path pack_dir(const fs::path& root) {
-    std::error_code ec;
     fs::path at = root;
     for (const char* part : {"content", "common", "pack"}) {
         fs::path next;
-        for (auto& e : fs::directory_iterator(at, ec))
-            if (lower(e.path().filename().string()) == part && e.is_directory(ec)) next = e.path();
+        for (auto& path : game_files::list(at))
+            if (lower(path.filename().string()) == part && game_files::is_folder(path)) next = path;
         if (next.empty()) return {};
         at = next;
     }
@@ -66,7 +66,6 @@ struct Found {
 const Found& found() {
     static const Found f = [] {
         Found out;
-        std::error_code ec;
         const fs::path at = pack_dir(fs::path(config::game_dir));
         if (at.empty()) {
             LOG("[config] no content/Common/Pack in %s: the game's languages are unknown, all are offered",
@@ -75,8 +74,8 @@ const Found& found() {
         }
         bool have[kLanguages] = {};
         std::vector<std::string> regions;
-        for (auto& e : fs::directory_iterator(at, ec)) {
-            const KnownPack* p = known(e.path().filename().string());
+        for (auto& path : game_files::list(at)) {
+            const KnownPack* p = known(path.filename().string());
             if (!p) continue;
             have[p->code] = true;
             out.files.push_back(lower(pack_file(*p)));

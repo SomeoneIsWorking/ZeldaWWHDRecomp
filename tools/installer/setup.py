@@ -63,10 +63,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Windows embeddable Python runs in isolated mode: it does not add the script
 # directory to sys.path. Resolve shipped sibling modules explicitly.
 sys.path.insert(0, HERE)
+sys.path.append(os.path.dirname(HERE))
 import build_cache  # noqa: E402
 import code_mods  # noqa: E402
 from code_mods import atomic_replace  # noqa: E402
 import decomp_setup  # noqa: E402
+import game_files  # noqa: E402
 import recomplauncher  # noqa: E402
 PKG = os.path.normpath(os.path.join(HERE, "..", ".."))
 # Portable release (portable.txt in the release folder): everything setup and the game create stays
@@ -738,6 +740,7 @@ class Keys:
     def __init__(self):
         self.disc = None
         self.common = None
+        self.files = []  # the key files both keys are in; [] when one was pasted
 
     def stdin_blob(self):
         return ("disc %s\ncommon %s\n" % (self.disc.hex(), self.common.hex())).encode()
@@ -1507,10 +1510,17 @@ def check_game_version(path):
                      "update). %s" % (found, supported_titles_text(), GAME_VERSION_FIX))
 
 
+def content_readable(path):
+    """the content folder is there, or the disc image or archive that content.txt names in its place"""
+    if game_files.read_list(path) is not None:
+        return not game_files.problem(path)
+    return os.path.isdir(os.path.join(path, "content"))
+
+
 def missing_game_files(path):
     """What an extracted game folder lacks, as the player sees it in the folder: [] for a complete one."""
     return ([] if os.path.isfile(os.path.join(path, "code", "cking.rpx")) else [os.path.join("code", "cking.rpx")]) + \
-           ([] if os.path.isdir(os.path.join(path, "content")) else ["content"]) + \
+           ([] if content_readable(path) else ["content"]) + \
            ([] if os.path.isfile(os.path.join(path, "meta", "meta.xml")) else [os.path.join("meta", "meta.xml")])
 
 
@@ -1578,15 +1588,18 @@ def game_staging_dir(data_dir):
     return os.path.join(data_dir, "gnew")
 
 
-def extract_game(image, keys, info, data_dir, title=None):
-    """Extracts a disc image (keys) or one title folder of a Cemu archive (title, no keys) into data_dir/game."""
+def extract_game(image, keys, info, data_dir, title=None, in_place=False):
+    """Extracts a disc image (keys) or one title folder of a Cemu archive (title, no keys) into data_dir/game.
+    in_place: only the program and the title's description; the game reads the rest from the image (game_files.py)."""
     dst = os.path.join(data_dir, "game")
     tmp = game_staging_dir(data_dir)
-    total = int(info.get("bytes", 0))
+    total = 0 if in_place else int(info.get("bytes", 0))
     need = total + (1 << 30)
     if free_space(data_dir) < need:
         raise NoSpace("not enough free disk space in %s: %s needed" % (data_dir, human(need)))
-    run_extract(image, keys, tmp, title)
+    run_extract(image, keys, tmp, title, IN_PLACE_FILES if in_place else None)
+    if in_place:
+        game_files.write_list(tmp, image, key_files(keys, tmp) if keys else (), title)
     if not valid_game_folder(tmp):
         raise SetupError("the extracted files are incomplete (no code/cking.rpx)")
     try:
@@ -1595,6 +1608,21 @@ def extract_game(image, keys, info, data_dir, title=None):
         shutil.rmtree(longpath(tmp), ignore_errors=True)  # keeps the game files of an earlier setup
         raise
     replace_dir(tmp, dst)
+
+
+IN_PLACE_FILES = ["code/*", "meta/*"]
+
+
+def key_files(keys, game_dir):
+    """The key files the game opens the disc image with: the player's own; for a pasted key, one in the game folder that
+    only this user can read."""
+    if keys.files:
+        return keys.files
+    name = "keys.txt"
+    fd = os.open(os.path.join(game_dir, name), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write("%s\n%s\n" % (keys.disc.hex(), keys.common.hex()))
+    return [name]
 
 
 def run_extract(image, keys, out, title=None, only=None):
@@ -2927,6 +2955,14 @@ def toolchain_dir(data_dir):
     return os.path.join(data_dir, "toolchain")
 
 
+def prune_compiler_cache(data_dir):
+    """Deletes what the compiler keeps for itself; a later build makes it again."""
+    d = os.path.join(toolchain_dir(data_dir), "zig-cache")
+    if os.path.isdir(d):
+        LOG.write("removed the compiler's cache (%s)" % human(folder_size(d)))
+        shutil.rmtree(longpath(d), ignore_errors=True)
+
+
 def remove_toolchain(data_dir):
     """Deletes the downloaded compiler (repair and guest mod builds need setup to restore it)."""
     d = toolchain_dir(data_dir)
@@ -3229,7 +3265,7 @@ STEP_TITLES = {
     "archive": "Checking the Cemu archive",
     "folder": "Checking the game folder",
     "compiler": "Getting the compiler",
-    "extract": "Extracting the game files",
+    "extract": "Reading the game's program from your file",
     "copy": "Copying the game files",
     "translate": "Translating the game code to C",
     "compile": "Compiling the game code (the longest step: several minutes)",
@@ -3580,9 +3616,9 @@ def install(ctx, source, keys=None, info=None, ui=None, check_keys=None, update_
     if kind in ("image", "archive"):
         begin("extract")
         t0 = time.time()
-        extract_game(source[1], keys, info, data_dir, archive_title if kind == "archive" else None)
+        extract_game(source[1], keys, info, data_dir, archive_title if kind == "archive" else None, in_place=True)
         game_dir = os.path.join(data_dir, "game")
-        say("  Game files are in %s (%d s)" % (game_dir, time.time() - t0))
+        say("  The game reads its files from %s: keep that file there. (%d s)" % (source[1], time.time() - t0))
     elif kind == "folder":
         if plays_from_picked_folder():  # use the extracted game where it is: no copy
             game_dir = os.path.abspath(source[1])
@@ -3809,6 +3845,8 @@ def install(ctx, source, keys=None, info=None, ui=None, check_keys=None, update_
         own = os.path.dirname(decomp_setup.exe_path(data_dir, False))  # (not portable: data/decomp/bin, its runtime files)
         if not PORTABLE and os.path.isdir(own) and not os.path.isfile(decomp_setup.exe_path(data_dir, False)):
             shutil.rmtree(longpath(os.path.dirname(own)), ignore_errors=True)
+    if kind != "gen":
+        prune_compiler_cache(data_dir)
     return state
 
 
@@ -4174,6 +4212,10 @@ def run(args, ui):
     say("Install folder: %s" % data_dir)
     state = ctx.state()
     installed = ctx.installed()
+    problem = game_files.problem(game_dir)
+    if problem:
+        say("")
+        say("%s. Put it back, or choose your game file again." % problem)
     if getattr(args, "decomp", None) and not decomp_offered(ctx.manifest):
         raise SetupError("this release has no decomp version parts (docs/decomp-build.md)")
     if getattr(args, "start_decomp", None) is not None:
@@ -4430,7 +4472,8 @@ def after_install(ctx, args, ui, state, source):
 #                                           is setup's one choice (true: the decomp version only, false: the
 #                                           recompiled version only); hello: decomp_offered, decomp, game_version
 #   quit         {}
-# Keys never leave this process: they are not logged, not echoed, not written to disk.
+# Keys are not logged and not echoed. The game needs them at each start: it reads them from the player's key file, and a
+# pasted key is kept in the game folder's own keys.txt, readable by this user only (key_files).
 
 
 def find_sidecar_disc_key(image):
@@ -4472,7 +4515,7 @@ def resolve_disc_keys(image, req, info_reader=None, file_reader=None):
     info_reader = info_reader or disc_info
     file_reader = file_reader or read_key_entries
     candidates = {"disc": [], "common": []}
-    shared = []
+    shared, origin = [], {}  # origin: key -> the file it was found in
     for name in candidates:
         text = req.get(name + "_key_hex")
         path = req.get(name + "_key_file")
@@ -4486,6 +4529,8 @@ def resolve_disc_keys(image, req, info_reader=None, file_reader=None):
             if not entries:
                 return None, None, (name + "_key_bad", KEY_MESSAGES[name + "_key_bad"]), []
             label = req.get(name + "_key_label") or os.path.basename(path)
+            for key in entries:
+                origin.setdefault(key, path)
             values = [(key, "%s key: found in %s (entry %d)" %
                        ("Disc" if name == "disc" else "Common", label, i))
                       for i, key in enumerate(entries, 1)]
@@ -4501,8 +4546,10 @@ def resolve_disc_keys(image, req, info_reader=None, file_reader=None):
                 side = find_sidecar_disc_key(image)
                 key = read_key_file(side) if side else None
             else:
-                _, key = find_common_key(image)
+                side, key = find_common_key(image)
             if key:
+                if side != "WIIU_COMMON_KEY":
+                    origin.setdefault(key, side)
                 candidates[name] = [(key, None)]
     disc = candidates["disc"]
     common = candidates["common"]
@@ -4529,6 +4576,8 @@ def resolve_disc_keys(image, req, info_reader=None, file_reader=None):
         keys.common = key
         problem, error, info = info_reader(image, keys)
         if not problem:
+            found = [origin.get(keys.disc), origin.get(keys.common)]
+            keys.files = list(dict.fromkeys(found)) if all(found) else []
             return keys, info, None, [n for n in (disc_notice, notice) if n]
         if problem not in ("common_key_bad", "common_key_wrong"):
             return None, None, (problem, KEY_MESSAGES.get(problem, error)), []
@@ -4573,6 +4622,8 @@ def gui_main(args):
                   "data_dir": ctx.data_dir, "app_dir": ctx.app_dir if IS_MAC else "",
                   "log": LOG.f.name if LOG.f else "", "portable": PORTABLE, "package": PKG,
                   "installed": st if ctx.installed() else None, "game_files": valid_game_folder(ctx.game_dir),
+                  # the disc image, archive or key file the installed game reads is gone: what is missing, for the player
+                  "game_files_problem": game_files.problem(ctx.game_dir),
                   "game_dir": ctx.game_dir, "save_exists": have_save(ctx.data_dir),
                   "legacy": bool(legacy_save or legacy_items), "free_bytes": free_space(ctx.data_dir),
                   "language_sources": sources_reply(),
@@ -4632,9 +4683,8 @@ def gui_main(args):
                 return fail(req, "wrong_title", str(e)[0].upper() + str(e)[1:])
             if info["title_id"] == RANDOMIZER_TITLE:
                 return fail(req, "randomized", RANDOMIZED_SOURCE)
-            msg = ("Cemu Wii U archive: %s (folder %s), no keys needed. The game files are extracted from it into "
-                   "this folder (about %s)." % (title_desc(info["title_id"], int(info["version"])), folder,
-                                                human(int(info.get("bytes", 0)))))
+            msg = ("Cemu Wii U archive: %s (folder %s), no keys needed. The game reads its files from it: keep it "
+                   "where it is." % (title_desc(info["title_id"], int(info["version"])), folder))
             return reply(req, kind="archive", path=p, title=title_desc(info["title_id"], int(info["version"])),
                          folder=folder, bytes=int(info.get("bytes", 0)), message=" ".join([msg] + notes))
         if not p.lower().endswith((".wux", ".wud")):

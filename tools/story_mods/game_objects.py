@@ -14,6 +14,7 @@ usage: game_objects.py --game <game dir with content/> [--recipe file ...] [--li
 """
 import argparse, glob, json, os, re, struct, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import game_files  # noqa: E402
 import shaderprep  # noqa: E402  (Yaz0 and SARC readers)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -50,16 +51,14 @@ def load_recipes(files):
 
 
 def archive_index(game):
-    """archive name (without .szs) -> where it is: 'Pack/<pack>' or 'Object'; reads only the packs' headers"""
+    """archive name (without .szs) -> where it is: 'Pack/<pack>' or 'Object'; from the packs' name tables"""
     base = os.path.join(game, 'content', 'Common')
     out = {}
-    for path in sorted(glob.glob(os.path.join(base, 'Pack', '*.pack'))):
-        with open(path, 'rb') as fh:
-            head = fh.read(1 << 20)
-        for name in sarc_names(head):
+    for path in game_files.matching(os.path.join(base, 'Pack'), '*.pack'):
+        for name in sarc_names(game_files.read(path)):
             if name.endswith('.szs'):
                 out.setdefault(name[:-4], 'Pack/' + os.path.basename(path))
-    for path in sorted(glob.glob(os.path.join(base, 'Object', '*.szs'))):
+    for path in game_files.matching(os.path.join(base, 'Object'), '*.szs'):
         out.setdefault(os.path.basename(path)[:-4], 'Object')
     return out
 
@@ -100,14 +99,13 @@ def stage_actor_lists(game):
                 yield d2
             elif n2.endswith('.bfres'):
                 yield from bfres_dz(d2)
-    for f in sorted(glob.glob(os.path.join(base, 'Stage', '*.szs'))):
-        with open(f, 'rb') as fh:
-            yield from walk(os.path.basename(f), fh.read())
-    for p in sorted(glob.glob(os.path.join(base, 'Pack', 'szs_permanent*.pack')) + glob.glob(os.path.join(base, 'Pack', 'first_szs_permanent.pack'))):
-        with open(p, 'rb') as fh:
-            for name, data in shaderprep.sarc(fh.read()):
-                if '_Room' in name or '_Stage' in name or name.startswith('Stage'):
-                    yield from walk(name, data)
+    for f in game_files.matching(os.path.join(base, 'Stage'), '*.szs'):
+        yield from walk(os.path.basename(f), game_files.read(f))
+    packs = os.path.join(base, 'Pack')
+    for p in sorted(game_files.matching(packs, 'szs_permanent*.pack') + game_files.matching(packs, 'first_szs_permanent.pack')):
+        for name, data in shaderprep.sarc(game_files.read(p)):
+            if '_Room' in name or '_Stage' in name or name.startswith('Stage'):
+                yield from walk(name, data)
 
 
 def bfres_dz(f):

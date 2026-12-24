@@ -38,6 +38,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -454,6 +455,7 @@ struct App {
     std::string version, data_dir, app_dir, log_path, platform;
     bool installed = false, game_files = false, save_exists = false;
     std::string installed_version;
+    std::string game_files_problem;  // the disc image, archive or key file the installed game reads is gone: which
     // updating from an earlier release folder (setup.py: earlier_releases, update_pending; release_update.py)
     struct Release { std::string root, version, mode, text; };
     std::vector<Release> releases;   // found next to this release; [0] is offered
@@ -926,7 +928,7 @@ static void handle_reply(const J& ev) {
             A.probe_msg = "Extracted game folder: " + ev.str("title", "The Wind Waker HD") +
                           (ev.boolean("in_place") ? ". It is used where it is; nothing is copied." : "");
         else
-            A.probe_msg = "Wii U disc image. The game files are extracted from it into this folder (about 1.7 GB).";
+            A.probe_msg = "Wii U disc image. The game reads its files from it: keep it where it is.";
     } else if (cmd == "probe_release") {
         if (ok) A.chosen_release = {ev.str("root"), ev.str("version"), ev.str("mode"), ev.str("text")}, A.release_msg.clear();
         else A.release_msg = ev.str("message");
@@ -1003,6 +1005,7 @@ static void handle_event(const J& ev) {
         A.decomp_docs = ev.str("decomp_docs");
         A.game_version = ev.str("game_version");
         A.game_files = ev.boolean("game_files");
+        A.game_files_problem = ev.str("game_files_problem");
         A.save_exists = ev.boolean("save_exists");
         A.portable = ev.boolean("portable");
         A.legacy = ev.boolean("legacy");
@@ -1027,7 +1030,7 @@ static void handle_event(const J& ev) {
         const J* up = ev.get("update_pending");
         A.update_pending = up && up->t == J::Obj;
         if (A.update_pending) A.pending_release = {up->str("root"), up->str("version"), up->str("mode"), ""};
-        go(A.installed ? Screen::Menu : Screen::Welcome);
+        go(A.installed ? Screen::Menu : A.game_files_problem.empty() ? Screen::Welcome : Screen::Source);
     } else if (e == "log") {
         addlog(ev.str("text"));
     } else if (e == "plan") {
@@ -1290,7 +1293,7 @@ static void screen_welcome() {
         ImGui::Bullet();
         ImGui::TextWrapped("an extracted game folder is used where it is: nothing is copied;");
         ImGui::Bullet();
-        ImGui::TextWrapped("a disc image or Cemu archive is extracted into the folder: about 1.7 GB;");
+        ImGui::TextWrapped("a disc image or Cemu archive is read where it is: keep it there;");
         ImGui::Bullet();
         ImGui::TextWrapped("while preparing, about 1 GB more (removed afterwards)%s.",
 #if defined(_WIN32) || (!defined(__APPLE__))
@@ -1751,6 +1754,8 @@ static void screen_source() {
                                                    {"Wii U disc image (.wux, .wud)", "wux;wud"},
                                                    {"Cemu Wii U archive (.wua)", "wua"},
                                                    {"All files", "*"}};
+    if (!A.game_files_problem.empty())
+        ImGui::TextWrapped("%s. Put it back and start again, or choose your game file here.", A.game_files_problem.c_str());
     if (button("Choose game file...", ImVec2(320, 0), A.source_path.empty()))
         choose_file("source", filters, 4);
     ImGui::SameLine();
@@ -1811,7 +1816,7 @@ static void screen_keys() {
         ImGui::SetNextItemWidth(460);
         if (ImGui::InputTextWithHint("##disc_paste", "32 hex digits", A.disc_paste, sizeof A.disc_paste,
                                     ImGuiInputTextFlags_Password | ImGuiInputTextFlags_CharsNoBlank)) keys_changed();
-        muted("The key is hidden, used once to check and decrypt, and never saved.");
+        muted("The key is hidden. It is kept in this game's own folder, where only you can read it: the game opens the disc image with it.");
     }
     ImGui::EndChild();
     ImGui::Spacing();
@@ -1839,7 +1844,7 @@ static void screen_keys() {
         if (ImGui::InputTextWithHint("##paste", "32 hex digits", A.paste, sizeof A.paste,
                                      ImGuiInputTextFlags_Password | ImGuiInputTextFlags_CharsNoBlank))
             keys_changed();
-        muted("The key is hidden, used once to check and decrypt, and never saved.");
+        muted("The key is hidden. It is kept in this game's own folder, where only you can read it: the game opens the disc image with it.");
     }
     ImGui::EndChild();
 
@@ -2479,6 +2484,20 @@ static void save_shot(SDL_Renderer* r, const std::string& name) {
     SDL_DestroySurface(s);
 }
 
+// The files game/content.txt names, when there is one (tools/game_files.py has the format)
+static bool game_files_there(const std::string& game) {
+    std::istringstream list(read_file(game + "/content.txt"));
+    for (std::string line; std::getline(list, line);) {
+        const size_t at = line.find('=');
+        if (at == std::string::npos || (line.compare(0, at, "image") != 0 && line.compare(0, at, "keys") != 0)) continue;
+        std::string path = line.substr(at + 1);
+        if (path.find_first_of("/\\") == std::string::npos) path = game + "/" + path;
+        SDL_PathInfo info;
+        if (!SDL_GetPathInfo(path.c_str(), &info) || info.type != SDL_PATHTYPE_FILE) return false;
+    }
+    return true;
+}
+
 // The game in this folder is built for this release and its game files are there: start it directly.
 // The decomp version (setup's option, development builds) when chosen in setup or asked for with --decomp.
 static bool game_ready(const std::string& pkg, const std::vector<std::string>& passthru, bool want_decomp) {
@@ -2500,6 +2519,7 @@ static bool game_ready(const std::string& pkg, const std::vector<std::string>& p
     if (exe.empty() || game.empty() || !SDL_GetPathInfo(exe.c_str(), &info) ||
         !SDL_GetPathInfo((game + "/code/cking.rpx").c_str(), &info))
         return false;
+    if (!game_files_there(game)) return false;  // setup's window says what is missing
     g_exe = exe, g_game_dir = game, g_data_dir = data;
     return true;
 }

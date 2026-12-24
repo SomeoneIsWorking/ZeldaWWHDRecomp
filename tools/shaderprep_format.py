@@ -382,12 +382,14 @@ SEAL_KEY_FILES = ('Common/Shaders/Prim/wii_pipeline.sharcfb', 'Common/Shaders/pa
 def game_key(content):
     """The sealing key from the game's content folder; ValueError when a key file is missing."""
     import hashlib, os
-    if os.path.isdir(os.path.join(content, 'content')): content = os.path.join(content, 'content')  # the game folder
+    import game_files
+    if any(os.path.exists(os.path.join(content, n)) for n in ('content', game_files.LIST)):
+        content = os.path.join(content, 'content')  # the game folder
     h = hashlib.sha256(b'WWHD shader template key 1\0')
     for rel in SEAL_KEY_FILES:
         path = os.path.join(content, *rel.split('/'))
         try:
-            with open(path, 'rb') as f: digest = hashlib.sha256(f.read()).digest()
+            digest = hashlib.sha256(game_files.read(path)).digest()
         except OSError:
             raise ValueError('game file missing for the shader template key: %s' % rel)
         h.update(rel.encode('ascii') + b'\0' + digest)

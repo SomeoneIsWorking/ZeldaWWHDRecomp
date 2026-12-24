@@ -10,6 +10,7 @@
 
 #include "../gcmodel/gcmodel.h"
 #include "mod_json.h"
+#include "../game_files.h"
 
 namespace mods::player_model_packages {
 namespace fs = std::filesystem;
@@ -23,8 +24,8 @@ std::string lower(std::string s) {
 
 bool read(const fs::path& p, std::vector<uint8_t>& out, uintmax_t limit) {
     std::error_code ec;
-    if (fs::is_symlink(p, ec) || !fs::is_regular_file(p, ec) || fs::file_size(p, ec) > limit) return false;
-    std::ifstream f(p, std::ios::binary);
+    if (fs::is_symlink(p, ec) || !game_files::is_file(p) || game_files::file_size(p) > limit) return false;
+    game_files::Stream f(p);
     if (!f) return false;
     out.assign(std::istreambuf_iterator<char>(f), {});
     return true;
@@ -124,8 +125,7 @@ std::string make_package(const fs::path& tree, const fs::path& arc, const fs::pa
 fs::path game_pack(const fs::path& game) {
     if (game.empty()) return {};
     fs::path p = game / "content" / "Common" / "Pack" / "permanent_3d.pack";
-    std::error_code ec;
-    return fs::is_regular_file(p, ec) ? p : fs::path();
+    return game_files::is_file(p) ? p : fs::path();
 }
 
 bool convert(const fs::path& package, const fs::path& gamePack, const std::function<void(int)>& progress, std::string& error) {

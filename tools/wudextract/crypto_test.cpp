@@ -56,6 +56,18 @@ int main() {
         aes128_cbc_decrypt(Aes128Dec(key.data()), ivb, buf.data(), 32);
         aes128_cbc_decrypt(Aes128Dec(key.data()), ivb, buf.data() + 32, 32);
         check("AES-128-CBC decrypt in two parts", buf.data(), pt);
+        // a long run (whatever instructions the CPU offers) must equal block by block
+        std::vector<uint8_t> run(16 * 37), one;
+        for (size_t i = 0; i < run.size(); i++) run[i] = (uint8_t)(i * 7 + i / 16);
+        one = run;
+        memcpy(ivb, iv.data(), 16);
+        aes128_cbc_decrypt(Aes128Dec(key.data()), ivb, run.data(), run.size());
+        for (size_t at = one.size(); at > 0; at -= 16) {
+            uint8_t plain[16];
+            Aes128Dec(key.data()).decrypt_block(&one[at - 16], plain);
+            for (int i = 0; i < 16; i++) one[at - 16 + i] = plain[i] ^ (at > 16 ? one[at - 32 + i] : iv[i]);
+        }
+        check("AES-128-CBC decrypt, 37 blocks", run.data(), one);
         buf = pt;
         memcpy(ivb, iv.data(), 16);
         aes128_cbc_encrypt(Aes128Enc(key.data()), ivb, buf.data(), buf.size());

@@ -15,6 +15,7 @@ import sys
 # sibling modules are found through it explicitly (issue #280).
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import actor_model as static  # noqa: E402
+import game_files  # noqa: E402
 
 base = static.base
 BuildError = static.BuildError
@@ -638,7 +639,7 @@ def build(game, path, identity, out, textures=None, looks=False):
     ramps = detailed or looks
     archive = PARTS_ARCHIVE if ramps or not plain_single(doc) else ARCHIVE
     name=TEMPLATES[archive];names=(name.capitalize()+'.bfres',name+'.sharcfb')
-    with open(os.path.join(game,archive),'rb') as source: template_bytes=source.read()
+    template_bytes=game_files.read(os.path.join(game,archive))
     files=dict(base.shaderprep.sarc(base.shaderprep.yaz0(template_bytes)))
     require(set(files)==set(names),'unexpected skin archive')
     import actor_animation

@@ -13,6 +13,7 @@
 
 #include "../game_languages.h"
 #include "../runtime.h"
+#include "../game_files.h"
 
 namespace game_font {
 namespace {
@@ -91,16 +92,14 @@ fs::path find_pack(int language, std::string* why) {
     static const char* const kWords[] = {"japanese", "english", "french", "german", "italian", "spanish",
                                          "chinese", "korean", "dutch", "portuguese", "russian", "chinese"};
     const std::string word = language >= 0 && language < 12 ? kWords[language] : "english";
-    std::error_code ec;
-    fs::path dir;
     // Common/Pack, matched without case (the disc's spelling, any host file system)
     fs::path at = fs::path(config::game_dir) / "content";
     for (const char* part : {"common", "pack"}) {
         fs::path next;
-        for (auto& e : fs::directory_iterator(at, ec)) {
-            std::string s = e.path().filename().string();
+        for (auto& path : game_files::list(at)) {
+            std::string s = path.filename().string();
             std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return (char)tolower(c); });
-            if (s == part) next = e.path();
+            if (s == part) next = path;
         }
         if (next.empty()) {
             *why = "no " + (at / part).string();
@@ -109,12 +108,12 @@ fs::path find_pack(int language, std::string* why) {
         at = next;
     }
     fs::path match, any;
-    for (auto& e : fs::directory_iterator(at, ec)) {
-        std::string s = e.path().filename().string();
+    for (auto& path : game_files::list(at)) {
+        std::string s = path.filename().string();
         std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return (char)tolower(c); });
         if (s.rfind("permanent_2d_", 0) != 0 || s.size() < 5 || s.compare(s.size() - 5, 5, ".pack")) continue;
-        if (s.size() >= word.size() + 5 && s.compare(s.size() - 5 - word.size(), word.size(), word) == 0) match = e.path();
-        if (any.empty() || s.find("english") != std::string::npos) any = e.path();
+        if (s.size() >= word.size() + 5 && s.compare(s.size() - 5 - word.size(), word.size(), word) == 0) match = path;
+        if (any.empty() || s.find("english") != std::string::npos) any = path;
     }
     if (match.empty() && any.empty()) *why = "no permanent_2d_*.pack in " + at.string();
     return match.empty() ? any : match;
@@ -169,7 +168,7 @@ bool parse_bffnt(const uint8_t* d, size_t n, Glyphs& out, Metrics* metrics) {
 
 std::shared_ptr<const Glyphs> pack_font(const std::string& pack_path, std::string* why, Metrics* metrics) {
     const fs::path pack(pack_path);
-    FILE* f = fopen(pack.string().c_str(), "rb");
+    const auto f = game_files::open(pack);
     if (!f) {
         *why = "can't open " + pack.string();
         return nullptr;
@@ -178,19 +177,18 @@ std::shared_ptr<const Glyphs> pack_font(const std::string& pack_path, std::strin
     std::vector<uint8_t> inner;
     size_t off = 0, len = 0;
     bool found = false;
-    if (fread(head.data(), 1, head.size(), f) == head.size() && !memcmp(head.data(), "SARC", 4)) {
+    if (f->read(0, head.data(), head.size()) == head.size() && !memcmp(head.data(), "SARC", 4)) {
         Reader r{head.data(), head.size(), head[6] == 0xFE};
         const uint32_t data = r.u32(0x0C);  // the header and name table end where the file data starts
         if (data > 0x20 && data < (64u << 20)) {
             head.resize(data);
-            if (fread(head.data() + 0x20, 1, data - 0x20, f) == data - 0x20 &&
+            if (f->read(0x20, head.data() + 0x20, data - 0x20) == data - 0x20 &&
                 sarc_find(head.data(), head.size(), "CKingMsg_bffnt.szs", &off, &len) && len < (64u << 20)) {
                 inner.resize(len);
-                found = fseek(f, (long)off, SEEK_SET) == 0 && fread(inner.data(), 1, len, f) == len;
+                found = f->read(off, inner.data(), len) == len;
             }
         }
     }
-    fclose(f);
     if (!found) {
         *why = "no CKingMsg_bffnt.szs in " + pack.string();
         return nullptr;

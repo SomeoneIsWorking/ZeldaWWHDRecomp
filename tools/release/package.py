@@ -43,6 +43,7 @@ TOOL_FILES = [
     "tools/product.json",
     "tools/rpx.py",
     "tools/shaderprep.py",
+    "tools/game_files.py",  # the player's game files, in the folder or in the disc image
     "tools/shaderprep_format.py",
     "tools/release/guard.py",  # shaderprep.py export/merge check templates with it (issue #162)
     "tools/wudextract.py",
@@ -106,10 +107,10 @@ PORTABLE_TXT = """@NAME@ (native PC port), portable release.
 Start "@NAME@". The first start prepares the game once from your own disc dump (releases never
 contain game code, so it is built here); later starts launch the game directly.
 
-Everything the setup and the game create stays in this folder (in "data"): the built game, the game
-files extracted from a disc image (an extracted game folder is used where it is), saves, settings,
+Everything the setup and the game create stays in this folder (in "data"): the built game, saves, settings,
 save states, shader caches, logs and the downloaded compiler. Nothing goes to your user folders
-unless you ask for a shortcut. To remove everything, delete this folder.
+unless you ask for a shortcut. To remove everything, delete this folder. Your disc image, Cemu
+archive or extracted game folder is read where it is: keep it there.
 
 Hold Shift while starting @NAME@ (macOS, Windows), or start it with --setup, to repair,
 update, change the game or import saves. The same setup in a terminal: tools/Setup in Terminal.command

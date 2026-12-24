@@ -2,7 +2,7 @@
 
 The release packages contain no game files and no game code. The first start of **Wind Waker HD**
 builds the game on the player's machine from their own dump (a disc image, a Cemu archive or an
-extracted game folder): it extracts the game (a disc image or archive only), translates its code to C, compiles it with a pinned compiler
+extracted game folder): it takes the program out of a disc image or archive, translates its code to C, compiles it with a pinned compiler
 and links it with the prebuilt runtime. Later starts launch the built game directly. Player
 instructions are in the main README ("Install (releases)").
 
@@ -13,7 +13,7 @@ A release folder contains `portable.txt`. Then everything stays in `<release>/da
 | path | what |
 |---|---|
 | `data/bin/wwhd` (`.exe`) | the built game; `data/bin/portable.txt` puts the runtime in portable mode |
-| `data/game/` | game files extracted from a disc image or Cemu archive (an extracted folder chosen by the player is used where it is) |
+| `data/game/` | for a disc image or Cemu archive: its `code` and `meta`, and `content.txt`, which names the file the game reads the rest from (below). An extracted folder chosen by the player is used where it is |
 | `data/save/` | saves |
 | `data/user/` | settings, controls, graphics options, save states, shader caches (`host::portable_user_dir()`) |
 | `data/captures/` | crash logs (the game runs in `data/`) |
@@ -23,7 +23,7 @@ A release folder contains `portable.txt`. Then everything stays in `<release>/da
 Guest builds use `data/guest-sdk.json`: setup's compiler argument vector, Python, translator
 and runtime headers. Version 2 stores paths inside the portable release relative to the config
 file, so moving the release folder preserves them; external/system tools remain absolute.
-The Zig global cache also stays in the selected toolchain directory. Version 3 (current) adds
+The Zig global cache also lies in the selected toolchain directory; setup deletes it when it ends. Version 3 (current) adds
 `$RELEASE/<path>` for paths inside an AppImage: its mount point (`/tmp/.mount_XXXXXX`) changes on
 every start, so the game resolves them against the running image's `$APPDIR`. A version 2 config
 written from an AppImage holds an earlier mount's absolute paths; the game maps those onto the
@@ -54,6 +54,27 @@ that folder; the game finds it through the app's launcher script (`runtime/src/p
 the app. `install.json` then keeps `exe` and `game_dir` as absolute paths (`rel_to_data` is a
 no-op without the marker).
 
+## The game is read from the player's file
+
+A disc image or Cemu archive is not copied out. `data/game/content.txt` names it, one `name=value` a line:
+
+| line | what |
+|---|---|
+| `image=` | the `.wux`, `.wud` or `.wua` |
+| `keys=` | a disc image's key file, a Cemu `keys.txt` or a file with one key; one line a file. A bare name lies in `data/game` |
+| `title=` | the title folder of an archive |
+
+- `runtime/src/game_files.h` reads a file from `data/game/content` when it is there, else from the image; `tools/game_files.py`
+  does the same for the Python tools through `wwhd-extract cat`. Both read the image with `tools/wudextract/disc.h`.
+- A pasted key goes into `data/game/keys.txt`, mode 600. A key file the player chose is named, not copied.
+- The shader step and the randomizer need real files: they extract what they need into a temporary folder and delete it.
+- When the image or a key file is gone, the start opens setup's window with its name (`game_ready`, `game_files_problem` in
+  `hello`); a game started directly says so in a message and ends with exit code 12.
+- Android keeps the extracted `content` folder.
+
+Compare an image with an extracted folder, byte for byte: `wwhd-extract --keys-txt FILE compare IMAGE FOLDER`.
+Tests: `game_files` and `game_files_python` (ctest).
+
 ## RecompLauncher
 
 `recomplauncher.json` (repository root, copied into every package) tells the launcher how to set up and start the game.
@@ -62,7 +83,7 @@ no-op without the marker).
   `portable.txt` says. An extracted game folder is copied into it, not used in place. `--data-dir` still wins.
 - **The setup step** is `wind-waker-hd --prepare --copy=PATH [--disc-key=FILE] [--common-key=FILE]`: no window and no
   questions. It prints `progress 0.40 text`, `progress 1 Already built` when this release was built from this copy, and
-  `wrong-input game|disc-key reason` for a refused file. A new release builds again from `data/game`, without the copy.
+  `wrong-input game|disc-key reason` for a refused file. A new release builds again from `data/game`, whose `content.txt` names the copy.
   `install.json` remembers the copy (`picked_copy`: name, size, time).
 - **Saves.** With no save in the folder, the step copies the saves and settings of an installation outside the launcher.
 - **Variables.** `setup.py` takes the `RECOMPLAUNCHER*` variables out of its environment, so compilers and other programs
@@ -305,8 +326,9 @@ Requests on stdin: `{"cmd": ..., "id": n, ...}`
 | `quit` | | |
 
 Keys: an image install uses the keys from the last successful `check_keys`; they stay in the
-`setup.py` process's memory and are dropped when the installation starts extracting. Requests are
-never logged or echoed, and no key is written to disk or passed on a command line.
+`setup.py` process's memory and are dropped once the game's program is taken out. Requests are never
+logged or echoed, and no key is passed on a command line. Only a pasted key is written: into
+`data/game/keys.txt`, because the game needs it at each start.
 
 ## Cemu archives (`.wua`)
 
@@ -328,8 +350,8 @@ setup then decides (`archive_choice` in `setup.py`) and logs which title it uses
 `wwhd-extract --title FOLDER --progress extract GAME.wua data/game.partial` first checks the archive's
 SHA-256 ("phase verify", the step's bar shows "checking the archive"), then writes the title folder's
 `code`, `content` and `meta` ("phase extract"); damaged archives (exit 8), truncated or foreign files
-(exit 7) and a missing title (exit 10) are reported before anything is written. The space check is
-the selected title's size plus 1 GB, as for a disc image. Tests: `extract_wua` (ctest, a synthetic
+(exit 7) and a missing title (exit 10) are reported before anything is written. Setup takes only `code`
+and `meta` (`--only`). Tests: `extract_wua` (ctest, a synthetic
 archive written by the test) and `ArchiveTitles` in `test_setup.py`.
 
 ## Game version check

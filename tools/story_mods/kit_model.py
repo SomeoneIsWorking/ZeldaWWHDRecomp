@@ -46,6 +46,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import notebook_model as base  # noqa: E402
+import game_files  # noqa: E402
 import collision_mesh  # noqa: E402
 import game_piece_model as gp  # noqa: E402
 import stage_builder as sb  # noqa: E402
@@ -267,8 +268,7 @@ def build_set(game, recipe, identity):
     entries, shaders, models, parts, animations = [], {}, [], [], []
     if own:
         import multi_material as mm
-        with open(os.path.join(game, mm.ARCHIVE), 'rb') as f:
-            tfiles = dict(base.shaderprep.sarc(base.shaderprep.yaz0(f.read())))
+        tfiles = dict(base.shaderprep.sarc(base.shaderprep.yaz0(game_files.read(os.path.join(game, mm.ARCHIVE)))))
         require(set(tfiles) == {mm.BFRES, mm.SHADERS}, 'unexpected player template archive')
         wo = gp.Writer(tfiles[mm.BFRES], out)
         own_at, own_names, colour = mm.write_textures(wo, own)
@@ -368,9 +368,8 @@ def build(game, recipe_path, identity, out):
         digest.update(name.encode() + b'\0' + hashlib.sha256(room[name]).digest())
     # the template of the model's own-texture materials (read only when it has some; hashed always, it is small)
     template = os.path.join(game, multi_material.ARCHIVE)
-    if os.path.isfile(template):
-        with open(template, 'rb') as f:
-            digest.update(b'template\0' + hashlib.sha256(f.read()).digest())
+    if game_files.is_file(template):
+        digest.update(b'template\0' + hashlib.sha256(game_files.read(template)).digest())
     cached = gp.cached_meta(out, digest.hexdigest())
     if cached and cached.get('converter_version') == gp.VERSION and cached.get('kit_converter_version') == VERSION:
         return cached

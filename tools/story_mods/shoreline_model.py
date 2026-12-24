@@ -25,6 +25,7 @@ import sys
 # sibling modules are found through it explicitly (issue #280).
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import notebook_model as base  # noqa: E402
+import game_files  # noqa: E402
 from skinned_actor_model import append_dictionary, append_string
 
 VERSION = 4
@@ -146,15 +147,13 @@ def object_archive(game, name):
     archive = name + '.szs'
     raw = None
     loose = os.path.join(game, 'content/Common/Object', archive)
-    if os.path.isfile(loose):
-        with open(loose, 'rb') as source:
-            raw = source.read()
+    if game_files.is_file(loose):
+        raw = game_files.read(loose)
     for pack in PACKS if raw is None else ():
         path = os.path.join(game, 'content/Common/Pack', pack)
-        if not os.path.isfile(path):
+        if not game_files.is_file(path):
             continue
-        with open(path, 'rb') as source:
-            packed = dict(base.shaderprep.sarc(source.read()))
+        packed = dict(base.shaderprep.sarc(game_files.read(path)))
         if archive in packed:
             raw = packed[archive]
             break
@@ -483,15 +482,13 @@ def room_archive(game, stage, room):
     archive = '%s_Room%d.szs' % (stage, room)
     raw = None
     loose = os.path.join(game, 'content/Common/Stage', archive)
-    if os.path.isfile(loose):
-        with open(loose, 'rb') as source:
-            raw = source.read()
+    if game_files.is_file(loose):
+        raw = game_files.read(loose)
     for pack in PACKS if raw is None else ():
         path = os.path.join(game, 'content/Common/Pack', pack)
-        if not os.path.isfile(path):
+        if not game_files.is_file(path):
             continue
-        with open(path, 'rb') as source:
-            packed = dict(base.shaderprep.sarc(source.read()))
+        packed = dict(base.shaderprep.sarc(game_files.read(path)))
         if archive in packed:
             raw = packed[archive]
             break

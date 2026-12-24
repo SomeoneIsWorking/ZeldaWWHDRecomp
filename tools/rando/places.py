@@ -27,6 +27,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
+import game_files  # noqa: E402
 import shaderprep  # noqa: E402  (Yaz0 and SARC readers)
 
 FILE = re.compile(r"(?:Stage/|@SARC@)([A-Za-z0-9_]+?)_(Stage|Room\d+)\.szs@YAZ0@SARC@[^@]+\.bfres@BFRES@(room\.dzr|stage\.dzs)$")
@@ -83,8 +84,7 @@ class Game:
         data = None
         if len(parts) == 1:
             try:
-                with open(os.path.join(self.root, *parts[0].split("/")), "rb") as fh:
-                    data = fh.read()
+                data = game_files.read(os.path.join(self.root, *parts[0].split("/")))
             except OSError:
                 data = None
         else:

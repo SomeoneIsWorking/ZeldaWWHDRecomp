@@ -20,6 +20,9 @@ import sys
 import tempfile
 import time
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import game_files  # noqa: E402
+
 SCHEMA = 1
 # Rooms, stages and the sea's island LODs are stage resources (<stage>_<archive>.szs), loaded by the stage loader.
 NOT_OBJECTS = re.compile(r'(_Stage|_Room\d+|_LOD\d+|_LODALL)$')
@@ -40,8 +43,7 @@ STALL_SECONDS = 60         # no new line in progress.txt for this long: the atte
 
 def _pack_entries(path):
     """Names in a SARC .pack file (the bundled .szs archives); no file data is read beyond the name table."""
-    with open(path, 'rb') as stream:
-        data = stream.read()
+    data = game_files.read(path)
     if data[:4] != b'SARC' or len(data) < 0x20:
         return []
     order = '>' if data[6:8] == b'\xfe\xff' else '<'
@@ -65,16 +67,13 @@ def object_archives(game):
     common = Path(game) / 'content' / 'Common'
     names = set()
     objects = common / 'Object'
-    if objects.is_dir():
-        names.update(p.stem for p in objects.iterdir() if p.suffix == '.szs' and p.is_file())
-    packs = common / 'Pack'
-    if packs.is_dir():
-        for pack in sorted(packs.glob('*.pack')):
-            if pack.name.startswith('permanent_2d'):
-                continue
-            for entry in _pack_entries(pack):
-                if entry.endswith('.szs'):
-                    names.add(entry.rsplit('/', 1)[-1][:-4])
+    names.update(Path(p).stem for p in game_files.matching(objects, '*.szs'))
+    for pack in game_files.matching(common / 'Pack', '*.pack'):
+        if Path(pack).name.startswith('permanent_2d'):
+            continue
+        for entry in _pack_entries(pack):
+            if entry.endswith('.szs'):
+                names.add(entry.rsplit('/', 1)[-1][:-4])
     return sorted(n for n in names if n and len(n) < 0x40 and n.isprintable() and not NOT_OBJECTS.search(n))
 
 
@@ -84,13 +83,10 @@ def stage_archives(game):
     common = Path(game) / 'content' / 'Common'
     names = set()
     stages = common / 'Stage'
-    if stages.is_dir():
-        names.update(p.stem for p in stages.iterdir() if p.suffix == '.szs' and p.is_file())
-    packs = common / 'Pack'
-    if packs.is_dir():
-        for pack in sorted(packs.glob('*.pack')):
-            if not pack.name.startswith('permanent_2d'):
-                names.update(e.rsplit('/', 1)[-1][:-4] for e in _pack_entries(pack) if e.endswith('.szs'))
+    names.update(Path(p).stem for p in game_files.matching(stages, '*.szs'))
+    for pack in game_files.matching(common / 'Pack', '*.pack'):
+        if not Path(pack).name.startswith('permanent_2d'):
+            names.update(e.rsplit('/', 1)[-1][:-4] for e in _pack_entries(pack) if e.endswith('.szs'))
     out = {}
     for name in names:
         match = STAGE_ARCHIVE.match(name)

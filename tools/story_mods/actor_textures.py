@@ -16,6 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import notebook_model as base  # noqa: E402
+import game_files  # noqa: E402
 import export_glb as eg  # noqa: E402
 
 # target -> (archive, textures), as guest_actor_texture_targets.h lists them
@@ -45,14 +46,11 @@ def archives(game, wanted):
     """archive name -> its members, from the permanent packs"""
     pack_dir = os.path.join(game, 'content', 'Common', 'Pack')
     out = {}
-    for pack in sorted(os.listdir(pack_dir)) if os.path.isdir(pack_dir) else []:
-        if not pack.endswith('.pack') or 'szs_permanent' not in pack:
-            continue
-        with open(os.path.join(pack_dir, pack), 'rb') as f:
-            for name, data in base.shaderprep.sarc(f.read()):
-                stem = name.rsplit('.', 1)[0]
-                if stem in wanted and stem not in out:
-                    out[stem] = dict(base.shaderprep.sarc(base.shaderprep.yaz0(data)))
+    for pack in game_files.matching(pack_dir, '*szs_permanent*.pack'):
+        for name, data in base.shaderprep.sarc(game_files.read(pack)):
+            stem = name.rsplit('.', 1)[0]
+            if stem in wanted and stem not in out:
+                out[stem] = dict(base.shaderprep.sarc(base.shaderprep.yaz0(data)))
     return out
 
 

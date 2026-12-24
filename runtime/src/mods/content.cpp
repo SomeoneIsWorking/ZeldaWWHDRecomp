@@ -4,6 +4,7 @@
 #include "guest_addr.h"
 #include "mod_archive.h"
 #include "mod_json.h"
+#include "../game_files.h"
 #include <cstdio>
 #include <fstream>
 #include <memory>
@@ -44,11 +45,16 @@ namespace {
 fs::path game_root;
 // the installed game's content files by lower-case file name -> game-relative paths (for loose imports)
 std::multimap<std::string,std::string> game_names(){
-    std::multimap<std::string,std::string> out;std::error_code ec;
+    std::multimap<std::string,std::string> out;
     if(game_root.empty())return out;
-    auto content=game_root/"content";if(!fs::is_directory(content,ec))return out;
-    for(fs::recursive_directory_iterator it(content,ec),end;!ec&&it!=end;it.increment(ec))
-        if(it->is_regular_file(ec))out.emplace(lower(it->path().filename().string()),it->path().lexically_relative(content).generic_string());
+    const auto content=game_root/"content";
+    for(std::vector<fs::path> folders{content};!folders.empty();){
+        const auto folder=folders.back();folders.pop_back();
+        for(const auto& path:game_files::list(folder)){
+            if(game_files::is_folder(path))folders.push_back(path);
+            else out.emplace(lower(path.filename().string()),path.lexically_relative(content).generic_string());
+        }
+    }
     return out;
 }
 }

@@ -97,6 +97,7 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import notebook_model as base  # noqa: E402  (Bfres, sarc, yaz0_stored, BuildError)
+import game_files  # noqa: E402
 import game_piece_model as gp  # noqa: E402  (room_files, read_model, Writer, write_model, ATTRIBUTE_CLASS)
 from skinned_actor_model import append_dictionary, append_string  # noqa: E402
 import kit_materials as km  # noqa: E402  (the kit materials: shared with world objects, actor_model.py)
@@ -2775,7 +2776,7 @@ def templates(game):
     """the player's stages a mod stage can take as its template: their rooms, whether the stage archive has the
     sky dome, and which kinds of door it has the models of (names and facts only, nothing of the files)"""
     folder = os.path.join(game, 'content', 'Common', 'Stage')
-    names = sorted(os.listdir(folder))
+    names = game_files.names(folder)
     out = []
     for fname in names:
         m = re.fullmatch(r'([A-Za-z0-9_]{1,8})_Stage\.szs', fname)

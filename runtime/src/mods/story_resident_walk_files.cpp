@@ -6,6 +6,7 @@
 #include <fstream>
 #include "story_resident_types.h"
 #include "story_resident_walk_clip.h"
+#include "../game_files.h"
 
 namespace story_resident_walk_files {
 namespace fs = std::filesystem;
@@ -47,7 +48,7 @@ bool index(const uint8_t* d, size_t n, std::vector<Member>& out, uint32_t& data)
     return true;
 }
 bool read_range(const fs::path& file, uint64_t at, size_t size, Bytes& out) {
-    std::ifstream f(file, std::ios::binary);
+    game_files::Stream f(file);
     if (!f) return false;
     f.seekg(std::streamoff(at));
     out.resize(size);
@@ -104,16 +105,15 @@ Bytes archive_bfres(const std::string& game_dir, const std::string& archive) {
     const fs::path common = fs::path(game_dir) / "content" / "Common";
     const std::string file = archive + ".szs";
     Bytes szs;
-    std::error_code ec;
     // the permanent packs first (where the game keeps the villagers), then the loose object archive
     std::vector<fs::path> packs;
-    for (const auto& e : fs::directory_iterator(common / "Pack", ec))
-        if (e.path().extension() == ".pack") packs.push_back(e.path());
+    for (const auto& path : game_files::list(common / "Pack"))
+        if (path.extension() == ".pack") packs.push_back(path);
     std::sort(packs.begin(), packs.end());
     for (const auto& pack : packs) {
-        const auto size = fs::file_size(pack, ec);
+        const auto size = game_files::file_size(pack);
         Bytes head;
-        if (ec || !read_range(pack, 0, size_t(std::min<uint64_t>(size, 1u << 20)), head)) continue;
+        if (!read_range(pack, 0, size_t(std::min<uint64_t>(size, 1u << 20)), head)) continue;
         std::vector<Member> members;
         uint32_t data = 0;
         if (!index(head.data(), head.size(), members, data)) continue;
@@ -126,8 +126,8 @@ Bytes archive_bfres(const std::string& game_dir, const std::string& archive) {
     }
     if (szs.empty()) {
         const fs::path loose = common / "Object" / file;
-        const auto size = fs::file_size(loose, ec);
-        if (ec || size > (32u << 20) || !read_range(loose, 0, size_t(size), szs)) return {};
+        const auto size = game_files::file_size(loose);
+        if (size == 0 || size > (32u << 20) || !read_range(loose, 0, size_t(size), szs)) return {};
     }
     return sarc_member(yaz0(szs), archive + ".bfres");
 }

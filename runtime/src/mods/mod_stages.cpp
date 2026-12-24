@@ -19,6 +19,7 @@
 #include <set>
 
 #include "../editor/stage_files.h"
+#include "../game_files.h"
 #include "../platform/process.h"
 #include "../savestate.h"
 #include "guest_addr.h"
@@ -175,9 +176,8 @@ const std::set<std::string>& game_stages() {
     if (!read) {
         read = true;
         for (const auto& [stage, rooms] : editor::game_stage_rooms(g_game_dir)) names.insert(stage);
-        std::error_code ec;
-        for (const auto& e : fs::directory_iterator(fs::path(g_game_dir) / "content" / "Common" / "Stage", ec)) {
-            const std::string f = e.path().filename().string();
+        for (const auto& path : game_files::list(fs::path(g_game_dir) / "content" / "Common" / "Stage")) {
+            const std::string f = path.filename().string();
             const size_t at = f.find('_');
             if (at != std::string::npos && at > 0) names.insert(f.substr(0, at));
         }
@@ -912,8 +912,7 @@ bool missing(const std::string& stage) {
         std::lock_guard lock(g_mutex);
         if (by_name(stage)) return false;
     }
-    std::error_code ec;
-    return g_game_dir.empty() || !fs::is_regular_file(fs::path(g_game_dir) / "content" / "Common" / "Stage" / (stage + "_Stage.szs"), ec);
+    return g_game_dir.empty() || !game_files::is_file(fs::path(g_game_dir) / "content" / "Common" / "Stage" / (stage + "_Stage.szs"));
 }
 
 void hide_map_for_rebuild();

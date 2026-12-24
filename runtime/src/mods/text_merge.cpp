@@ -13,6 +13,7 @@
 
 #include "item_icons.h"
 #include "runtime.h"
+#include "../game_files.h"
 
 namespace mods::text_merge {
 namespace {
@@ -338,10 +339,9 @@ std::map<std::string, std::string> g_served;  // mod|base|original -> the path s
 constexpr uint32_t kVersion = 1;              // of the merge: a change builds the packs again
 
 bool read_file(const std::string& path, Bytes& out) {
-    std::error_code ec;
-    const auto size = std::filesystem::file_size(path, ec);
-    if (ec || size > (256ull << 20)) return false;
-    std::ifstream f(path, std::ios::binary);
+    const auto size = game_files::file_size(path);
+    if (size > (256ull << 20)) return false;
+    game_files::Stream f(path);
     out.resize(size_t(size));
     return f.read(reinterpret_cast<char*>(out.data()), std::streamsize(size)) || size == 0;
 }
@@ -377,7 +377,7 @@ void set_cache_dir(const std::filesystem::path& dir) {
 
 std::string pack_for(const std::string& mod_pack, const std::string& base, const std::string& original) {
     std::error_code ec;
-    if (base.empty() || !std::filesystem::is_regular_file(base, ec) || base == mod_pack) return mod_pack;
+    if (base.empty() || !game_files::is_file(base) || base == mod_pack) return mod_pack;
     // test aid: WWHD_TEXT_MERGE=0 reads the mod's pack as it is (the behaviour before #740's merge)
     static const bool off = [] { const char* e = getenv("WWHD_TEXT_MERGE"); return e && std::string(e) == "0"; }();
     if (off) return mod_pack;
@@ -390,7 +390,7 @@ std::string pack_for(const std::string& mod_pack, const std::string& base, const
         Bytes m, b, o;
         if (!read_file(mod_pack, m)) throw std::runtime_error("can't read the mod's pack");
         if (!read_file(base, b)) throw std::runtime_error("can't read " + base);
-        if (!original.empty() && original != base && std::filesystem::is_regular_file(original, ec) && !read_file(original, o))
+        if (!original.empty() && original != base && game_files::is_file(original) && !read_file(original, o))
             o.clear();
         if (original == base) o = b;
         uint64_t h = fnv(0xCBF29CE484222325ull, &kVersion, sizeof kVersion);

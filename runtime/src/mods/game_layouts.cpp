@@ -14,6 +14,7 @@
 #include "item_icons.h"
 #include "lyt_build.h"
 #include "msbt_text.h"
+#include "../game_files.h"
 
 namespace game_layouts {
 namespace {
@@ -440,7 +441,7 @@ Archive* archive(const std::string& layout, std::string& error) {
     }
     try {
         if (!g_pack_read) {
-            std::ifstream f(g_pack_path, std::ios::binary);
+            game_files::Stream f(g_pack_path);
             Bytes data((std::istreambuf_iterator<char>(f)), {});
             if (data.empty()) fail("can't read the game's 2D pack");
             g_pack = item_icons::read_sarc(data);

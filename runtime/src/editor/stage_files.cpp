@@ -1,5 +1,6 @@
 // World editor: stage and room tables from the game's files (stage_files.h).
 #include "stage_files.h"
+#include "../game_files.h"
 
 #include <algorithm>
 #include <cstring>
@@ -90,7 +91,7 @@ bool sarc_index(const uint8_t* d, size_t n, std::vector<Member>& out, uint32_t& 
     return true;
 }
 bool read_range(const fs::path& file, uint64_t at, size_t size, Bytes& out) {
-    std::ifstream f(file, std::ios::binary);
+    game_files::Stream f(file);
     if (!f) return false;
     f.seekg(std::streamoff(at));
     out.resize(size);
@@ -110,22 +111,19 @@ const std::vector<Pack>& packs(const std::string& game_dir) {
     if (for_dir == game_dir) return cached;
     for_dir = game_dir;
     cached.clear();
-    std::error_code ec;
-    for (const auto& e : fs::directory_iterator(fs::path(game_dir) / "content" / "Common" / "Pack", ec)) {
-        if (e.path().extension() != ".pack") continue;
+    for (const auto& file : game_files::list(fs::path(game_dir) / "content" / "Common" / "Pack")) {
+        if (file.extension() != ".pack") continue;
         Bytes head;
-        const auto size = fs::file_size(e.path(), ec);
-        if (ec || !read_range(e.path(), 0, size_t(std::min<uint64_t>(size, 1u << 20)), head)) continue;
+        if (!read_range(file, 0, size_t(std::min<uint64_t>(game_files::file_size(file), 1u << 20)), head)) continue;
         Pack p;
-        p.file = e.path();
+        p.file = file;
         if (sarc_index(head.data(), head.size(), p.members, p.data)) cached.push_back(std::move(p));
     }
     return cached;
 }
 std::vector<std::string> stage_dir_names(const std::string& game_dir) {
     std::vector<std::string> names;
-    std::error_code ec;
-    for (const auto& e : fs::directory_iterator(fs::path(game_dir) / "content" / "Common" / "Stage", ec)) names.push_back(e.path().filename().string());
+    for (const auto& file : game_files::list(fs::path(game_dir) / "content" / "Common" / "Stage")) names.push_back(file.filename().string());
     return names;
 }
 }  // namespace
@@ -202,16 +200,14 @@ std::string game_archive(const std::string& game_dir, const std::string& archive
     for (const auto& p : packs(game_dir))
         for (const auto& m : p.members)
             if (m.name == archive + ".szs") return "Pack/" + p.file.filename().string();
-    std::error_code ec;
-    if (fs::is_regular_file(fs::path(game_dir) / "content" / "Common" / "Object" / (archive + ".szs"), ec)) return "Object";
+    if (game_files::is_file(fs::path(game_dir) / "content" / "Common" / "Object" / (archive + ".szs"))) return "Object";
     return {};
 }
 
 std::vector<std::string> game_archive_names(const std::string& game_dir) {
     std::set<std::string> names;
-    std::error_code ec;
-    for (const auto& e : fs::directory_iterator(fs::path(game_dir) / "content" / "Common" / "Object", ec))
-        if (e.path().extension() == ".szs") names.insert(e.path().stem().string());
+    for (const auto& file : game_files::list(fs::path(game_dir) / "content" / "Common" / "Object"))
+        if (file.extension() == ".szs") names.insert(file.stem().string());
     for (const auto& p : packs(game_dir))
         for (const auto& m : p.members) {
             const std::string base = m.name.substr(m.name.find_last_of('/') == std::string::npos ? 0 : m.name.find_last_of('/') + 1);
@@ -269,11 +265,10 @@ std::vector<std::string> bfres_bones(const std::vector<uint8_t>& b) {
 std::vector<std::string> archive_bones(const std::string& game_dir, const std::string& archive) {
     if (archive.empty() || archive.find_first_of("/\\.:") != std::string::npos) return {};
     Bytes file;
-    std::error_code ec;
     const fs::path loose = fs::path(game_dir) / "content" / "Common" / "Object" / (archive + ".szs");
-    if (fs::is_regular_file(loose, ec)) {
-        const auto size = fs::file_size(loose, ec);
-        if (ec || size > (64u << 20) || !read_range(loose, 0, size_t(size), file)) return {};
+    if (game_files::is_file(loose)) {
+        const auto size = game_files::file_size(loose);
+        if (size > (64u << 20) || !read_range(loose, 0, size_t(size), file)) return {};
     } else {
         for (const auto& p : packs(game_dir))
             for (const auto& m : p.members)
@@ -309,10 +304,9 @@ std::vector<Spawn> room_spawns(const std::string& game_dir, const std::string& s
     fs::path loose = fs::path(game_dir) / "content" / "Common" / "Stage" / name;
     if (g_stage_source)
         if (auto local = g_stage_source(name); !local.empty()) loose = local;
-    std::error_code ec;
-    if (fs::is_regular_file(loose, ec)) {
-        const auto size = fs::file_size(loose, ec);
-        if (ec || size > (64u << 20) || !read_range(loose, 0, size_t(size), file)) return {};
+    if (game_files::is_file(loose)) {
+        const auto size = game_files::file_size(loose);
+        if (size > (64u << 20) || !read_range(loose, 0, size_t(size), file)) return {};
     } else {
         for (const auto& p : packs(game_dir))
             for (const auto& m : p.members) {

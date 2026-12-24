@@ -14,10 +14,11 @@
 #pragma once
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <functional>
 #include <string>
 #include <vector>
+
+#include "random_file.h"
 
 namespace zarchive {
 
@@ -45,26 +46,23 @@ public:
     uint32_t root() const { return 0; }
     std::vector<uint32_t> children(uint32_t dir) const;
 
-    // calls out(data, n) with the file's contents in order; throws Error
-    void read_file(uint32_t file, const std::function<void(const uint8_t*, uint64_t)>& out);
+    // one block of the uncompressed data, BLOCK bytes; any thread; throws Error
+    std::vector<uint8_t> block(uint64_t index) const;
 
     uint64_t archive_size() const { return size_; }
     // SHA-256 of the whole archive against the footer's hash; progress(done, total) along the way.
     // Returns false on a mismatch.
-    bool verify(const std::function<void(uint64_t, uint64_t)>& progress);
+    bool verify(const std::function<void(uint64_t, uint64_t)>& progress) const;
 
 private:
-    std::ifstream f_;
+    wudfile::RandomFile f_;
     uint64_t size_ = 0, data_off_ = 0, data_size_ = 0;
     std::vector<uint64_t> block_off_;  // compressed offset of every block (relative to data_off_)
     std::vector<uint32_t> block_len_;  // compressed length of every block
     std::vector<Node> nodes_;
     uint8_t hash_[32] = {};
-    uint64_t cached_ = ~0ull;
-    std::vector<uint8_t> cache_, packed_;
 
-    void raw_read(uint64_t off, uint8_t* dst, uint64_t len);
-    const uint8_t* block(uint64_t index);
+    void raw_read(uint64_t off, uint8_t* dst, uint64_t len) const;
 };
 
 }  // namespace zarchive

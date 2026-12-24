@@ -18,6 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import notebook_model as base  # noqa: E402
+import game_files  # noqa: E402
 from game_piece_model import PACKS  # noqa: E402
 
 UNITS = 0.01  # game units -> metres, as mod models are authored (skinned_actor_model.py scales by 100)
@@ -42,15 +43,13 @@ def archive_files(game, archive):
     name = archive + '.szs'
     loose = os.path.join(common, 'Object', name)
     raw = None
-    if os.path.isfile(loose):
-        with open(loose, 'rb') as f:
-            raw = f.read()
+    if game_files.is_file(loose):
+        raw = game_files.read(loose)
     else:
         for pack in PACKS:
             path = os.path.join(common, 'Pack', pack)
-            if os.path.isfile(path):
-                with open(path, 'rb') as f:
-                    members = dict(base.shaderprep.sarc(f.read()))
+            if game_files.is_file(path):
+                members = dict(base.shaderprep.sarc(game_files.read(path)))
                 if name in members:
                     raw = members[name]
                     break

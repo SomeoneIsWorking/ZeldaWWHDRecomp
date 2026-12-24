@@ -44,6 +44,7 @@
 #include "player_name.h"
 #include "runtime.h"
 #include "../platform/host.h"
+#include "../game_files.h"
 
 namespace achievements {
 namespace {
@@ -211,7 +212,7 @@ void start_fanfare_decode() {
     if (g_fanfare.started || g_fanfare.path.empty()) return;
     g_fanfare.started = true;
     std::thread([path = g_fanfare.path] {
-        std::ifstream f(std::filesystem::u8path(path), std::ios::binary);
+        game_files::Stream f(std::filesystem::u8path(path));
         std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
         nw_sound::Archive a(bytes);
         nw_sound::Pcm p;

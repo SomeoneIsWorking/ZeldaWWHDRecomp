@@ -17,6 +17,7 @@
 #include "item_icons.h"
 #include "lyt_build.h"
 #include "story_resident_walk_clip.h"
+#include "../game_files.h"
 
 namespace link_masks {
 namespace wc = story_resident_walk_clip;
@@ -691,7 +692,7 @@ std::vector<Mask> compute_from_szs(const Bytes& link_szs) {
 }
 
 Bytes sarc_member(const std::string& path, const std::string& name) {
-    std::ifstream f(path, std::ios::binary);
+    game_files::Stream f(path);
     if (!f) throw std::runtime_error(path + " can't be read");
     auto be = [](const Bytes& d, size_t o, int n) {
         if (o + size_t(n) > d.size()) throw std::runtime_error("truncated SARC");

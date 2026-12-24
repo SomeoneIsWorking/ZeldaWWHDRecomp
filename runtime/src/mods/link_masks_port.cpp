@@ -26,6 +26,7 @@
 #include "../platform/host.h"
 #include "../runtime.h"
 #include "link_masks.h"
+#include "../game_files.h"
 
 namespace link_masks {
 namespace {
@@ -44,10 +45,8 @@ bool lower_is(const std::string& name, const char* want) {
 }
 
 std::filesystem::path cache_file(const std::string& pack) {
-    std::error_code ec;
-    const auto size = std::filesystem::file_size(pack, ec);
-    const auto when = std::filesystem::last_write_time(pack, ec).time_since_epoch().count();
-    const std::string key = std::to_string((unsigned long long)size) + ":" + std::to_string((long long)when) + ":" + std::to_string(kAlgorithm);
+    const std::string key = std::to_string((unsigned long long)game_files::file_size(pack)) + ":" +
+                            std::to_string((long long)game_files::modified(pack)) + ":" + std::to_string(kAlgorithm);
     char name[40];
     snprintf(name, sizeof name, "%016llx.bin", (unsigned long long)hash_bytes(reinterpret_cast<const uint8_t*>(key.data()), key.size()));
     return std::filesystem::path(host::config_dir()) / "link_masks" / name;

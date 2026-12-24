@@ -16,6 +16,7 @@ usage: npc_catalogue.py --game <game dir with content/> [--recipe file ...] [--o
 """
 import argparse, glob, json, os, re, struct, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import game_files  # noqa: E402
 import shaderprep  # noqa: E402  (Yaz0 and SARC readers)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -100,12 +101,11 @@ def actors_in(stage, room, d, out):
 def read_game(game, stages):
     base = os.path.join(game, 'content', 'Common')
     msgs = {}
-    with open(os.path.join(base, 'Pack', 'permanent_2d_UsEnglish.pack'), 'rb') as fh:
-        for name, data in shaderprep.sarc(fh.read()):
-            if name.startswith('message'):
-                for n2, d2 in shaderprep.walk(data, name):
-                    if n2.endswith('.msbt'):
-                        msgs.update(msbt(d2))
+    for name, data in shaderprep.sarc(game_files.read(os.path.join(base, 'Pack', 'permanent_2d_UsEnglish.pack'))):
+        if name.startswith('message'):
+            for n2, d2 in shaderprep.walk(data, name):
+                if n2.endswith('.msbt'):
+                    msgs.update(msbt(d2))
     acts = []
 
     def room_archive(stage, label, szs):
@@ -114,20 +114,18 @@ def read_game(game, stages):
                 m = re.search(r'Room(\d+)', n2)
                 for dz in room_files(d2):
                     actors_in(stage, int(m.group(1)) if m else -1, dz, acts)
-    for f in sorted(glob.glob(os.path.join(base, 'Stage', '*_Room*.szs'))):
+    for f in game_files.matching(os.path.join(base, 'Stage'), '*_Room*.szs'):
         stage = os.path.basename(f).split('_Room')[0]
         if stage in stages:
-            with open(f, 'rb') as fh:
-                room_archive(stage, os.path.basename(f), fh.read())
+            room_archive(stage, os.path.basename(f), game_files.read(f))
     for p in ['szs_permanent0.pack', 'szs_permanent1.pack', 'szs_permanent2.pack', 'first_szs_permanent.pack']:
         path = os.path.join(base, 'Pack', p)
-        if not os.path.exists(path):
+        if not game_files.is_file(path):
             continue
-        with open(path, 'rb') as fh:
-            for name, data in shaderprep.sarc(fh.read()):
-                stage = name.split('_Room')[0]
-                if '_Room' in name and stage in stages:
-                    room_archive(stage, name, data)
+        for name, data in shaderprep.sarc(game_files.read(path)):
+            stage = name.split('_Room')[0]
+            if '_Room' in name and stage in stages:
+                room_archive(stage, name, data)
     return msgs, acts
 
 

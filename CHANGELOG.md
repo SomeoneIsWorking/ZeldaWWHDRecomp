@@ -4,6 +4,15 @@ What changed in each update. Downloads and the same notes per release:
 [Releases](https://github.com/SomeoneIsWorking/ZeldaWWHDRecomp/releases). The sections up to v0.6.2 are the releases of
 [ZeldaWWHDRecomp](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp), which v1.0.0 is built on.
 
+## v1.2.0
+
+### New
+- **No second copy of the game.** A disc image (`.wux`, `.wud`) or Cemu archive (`.wua`) is read where it is; setup no longer
+  extracts 1.7 GB from it. Keep the file, and a disc image's key file, where they are: when one has moved, setup opens and
+  asks for it. Mods, language packs and randomized games work as before. A game that is already set up changes over when you
+  choose its file in setup again; its compiled code and shaders are kept.
+- **A smaller installation.** Setup deletes the compiler's own cache when it ends (about 450 MB).
+
 ## v1.1.0
 
 ### New

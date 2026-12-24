@@ -20,8 +20,11 @@ import time
 # script's folder is not on sys.path, so its sibling model_sweep.py is found through this (issue #280).
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from code_mods import atomic_replace  # noqa: E402
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import game_files  # noqa: E402
 
 SCHEMA = 1
+SHADER_ARCHIVES = ('.sharcfb', '.rpx', '.szs', '.pack', '.sarc')
 
 
 def longpath(path):
@@ -63,13 +66,15 @@ def file_hash(path):
 def identity(game, template, package, renderer):
     game = Path(game)
     archives = sorted(p for p in game.rglob('*') if p.is_file() and
-                      p.suffix.lower() in ('.sharcfb', '.rpx', '.szs', '.pack', '.sarc'))
+                      p.suffix.lower() in SHADER_ARCHIVES)
     if not archives:
         raise ValueError('No game shader archives or executable found')
+    hashes = game_files.sha256s(str(game), SHADER_ARCHIVES)
+    hashes.update({str(p.relative_to(game)): file_hash(p) for p in archives})  # a file in the folder comes before the image's
     return dict(schema=SCHEMA, renderer=renderer,
                 template=file_hash(template), translator=file_hash(Path(package) / 'tools/shaderprep.py'),
                 format=file_hash(Path(package) / 'tools/shaderprep_format.py') if (Path(package) / 'tools/shaderprep_format.py').is_file() else None,
-                game={str(p.relative_to(game)): file_hash(p) for p in archives})
+                game=hashes)
 
 
 def metadata(path):
@@ -104,7 +109,7 @@ def launch_identity(game, template, package, runtime):
     game = Path(game)
     pipeline = pipeline_identity_of(runtime) if runtime else None
     value = dict(game={p.relative_to(game).as_posix(): metadata(p) for p in sorted(game.rglob('*'))
-                       if p.is_file() and p.suffix.lower() in ('.sharcfb', '.rpx', '.szs', '.pack', '.sarc')},
+                       if p.is_file() and p.suffix.lower() in SHADER_ARCHIVES},
                  template=metadata(template), translator=metadata(Path(package) / 'tools/shaderprep.py'),
                  format=metadata(Path(package) / 'tools/shaderprep_format.py') if (Path(package) / 'tools/shaderprep_format.py').is_file() else None)
     if pipeline:
@@ -789,9 +794,11 @@ def prepare(game, template, executable, cache_root, package, renderer='vulkan',
                 except (ImportError, OSError):
                     reused_headstart = False
         import sys
-        command = [python or sys.executable, str(Path(package) / 'tools/shaderprep.py'),
-                   'build', str(staging / 'headstart.bin'), '--game', str(game), '--template', str(assembled),
-                   '--max', '0', '--progress']
+
+        def assembly_command(folder):
+            return [python or sys.executable, str(Path(package) / 'tools/shaderprep.py'),
+                    'build', str(staging / 'headstart.bin'), '--game', str(folder), '--template', str(assembled),
+                    '--max', '0', '--progress']
         env = os.environ.copy()
         for key in list(env):
             if key.startswith('WWHD_VK_TEST_') or key == 'WWHD_VK_GRAPH_DIAGNOSTICS':
@@ -804,7 +811,8 @@ def prepare(game, template, executable, cache_root, package, renderer='vulkan',
             else:
                 builder(game, staging / 'headstart.bin', assembled)
         else:
-            runner(command, env, cancel, reporter.line)
+            with game_files.as_folder(str(game), str(staging), ['*' + s for s in SHADER_ARCHIVES]) as folder:
+                runner(assembly_command(folder), env, cancel, reporter.line)
         if cancel():
             raise InterruptedError('Shader preparation skipped')
         if not (staging / 'headstart.bin').is_file():

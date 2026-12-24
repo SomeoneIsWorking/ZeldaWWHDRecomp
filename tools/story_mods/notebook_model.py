@@ -33,6 +33,7 @@ from itertools import accumulate
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import game_files  # noqa: E402
 import shaderprep  # noqa: E402  (Yaz0 and SARC readers)
 
 ARCHIVE = "content/Common/Object/Vbeso.szs"
@@ -349,10 +350,9 @@ def yaz0_stored(data):
 
 def build(game, out, glb_path, scale=None):
     src = os.path.join(game, ARCHIVE)
-    if not os.path.isfile(src):
+    if not game_files.is_file(src):
         raise BuildError("game archive not found: " + src)
-    with open(src, "rb") as fh:
-        files = dict(shaderprep.sarc(shaderprep.yaz0(fh.read())))
+    files = dict(shaderprep.sarc(shaderprep.yaz0(game_files.read(src))))
     if set(files) != {"Vbeso.bfres", "vbeso.sharcfb"}:
         raise BuildError("unexpected contents of Vbeso.szs: %s" % sorted(files))
     bfres, s = build_bfres(files["Vbeso.bfres"], read_glb(glb_path), scale)

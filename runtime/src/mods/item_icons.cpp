@@ -13,6 +13,7 @@
 #include "lyt_build.h"
 #include "runtime.h"
 #include "story_notebook_art.h"
+#include "../game_files.h"
 
 namespace item_icons {
 namespace {
@@ -489,7 +490,7 @@ uint64_t fnv(uint64_t h, const void* p, size_t n) {
     return h;
 }
 bool read_file(const std::filesystem::path& p, Bytes& out) {
-    std::ifstream f(p, std::ios::binary);
+    game_files::Stream f(p);
     if (!f) return false;
     out.assign(std::istreambuf_iterator<char>(f), {});
     return true;
@@ -527,8 +528,7 @@ std::string pack_for(const std::string& guest, const std::string& host_path) {
     if (!is_2d_pack(guest)) return "";
     std::lock_guard lock(g_mu);
     if (g_items.empty() || g_cache.empty()) return "";
-    std::error_code exists_ec;
-    if (!std::filesystem::is_regular_file(host_path, exists_ec)) return "";  // the game also asks for packs that aren't there
+    if (!game_files::is_file(host_path)) return "";  // the game also asks for packs that aren't there
     if (auto it = g_built.find(host_path); it != g_built.end()) {
         g_served = g_served || !it->second.empty();
         return it->second;

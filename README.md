@@ -82,14 +82,15 @@ computer (about two minutes); every later start launches the game directly.
 2. Start **Wind Waker HD Revamped** (`Wind Waker HD Revamped.exe`, or `wind-waker-hd` /
    `Wind Waker HD Revamped.desktop` on Linux). The first start asks for:
    - your **disc image** (`.wux` or `.wud`), a **Cemu archive** (`.wua`), or an already **extracted
-     game folder** (with `code`, `content` and `meta`, e.g. from dumpling or Cemu). An extracted folder
-     is used where it is, nothing is copied; a disc image or Cemu archive is extracted into the
-     release folder (about 1.7 GB);
+     game folder** (with `code`, `content` and `meta`, e.g. from dumpling or Cemu). Each is
+     used where it is, nothing is copied: the game reads its files from it while you play, so keep it
+     there. When it has moved, setup opens again and asks for it;
    - for a disc image, its **disc key** (a `.key` file with the image's name next to it is used
      automatically) and the **Wii U common key** (16 bytes, the same on every console; choose a key
      file or paste the 32 hex digits into the hidden field; a `common.key` next to the image or in the
-     release folder is used automatically). Keys are checked before anything is extracted, never
-     stored, and not part of any log. A Cemu archive or an extracted folder needs no keys.
+     release folder is used automatically). Keys are checked first and are not part of
+     any log. The game reads your key file at each start; a pasted key is kept in the release folder,
+     in a file only you can read. A Cemu archive or an extracted folder needs no keys.
    - A Cemu archive (Cemu's "Convert to compressed Wii U archive (.wua)") often holds the game, its
      update and DLC together. Setup uses the game itself, title 00050000-10143500 (USA),
      00050000-10143600 (Europe) or 00050000-10143400 (Japan), version 0, and says
@@ -131,8 +132,7 @@ First start, per system:
   to switch that off; if the window still closes, start it with `SDL_VIDEO_DRIVER=x11` (XWayland). A
   hybrid laptop also needs `prime-run` to use the NVIDIA GPU.
 
-**Everything stays in the release folder** (in `data/`): the built game, the extracted game files,
-saves (`data/save`), settings, controls, save states and shader caches (`data/user`), crash logs
+**Everything stays in the release folder** (in `data/`): the built game, saves (`data/save`), settings, controls, save states and shader caches (`data/user`), crash logs
 (`data/captures`), the setup log and the downloaded compiler. Nothing is written to your user folders
 (Application Support, AppData, .config, Applications, Start menu) unless you tick "add a shortcut" at
 the end. To remove everything, delete the folder. Starting a newer release: unzip it next to the old
