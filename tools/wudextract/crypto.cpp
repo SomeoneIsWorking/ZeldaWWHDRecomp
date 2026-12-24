@@ -9,6 +9,8 @@
 #include <immintrin.h>
 #ifdef _MSC_VER
 #include <intrin.h>
+#else
+#include <cpuid.h>
 #endif
 #endif
 #if defined(__GNUC__)
@@ -182,7 +184,8 @@ bool has_aes() {
     __cpuid(r, 1);
     return (r[2] & 1 << 25) && (r[2] & 1 << 9);
 #else
-    return __builtin_cpu_supports("aes") && __builtin_cpu_supports("ssse3");
+    unsigned a, b, c, d;  // not __builtin_cpu_supports: Zig's libraries lack what it needs
+    return __get_cpuid(1, &a, &b, &c, &d) && (c & bit_AES) && (c & bit_SSSE3);
 #endif
 }
 
