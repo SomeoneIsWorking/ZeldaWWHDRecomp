@@ -46,4 +46,8 @@ once the port on that machine reads the image. Mods, the language packs and the 
 - Speed, MiB/s, loose files and image (`extract_bench`, median of nine, the same drive): 4 KiB random 11.1 / 3.5, 64 KiB
   random 72 / 20 (four threads 79 / 27), streaming 270 / 255 (four threads 234 / 220). The disc is encrypted and hashed in
   64 KiB blocks, so a small read costs a whole one; the game reads whole archives.
-- To do: the players' installs, the comparison on the Ally, the release.
+- 2026-12-25, Ally: 1,007 files of its extracted copy, 0 different. Speed there, loose files and image: 4 KiB random 19.3 / 6.9,
+  64 KiB random 188 / 50 (four threads 485 / 180), streaming 708 / 229 (four threads 1353 / 545).
+- 2026-12-25: both installs updated from the v1.2.0 Linux zip; each loaded a saved game, Forbidden Woods and a cave from the
+  image, then its extracted copy was deleted. The Ally's folder went from about 5.2 GB to 2.0 GB, Fedora's from 5.2 GB to 1.8 GB.
+- To do: the release.

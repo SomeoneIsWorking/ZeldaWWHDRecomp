@@ -13,7 +13,7 @@ Current focus: S003, options in the game's own menu (plan 0002).
 | S007 | Published packages for Linux and Windows | verified | release v1.1.0; Windows seen under Wine, not on Windows itself | G003 |
 | S009 | Published packages for macOS, Android and ARM | missing | see Releases below | G003 |
 | S010 | Shaders ready before play | verified | plan 0007, release v1.1.0; Windows seen under Wine; places the sweep does not reach still compile in play | G001 |
-| S011 | The game is read from the disc image or archive, no second copy | partial | plan 0010; compared and played from the image on Fedora; installs and the release to do | G003 |
+| S011 | The game is read from the disc image or archive, no second copy | partial | plan 0010; compared and played from the image on Fedora and the Ally, both installs without a copy; the release to do | G003 |
 | S008 | Randomized European and Japanese games | blocked | issue 0006 | G001 |
 
 Decompilation: `decomp/`, the fork SomeoneIsWorking/wwhd (branch `port`); findings about the game go there first (plan 0009).
