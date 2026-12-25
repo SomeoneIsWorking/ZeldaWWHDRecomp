@@ -1,7 +1,7 @@
 ---
 id: 0010
 title: The game's files are read from the player's disc image
-status: in progress
+status: done
 created: 2026-12-25
 ---
 
@@ -50,4 +50,5 @@ once the port on that machine reads the image. Mods, the language packs and the 
   64 KiB random 188 / 50 (four threads 485 / 180), streaming 708 / 229 (four threads 1353 / 545).
 - 2026-12-25: both installs updated from the v1.2.0 Linux zip; each loaded a saved game, Forbidden Woods and a cave from the
   image, then its extracted copy was deleted. The Ally's folder went from about 5.2 GB to 2.0 GB, Fedora's from 5.2 GB to 1.8 GB.
-- To do: the release.
+- 2026-12-25: v1.2.0 is published. The AppImage and the Windows package (under Wine) each set themselves up from the disc image
+  and played a saved game, Forbidden Woods and a cave.
