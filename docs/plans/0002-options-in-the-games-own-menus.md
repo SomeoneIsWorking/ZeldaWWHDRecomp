@@ -73,6 +73,16 @@ signs, sailing, carrying, and the cutscene skip.
 
 Designs are shown as frames, one at a time; the first comes with the list of verdicts.
 
+## Asked for on 2026-12-29 (Fedora)
+
+- The options sit in a menu beside the game's own Options. They belong in the game's own one: opened from it, looking like
+  it, walked with the controller, with the pad's own button pictures. Few clear pages, and no setting in two places. The
+  separate menu goes once this one has all a player needs.
+- Sliding is to be faster too, as an option. Which movement was not said; everything a player would call sliding is covered.
+- Every faster option takes an amount the player raises and lowers, instead of only on and off. Saved settings carry over to
+  the matching amount.
+- Cutscene skip, the sword on X, A to confirm and B to go back stay as they are.
+
 ## Progress
 
 - The new menu is written: a first page and the pages Picture, Controls, Change buttons, Faster Link, More and Mods
