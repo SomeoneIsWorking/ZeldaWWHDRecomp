@@ -23,7 +23,8 @@ struct Item {
     std::string id;     // stable key ("camera.invert-y"); also the settings key for mod items
     std::string tab;    // "camera", "controls", "screen", "game", "mods"
     std::string label;  // English for now (the language plan: the report)
-    std::string help;   // one line under the list while the item is selected
+    std::string help;   // under the list while the item is selected
+    std::function<std::string()> hint;  // the help where it changes (already translated); empty: help
     Kind kind = Kind::Toggle;
     std::vector<std::string> choices;  // Choice: the value names
     float min = 0, max = 1, step = 1;  // Number
@@ -37,9 +38,6 @@ struct Item {
     bool next_start = false;  // a change applies at the next start (the page says so after the help)
 };
 
-// The tabs that have items, in their order (camera, controls, hud, mods, then others)
-std::vector<std::string> tabs();
-std::string tab_label(const std::string& tab);
 // The items of a tab, in registration order
 std::vector<const Item*> items(const std::string& tab);
 const Item* find(const std::string& id);

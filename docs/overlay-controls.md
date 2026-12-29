@@ -1,5 +1,8 @@
 # Settings overlay controls
 
+Players have the [options page](settings-page.md) behind this shortcut. What follows is the developers' window
+(`developerPages=1`); players see it only with its mod list and randomizer.
+
 Press Esc (or F1) to open Settings. With a captured mouse, the first Esc frees the mouse and a
 second one opens Settings. On a controller, press Home or hold Select / Minus. In Steam's Gaming Mode
 (Steam Deck) the Steam / Home button is Steam's, so hold Select (View) there; **Controls → Controller →

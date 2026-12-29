@@ -4,10 +4,10 @@ Current focus: S003, options in the game's own menu (plan 0002).
 
 | ID | What a player gets | State | Evidence or gap | Goals |
 |---|---|---|---|---|
-| S001 | Skipping a cutscene ends where watching it would | partial | plan 0001; not seen: a plain yes/no question, conducting inside an event | G002 |
+| S001 | Holding X runs a cutscene along fast, with its music, and it ends where watching would | partial | plan 0001; the hold of 2026-12-29 not seen in a scene yet; not seen: a plain yes/no question, conducting inside an event | G002 |
 | S002 | Xbox buttons in play and in the pictures | partial | plan 0002; not seen: carrying, Medli and Makar; some text still names "+" and the Wii U GamePad | G001 |
-| S003 | Options in the game's own menu | partial | plan 0002; save states and the randomizer are only in the overlay | G001 |
-| S004 | Faster doors, climbing, pushing, running and sailing | verified | plan 0002 | G002 |
+| S003 | Options in the game's own Options menu | partial | plan 0002; the mod list and the randomizer still open in a window of their own; not seen by the player yet | G001 |
+| S004 | Faster doors, climbing, sliding, pushing, running and sailing, each by an amount | partial | plan 0002; sliding down a slope is proven in `traversal_runtime_test`, not seen in play | G002 |
 | S005 | No GamePad placeholder on the TV screen | verified | issue 0003 | G001 |
 | S006 | Setup step and data folder for RecompLauncher | partial | plan 0004; both v1.1.0 packages set up and played by their `recomplauncher.json`; not tried in the launcher itself | G003 |
 | S007 | Published packages for Linux and Windows | verified | release v1.2.0; Windows seen under Wine, not on Windows itself | G003 |

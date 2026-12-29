@@ -99,6 +99,30 @@ extern "C" void f_02379308_orig(Cpu* c) {
     st32(box + 0x41C, 1), st16(box + 0x756, 0), st16(box + 0x75C, 30), setf(box + 0x748, 32768.f / 30.f);
 }
 extern "C" void f_023AA7A4_orig(Cpu* c) { st16(c->r[3] + 0x4E8, (uint16_t)(ld16(c->r[3] + 0x4E8) - 1)); }
+// a slope of `slope` (its angle's sine and cosine) that ends at x = slope_end on flat ground: the original slide and
+// step-down as decompiled
+struct Slope { float sine, cosine, end; } slope{};
+float link_x = 0;
+void slide_step(Cpu* c) {
+    const uint32_t link = c->r[3];
+    const bool grounded = ld32(link + 0x834) & 0x20;
+    if (!grounded || link_x >= slope.end) {  // procSlideFrontLand_init
+        st32(link + kProc, 0x1C), setf(link + 0x6A14, f32(link + 0x6A14) * 0.5f);
+        return;
+    }
+    setf(link + 0x6A14, std::min(f32(link + 0x6A14) + 3.5f, f32(link + kMax)));
+}
+extern "C" void f_0241B32C_orig(Cpu* c) { slide_step(c); }
+extern "C" void f_0241B578_orig(Cpu* c) { slide_step(c); }
+extern "C" void f_023FE2F0_orig(Cpu* c) {
+    const uint32_t link = c->r[3];
+    const float d = f32(link + 0x8A0) - f32(link + 0x318);
+    if ((ld32(link + 0x834) & 0x20) || !(d < 0.f) || d < -30.1f || (ld32(link + 0x3B8) >> 31)) return;
+    setf(link + 0x318, f32(link + 0x8A0)), st32(link + 0x834, ld32(link + 0x834) | 0x20);
+}
+extern "C" void hook_0241B32C(Cpu*);
+extern "C" void hook_0241B578(Cpu*);
+extern "C" void hook_023FE2F0(Cpu*);
 extern "C" void hook_02379308(Cpu*);
 extern "C" void hook_023AA7A4(Cpu*);
 extern "C" void hook_02417FF4(Cpu*);
@@ -283,6 +307,62 @@ static void test_ladder() {
     st32(kLink + kProc, 0x3C);
     for (int i = 0; i < 10; ++i) { Cpu c{}; c.r[3] = kLink; hook_02427CA8(&c); }
     assert(f32(kLink + kRate) == stick_rate * 2.f);
+}
+
+struct Slide { int steps; float top, landing; bool fell; };
+static Slide slide_down(float degrees, float length) {
+    const float r = degrees * 3.14159265f / 180;
+    slope = {std::sin(r), std::cos(r), length};
+    auto ground = [](float x) { return x < slope.end ? -x * slope.sine / slope.cosine : -slope.end * slope.sine / slope.cosine; };
+    link_x = 0;
+    st32(kLink + kProc, 0x1A), setf(kLink + 0x6A14, 0), setf(kLink + kMax, 30), setf(kLink + 0x318, 0);
+    st32(kLink + 0x834, 0x20), st32(kLink + 0x3B8, 0);
+    Slide out{};
+    while (ld32(kLink + kProc) == 0x1A && out.steps < 1000) {
+        Cpu c{};
+        c.r[3] = kLink;
+        hook_0241B32C(&c);
+        assert(f32(kLink + kMax) == 30.f);
+        if (ld32(kLink + kProc) != 0x1A) break;
+        out.steps++, out.top = std::max(out.top, f32(kLink + 0x6A14));
+        link_x += f32(kLink + 0x6A14) * slope.cosine;  // posMoveFromFootPos, then the ground check
+        setf(kLink + 0x8A0, ground(link_x));
+        const bool hit = f32(kLink + 0x318) <= ground(link_x);
+        st32(kLink + 0x834, hit ? 0x20 : 0);
+        if (hit) setf(kLink + 0x318, ground(link_x));
+        c = {};
+        c.r[3] = kLink;
+        hook_023FE2F0(&c);
+        out.fell |= !(ld32(kLink + 0x834) & 0x20);
+    }
+    out.landing = f32(kLink + 0x6A14);
+    return out;
+}
+static void test_slide() {
+    all_off();
+    for (float degrees : {30.f, 45.f, 60.f, 75.f}) {
+        const Slide stock = slide_down(degrees, 3000);
+        assert(stock.top == 30.f && !stock.fell && stock.landing == 15.f);
+        for (float k : {1.5f, 2.f, 3.f}) {
+            mods::set_sidle_speed(true), mods::set_sidle_speed_factor(k);
+            const Slide fast = slide_down(degrees, 3000);
+            assert(!fast.fell && std::fabs(fast.top - 30.f * k) < 0.01f && std::fabs(fast.landing - 15.f) < 0.01f);
+            assert(std::fabs(float(stock.steps) / float(fast.steps) - k) < 0.35f);
+            all_off();
+        }
+    }
+    // off a cliff at the end of a slide: the stock speed in the air, once
+    mods::set_sidle_speed(true), mods::set_sidle_speed_factor(2);
+    st32(kLink + kProc, 0x1B), setf(kLink + 0x6A14, 60), setf(kLink + 0x318, 0), setf(kLink + 0x8A0, -500), st32(kLink + 0x834, 0);
+    setf(kLink + kMax, 30);
+    Cpu c{};
+    c.r[3] = kLink;
+    hook_023FE2F0(&c);
+    assert(f32(kLink + 0x6A14) == 30.f && f32(kLink + 0x318) == 0.f);
+    c.r[3] = kLink;
+    hook_0241B578(&c);
+    assert(f32(kLink + 0x6A14) == 15.f);
+    all_off();
 }
 
 static void test_sidle() {
@@ -477,6 +557,7 @@ int main() {
     test_off_identical();
     test_ladder();
     test_sidle();
+    test_slide();
     test_ship();
     test_ship_turning();
     test_ivy_hang();

@@ -11,6 +11,9 @@ namespace mods::traversal {
 // ---- factors: one dial per mod, 1x..3x; a fresh settings file starts at 1.5x ----
 constexpr float kMinFactor = 1.f, kMaxFactor = 3.f, kDefaultFactor = 1.5f;
 inline float clamp_factor(float f) { return std::isfinite(f) ? std::clamp(f, kMinFactor, kMaxFactor) : kDefaultFactor; }
+// Doors and loading are sped up by whole steps: that many logic steps in one frame (turbo.cpp).
+constexpr int kMostTurbo = 4;
+inline int clamp_turbo(float f) { return std::isfinite(f) ? std::clamp(int(std::lround(f)), 1, kMostTurbo) : kMostTurbo; }
 // The factor a hook applies: exactly 1 (the stock path) while the mod is off.
 inline float active_factor(bool on, float f) { return on ? clamp_factor(f) : 1.f; }
 
@@ -79,6 +82,18 @@ inline int ladder_steps_per_rung(float rate, bool merge_rest) {
     for (float frame = 0.f; frame < 9.999f; frame = std::min(frame + rate, 9.999f)) ++steps;
     return merge_rest ? steps - 1 : steps;
 }
+
+// ---- sliding down a slope ----
+// daPy_lk_c::procSlideFront / procSlideBack add the slope's push to mNormalSpeed each step, up to mMaxNormalSpeed
+// (30). The mod multiplies both, so the top speed is reached after the stock number of steps.
+constexpr uint32_t kProcSlideFront = 0x1A, kProcSlideBack = 0x1B;
+inline bool is_slide_proc(uint32_t p) { return p == kProcSlideFront || p == kProcSlideBack; }
+inline float slide_speed(float before, float after_stock_push, float stock_max, float k) {
+    return std::min(before + (after_stock_push - before) * k, stock_max * k);
+}
+// daPy_lk_c::autoGroundHit keeps Link on ground at most this far below him: what a stock slide drops in a step.
+constexpr float kStepDown = 30.1f;
+inline bool slide_keeps_ground(float above_ground, float k) { return above_ground > kStepDown && above_ground <= kStepDown * k; }
 
 // ---- pushing and pulling blocks ----
 // A block moves one square per step of its own (daObjMovebox::Act_c, daObjTribox::Act_c) and carries Link along. The

@@ -186,7 +186,7 @@ int main() {
     preferences["mod.achievements.volume"]="7"; load_saved(); assert(achievements::settings().volume==0.25f);  // (out of range: kept)
     for (const char* k : {"mod.achievements.volume","mod.achievements.with-cheats","mod.achievements.link"}) preferences.erase(k);
     achievements::set_settings({});
-    for(const auto& option:traversal_options()) env(option.startup_env,nullptr);
+    for(const auto& option:speed_options()) env(option.startup_env,nullptr);
     env("WWHD_MOD_LOCK_ON_RANGE",nullptr);env("WWHD_MOD_LOCK_ON_CYCLING",nullptr);
     assert(find("target-letterbox") && find("target-letterbox")->default_enabled);
     assert(mods::letterbox_while_targeting());
@@ -346,14 +346,21 @@ int main() {
     load_saved();
     assert(mods::ladder_speed_factor()==2.f && mods::sidle_speed_factor()==1.5f);
     assert(mods::sail_speed_normal_factor()==1.25f && mods::sail_speed_swift_factor()==1.5f);
-    set_traversal_option("ladder-speed.factor",2.5f);
+    set_speed_option("ladder-speed.factor",2.5f);
     assert(mods::ladder_speed_factor()==2.5f && remembered["ladder-speed.factor"]==2.5);
     assert(std::stof(preferences["mod.ladder-speed.factor"])==2.5f);
-    set_traversal_option("sail-speed.swift",2.5f);
+    set_speed_option("sail-speed.swift",2.5f);
     assert(mods::sail_speed_swift_factor()==2.5f && remembered["sail-speed.swift"]==2.5);
     assert(std::stof(preferences["mod.sail-speed.swift"])==2.5f);
-    set_traversal_option("sidle-speed.factor",7.f);  // clamped by the setter, saved as applied
+    set_speed_option("sidle-speed.factor",7.f);  // clamped by the setter, saved as applied
     assert(mods::sidle_speed_factor()==3.f && remembered["sidle-speed.factor"]==3.0);
+    // Doors and scene changes: a save from before the amounts runs them four times as fast, as it did.
+    assert(mods::door_speed()==4.f && mods::scene_speed()==4.f);
+    set_speed_option("quick-doors.times",2.f);
+    preferences["mod.fast-scenes.times"]="3";
+    load_saved();
+    assert(mods::door_speed()==2.f && mods::scene_speed()==3.f && std::stof(preferences["mod.quick-doors.times"])==2.f);
+    assert(find_speed_option("move-speed.land")->most==4.f && !find_speed_option("move-speed.anim"));
     env("WWHD_MOD_LADDER_FACTOR","1");preferences["mod.ladder-speed.factor"]="3";
     load_saved(); assert(mods::ladder_speed_factor()==2.5f);  // the environment owns startup values
     env("WWHD_MOD_LADDER_FACTOR",nullptr);

@@ -39,7 +39,7 @@ mod's page), the *Experimental* tag where it applies and a one-word status (*On*
 
 - **Built-in** ("Included with the game. Switch on or off any time."): the mods compiled
   into the game: direct camera, mouse camera, camera-directed items, first-person shortcut, extended enemy lock-on, wall climbing,
-  run/swim speed, faster ladders, faster sidling, faster ivy climbing, faster ledge hanging, faster pushing, sailing speed, automatic wind, jump anywhere, Deku Leaf: wave to rise,
+  run/swim speed, faster ladders, faster sliding, faster ivy climbing, faster ledge hanging, faster pushing, sailing speed, automatic wind, jump anywhere, Deku Leaf: wave to rise,
   quick doors, fast forward, fast scene changes, instant text and no pauses in texts, all off by default; and skip cutscenes, on by default.
 - **Community** ("Made by players. Downloaded from the mod catalogue."): every installed
   package (from the catalogue, from a file or folder, graphics packs and content packs),
@@ -211,7 +211,7 @@ one of the other buttons if you want a swimming boost). The choice is saved like
 buttons and in your mod profiles; `WWHD_MOD_MOVE_BUTTON=L3`, `R3`, `L`, `R`, `ZL`, `ZR` or
 `roll-a` overrides it at startup.
 
-Faster ladders and faster sidling each have one speed slider on their mod page (1x to 3x,
+Faster ladders and faster sliding each have one speed slider on their mod page (1x to 3x,
 1.5x when first switched on). Both speed up the game's own animation, so hands and feet stay in step with the
 movement: a ladder clip moves Link by its own motion, and sidling scales the animation and the
 sidling speed together. Climbing on and off a ladder speeds up the same way, and the next rung

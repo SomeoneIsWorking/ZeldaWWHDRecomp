@@ -19,14 +19,14 @@ ZeldaWWHDRecomp.
 
 ## What this version adds
 
-- **Cutscenes can be skipped.** Hold the menu button and the scene races by to its end. The game's own code runs through
+- **Cutscenes can be skipped.** Hold X and the scene runs along fast, with its music, until X is let go. The game's own code runs through
   the whole scene, so nothing it does is missed ([docs/cutscene-skip.md](docs/cutscene-skip.md)).
 - **Xbox buttons.** On an Xbox controller A acts and confirms, B goes back and X swings the sword, and the game's pictures
   show those buttons. The Wii U's places are one choice away ([docs/controller-input.md](docs/controller-input.md)).
-- **Options in the game's own menu.** A short page left of the items, in plain words, used with the controller alone
-  ([docs/settings-page.md](docs/settings-page.md)).
-- **Less waiting.** Quicker doors, climbing, pushing, running and sailing, and a wind that follows the boat. Each one can
-  be turned on by itself.
+- **Options in the game's own menu.** Options in the item menu opens them, in the game's look and in plain words, used with
+  the controller alone ([docs/settings-page.md](docs/settings-page.md)).
+- **Less waiting.** Quicker doors, climbing, sliding, pushing, running and sailing, each as fast as you set it, and a wind
+  that follows the boat.
 - **Good from the first start.** Smooth motion and automatic picture quality without opening a menu.
 - **No GamePad placeholder.** The "Currently playing on Wii U GamePad" picture never shows on the TV screen.
 - **RecompLauncher.** It installs, sets up and updates the game, and keeps its saves.
@@ -420,20 +420,15 @@ which mode is in use and which the driver offers (`[vulkan] TV present mode fifo
 Two windows open: the TV and the GamePad screen (map, items, menus). Click and drag in the
 GamePad window to use the touch screen. Saves go to `save/`.
 
-**Settings overlay:** press **F1** in the game window, or **Cmd+,** on macOS (also *Settings…* in the app
-menu; most Mac keyboards send F1 only with **Fn+F1** unless "Use F1, F2, etc. keys as standard
-function keys" is on), or hold Select / Minus for half a second, or press Home, on a controller, for an in-game menu over the picture: save states, graphics, display (full screen, remembered for
-the next start; picture scaling; the GamePad screen), audio (a master volume slider and the speaker setup),
-gameplay mods and cheats (Graphics also has the Vulkan presentation mode), controls (the same controller drawing as Input > Controls…: select a
-button or chip and press the key or controller input to use; also on Windows and Linux) and the
-console language (only the languages your game contains can be chosen; the USA game has English,
-French and Spanish, the European one English, French, German, Italian and Spanish; experimental:
-those languages from your own European or Japanese copy of the game played with the USA code, see
-[docs/language-packs.md](docs/language-packs.md); fan translations
-into Arabic or Hebrew are drawn right to left, see [docs/rtl-text.md](docs/rtl-text.md)).
-Mouse, keyboard (arrows, Enter, Esc) and controller (D-pad / stick, A, B; L / R switch tabs) all work.
-The game keeps running but gets no input while it is open; Esc, F1 or B closes it. On macOS it shows
-the same options as the menu bar, and both stay in sync. Shift+F1 still saves state slot 1; **F6 loads slot 1**.
+**Options:** the item menu's **Options** button opens them, in the game's own look
+([docs/settings-page.md](docs/settings-page.md)). **Esc**, **F1**, **Home**, or **Select / Minus** held for half a second
+opens the same page from anywhere (**Cmd+,** on macOS). Save states are on it too; Shift+F1 saves slot 1 and **F6 loads
+slot 1**. Playing in a language of another region's copy: [docs/language-packs.md](docs/language-packs.md); fan
+translations into Arabic or Hebrew are drawn right to left: [docs/rtl-text.md](docs/rtl-text.md).
+
+**Settings window (developers):** `developerPages=1` in settings.ini or `WWHD_DEVELOPER_PAGES=1` puts a window with every
+setting behind the same shortcut: graphics, display, audio, mods and cheats, controls and shortcuts. Where this file says
+*Settings →*, it means that window. Mouse, keyboard and controller (L / R switch tabs) all work; Esc, F1 or B closes it.
 
 **Entering text (the name screen):** when the game asks for text — your name when you start a new
 file — a text window appears under the game's own name field (also in the GamePad-only and
@@ -491,7 +486,7 @@ overlay, mute, volume, Switch first-person aiming (Controls › Camera's First-p
 short notice; L3 suits it), Show HUD (brings the faded HUD back for 5 seconds; D-pad Down suits it) and
 Quit Game actions start unbound. Defaults otherwise stay unchanged.
 
-**Minimal HUD** (Settings → Display → Screen (HUD), the item menu's settings page, and on macOS
+**Minimal HUD** (**Hearts and buttons** on the options page's Picture page, and on macOS
 Graphics → Screen (HUD); #453) fades the hearts, rupees, magic meter and button icons while nothing
 changes, for a clean picture and against burn-in on OLED screens. Each fade can also be turned on alone:
 *Hearts only in combat*, *Rupees only when they change*, *Magic only while used* and *Buttons only when

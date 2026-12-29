@@ -66,7 +66,8 @@ void main() {
     vec3 skyc = g.sky.rgb * mix(0.95, 1.12, clamp(rd.y * 4.0, 0.0, 1.0));
     float aroundSun = pow(clamp(dot(rd, g.sun.xyz), 0.0, 1.0), 6.0) * g.lit.w;
     float a = clamp(g.params.z, 0.0, 1.0) * band * (1.0 - aroundSun);
-    color = vec4(skyc * a, a);
+    // the band's grade, then the whole dome times its brightness (params.w)
+    color = vec4(skyc * a * g.params.w, 1.0 - (1.0 - a) * g.params.w);
 }
 )glsl";
 
@@ -179,16 +180,17 @@ void sky_clouds_begin(const uint32_t* regs, uint32_t seq) {
     if (begins % 300 == 0 && render::cloud_shadows())
         LOG("[shadows] Vulkan: sky begins %llu, with an open pass %llu", (unsigned long long)begins, (unsigned long long)opened);
     const float reduce = 1.0f - render::horizon_haze();
-    if (reduce <= 0.0f || stereo::frame.mode != stereo::Off) return;  // stereo 3D: the original sky (limitation)
+    if (!render::sky_graded() || stereo::frame.mode != stereo::Off) return;  // stereo 3D: the original sky (limitation)
     static uint64_t missed = 0;
     if (!pass_state().rendering || !pass_state().tracked || !pass_state().colors[0] || !pass_state().width || !pass_state().height) {
-        if (missed++ % 600 == 0) LOG("[sky] horizon haze: no open sky pass (%llu times)", (unsigned long long)missed);
+        if (missed++ % 600 == 0) LOG("[sky] sky grade: no open sky pass (%llu times)", (unsigned long long)missed);
         return;
     }
     VkPipeline pipe = grade_pipeline();
     if (!pipe) return;
     cloud_proto::SkyFrame g;
     cloud_proto::sky_frame(*cloud_proto::snapshot(seq), float(pass_state().width) / float(pass_state().height), reduce, g);
+    g.params[3] = render::sky_brightness();
     VkCommandBuffer cmd = command_buffer();
     VkViewport viewport{0, 0, float(pass_state().width), float(pass_state().height), 0, 1};
     VkRect2D area{{0, 0}, {pass_state().width, pass_state().height}};
@@ -993,7 +995,7 @@ void clouds_before_draw(const uint32_t* r, const vk::Shader* ps, Surface* color0
 // not seen yet) and their pipeline for this set isn't made yet: the subset must never be the reason a
 // pipeline is compiled on the render thread.
 bool clouds_pass_subset_ok(const std::array<Surface*, 8>& colors, const Surface* depth) {
-    const bool haze = 1.0f - render::horizon_haze() > 0.0f;
+    const bool haze = render::sky_graded();
     const bool toon = cloud_proto::mode() == cloud_proto::kSdf;
     if (!haze && !toon) return true;
     const uint32_t addr = colors[0] ? colors[0]->addr : 0;

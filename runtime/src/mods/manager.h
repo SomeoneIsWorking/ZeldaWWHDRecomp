@@ -17,18 +17,21 @@ struct Entry {
     bool default_enabled = false;
 };
 std::span<const Entry> entries();
-// A number setting of a built-in mod: saved as `key` (settings file), `profile_key` (mod profiles).
+// A number setting of a built-in mod: saved as `key` (settings file), `profile_key` (mod profiles). `start` is its
+// value where nothing was saved.
 struct NumberOption {
     const char* key;
     const char* profile_key;
     const char* startup_env;
     float (*value)();
     void (*apply)(float);
+    float least = 1, most = 3, start = 1.5f;
 };
-// the traversal mods' factors (1x..3x): ladder, sidle, ivy, ledge hang, normal sail, Swift Sail
-std::span<const NumberOption> traversal_options();
+// How much faster each "faster" mod is: the climbing, sliding, pushing and sailing factors, doors and loading
+std::span<const NumberOption> speed_options();
+const NumberOption* find_speed_option(std::string_view profile_key);  // those, and running and swimming
 // main thread: apply, save and remember one of them (profile_key, e.g. "sail-speed.swift")
-void set_traversal_option(std::string_view profile_key, float value);
+void set_speed_option(std::string_view profile_key, float value);
 const Entry* find(std::string_view id);
 // Main thread, once before the game starts. Explicit env values win over saved state.
 // Headless tests neither read nor write player preferences.

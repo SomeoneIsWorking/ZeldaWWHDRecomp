@@ -771,6 +771,15 @@ void swap_pad_binding(Mapping& m, int action, int pad) {
     set_pad_binding(m, action, pad);
 }
 
+void swap_key_binding(Mapping& m, int action, int code) {
+    if (action < 0 || action >= kActionCount || m.keys[action][0] == code) return;
+    const int former = m.keys[action][0];
+    if (m.keys[action][1] == code) m.keys[action][1] = kNoKey;
+    for (int other : key_users(m, code, action))
+        if (!is_menu(other)) std::replace(m.keys[other].begin(), m.keys[other].end(), code, former);
+    m.keys[action][0] = code;
+}
+
 std::vector<int> key_users(const Mapping& m, int code, int except) {
     std::vector<int> v;
     if (code == kNoKey) return v;
@@ -1272,10 +1281,10 @@ PromptStyle text_prompt_style() {
     return prompt_style(v, pad_family(), input_device());
 }
 
-std::string plus_button_name(const Mapping& view, const PromptStyle& style) {
-    if (style.face == FaceStyle::kKeyboard) return prompt_key_label(view, kPlus);
-    const int pad = view.pad[kPlus];
-    if (style.face == FaceStyle::kOriginal || pad == kPadNone) return "+";
+std::string button_name(int button, const Mapping& view, const PromptStyle& style) {
+    if (style.face == FaceStyle::kKeyboard) return prompt_key_label(view, button);
+    const int pad = view.pad[button];
+    if (style.face == FaceStyle::kOriginal || pad == kPadNone) return button == kPlus ? "+" : button == kMinus ? "−" : action_id(button);
     return pad_name(pad, style.face);
 }
 std::string pad_name(int pad, FaceStyle face) {
@@ -1283,7 +1292,27 @@ std::string pad_name(int pad, FaceStyle face) {
     if (face == FaceStyle::kPlayStation && pad > 0 && pad <= kPadOptions) return playstation[pad];
     return pad_short_label(pad);
 }
-std::string plus_button_name() { return plus_button_name(active_view(current()), text_prompt_style()); }
+int skip_action(const Mapping& view) {
+    for (int a = kA + 1; a < kScreenshot; a++)
+        if (action_bit(a) && view.pad[a] == kPadX) return a;
+    return kY;
+}
+static Mapping view_now() {
+    const Mapping v = active_view(current());
+    return menu_context() ? menu_prompt_view(v) : v;
+}
+int skip_action() {
+    static std::atomic<uint64_t> seen{0};  // the bindings' generation + 1 and the context, over the action
+    const uint64_t key = (uint64_t(generation()) + 1) << 9 | uint64_t(menu_context()) << 8;
+    uint64_t s = seen.load(std::memory_order_relaxed);
+    if ((s & ~0xFFull) != key) seen.store(s = key | uint64_t(skip_action(view_now())), std::memory_order_relaxed);
+    return int(s & 0xFF);
+}
+std::string skip_button_name() {
+    const Mapping v = view_now();
+    return button_name(skip_action(v), v, text_prompt_style());
+}
+std::string button_name(int button) { return button_name(button, active_view(current()), text_prompt_style()); }
 
 void store_view(Mapping& m, const Mapping& view, int index) {
     if (index < 0 || index >= (int)m.controllers.size()) {
@@ -1705,7 +1734,6 @@ std::string to_json(const Mapping& m) {
     // issue #604: written only when on
     if (m.invert_camera_x) prompts += ",\n    \"invert_camera_x\": true";
     if (m.l_turns_page) prompts += ",\n    \"l_turns_gamepad_page\": true";
-    if (!m.settings_pause_page) prompts += ",\n    \"settings_pause_page\": false";
     if (m.slow_walk_share != kDefaultSlowWalk) {  // issue #626: older files and untouched ones stay without it
         char share[64];
         snprintf(share, sizeof share, ",\n    \"slow_walk_share\": %.3g", m.slow_walk_share);
@@ -1853,7 +1881,6 @@ bool from_json(const std::string& text, Mapping& out, std::string* error) {
         if (const Json* h = op->get("home_button"); h && h->type == Json::Str)  // issue #757; unknown: Automatic
             m.home_button = h->s == "on" ? Mapping::HomeButton::kOn : h->s == "off" ? Mapping::HomeButton::kOff : Mapping::HomeButton::kAuto;
         if (const Json* i = op->get("l_turns_gamepad_page"); i && i->type == Json::Bool) m.l_turns_page = i->b;
-        if (const Json* i = op->get("settings_pause_page"); i && i->type == Json::Bool) m.settings_pause_page = i->b;
         // button prompts (#143); an unknown value keeps the default
         if (const Json* p = op->get("button_prompts"); p && p->type == Json::Str) {
             if (p->s == "original") m.prompts = Mapping::Prompts::kOriginal;
@@ -1993,7 +2020,6 @@ static std::atomic<bool> g_file_select_quit{true};
 static std::atomic<bool> g_invert_camera_y{false};
 static std::atomic<bool> g_invert_camera_x{false};
 static std::atomic<bool> g_l_turns_page{false};
-static std::atomic<bool> g_settings_pause_page{true};
 static std::atomic<float> g_slow_walk_share{kDefaultSlowWalk};
 // format 1 (or no file) at startup: the old Jump anywhere button is still to be applied
 static std::mutex g_legacy_mu;
@@ -2209,7 +2235,6 @@ void set_current(const Mapping& requested, bool save) {
     g_home_button = m.home_button;
     g_file_select_quit = m.file_select_quit;
     g_l_turns_page = m.l_turns_page;
-    g_settings_pause_page = m.settings_pause_page;
     g_slow_walk_share = m.slow_walk_share;
     g_gen++;
     if (save && !save_file(default_path(), m))
@@ -2232,7 +2257,6 @@ bool background_controllers() { return g_background_controllers.load(std::memory
 Mapping::HomeButton home_button() { return g_home_button.load(std::memory_order_relaxed); }
 bool invert_camera_y() { return g_invert_camera_y.load(std::memory_order_relaxed); }
 bool invert_camera_x() { return g_invert_camera_x.load(std::memory_order_relaxed); }
-bool settings_pause_page() { return g_settings_pause_page.load(std::memory_order_relaxed); }
 float slow_walk_share() { return g_slow_walk_share.load(std::memory_order_relaxed); }
 bool l_turns_page() { return g_l_turns_page.load(std::memory_order_relaxed); }
 

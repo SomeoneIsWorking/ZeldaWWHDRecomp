@@ -1,58 +1,98 @@
-# The Settings page in the item menu
+# The options page
 
-The common settings have a page of their own in the game's item menu, drawn like the game's
-menus. Its letters, paper and buttons are read from your game files while the game runs, and its
-sounds are the menu sounds of your game.
-
-It opens on a short first page; a row with an arrow opens another page (`runtime/src/mods/player_menu.cpp`). The former
-tabs with every setting are still there for developers: `developerPages=1` in settings.ini or `WWHD_DEVELOPER_PAGES=1`.
-
-The idea comes from the GreenNaugahyde Android fork, whose options page slides in left of the
-item page. This port has its own implementation, which works the same on the desktop, the Steam Deck
-and Android.
+The item menu's **Options** button opens this version's options in place of the game's own Options window. They look like
+that window: its frame, plates, arrows and letters are read from your game files while the game runs, and the sounds are
+the menu sounds of your game. The window's own options (targeting, camera, gyroscope, button names) are on these pages
+too, so every setting is in one place.
 
 ## Opening it
 
-Press **+** to open the item menu. On the items page:
-
-- **Controller or keyboard:** move the menu's cursor to the left column (Items, Save, Options) and
-  press **Left**, or press **ZL**.
-- **Touch or mouse:** tap or click the page arrow at the left edge, or drag it to the right. The
-  page follows your finger. Let go past a quarter of the screen and it opens; otherwise it slides
-  back.
-- **Pro Controller:** the item menu is on the TV, so the mouse works on the TV picture.
-
-The page is only offered on the items page, not on the second page or while a bag is open.
+- Press **+** for the item menu and choose **Options**.
+- Or use the Settings shortcut from anywhere: **Esc**, **F1**, **Home**, or **Select / Minus** held for half a second. In
+  play it goes through the item menu by itself and back to the game when the page closes. On the title screen and in
+  scenes, where the item menu cannot open, the page shows over the picture.
 
 ## Using it
 
 | | Controller / keyboard | Touch / mouse |
 |---|---|---|
-| Open a page | A on a row with an arrow | Tap the row |
-| Back to the page before | B | **Back** |
+| Open a page | A on a button | Tap the button |
 | Choose a setting | Up / Down (or the stick) | Tap its row |
-| Change it | Left / Right, or A | Tap its value. On numbers and choices, the left half steps down and the right half steps up |
-| Back to the items | +, or B on the first page | The arrow at the right edge, or **Back** |
+| Raise or lower it | Right / Left; A goes one step on | Tap the right or the left half of its value |
+| Back a page | B | Tap **Back** |
+| Close | +, or B on the first page | Tap **Close** |
 
-The buttons follow your **Face buttons** setting, and the button pictures follow **Button
-prompts**. Changes apply at once and are saved, the same as in the Settings window. Both show the
-same values.
+The buttons follow **Button layout** and their pictures follow **Button pictures**. Changes apply at once and are saved.
 
 ## The pages
 
 | Page | Rows |
 |---|---|
-| Settings | Skip cutscenes, Text, Sound volume, Progress, and the pages below; Mods once an installed mod has options |
-| Picture | Picture quality, Movement, Picture shape, Hearts and buttons |
-| Controls | Button layout, Change buttons, Button pictures, Camera speed, Camera up and down, Camera left and right, Vibration, Aim by tilting (with a controller that can), Mouse speed (once the mouse turned the camera) |
+| Options | the eight pages below, as buttons |
+| Controls | Button layout, Button pictures, Targeting, Vibration, Change buttons, Change keys; on Android the touch buttons |
 | Change buttons | one row per use (act, sword, the three items, target, shield, look, item screen); a button in use elsewhere swaps places |
-| Faster Link | Doors and loading, Running and swimming, Climbing, Pushing, Sailing, Sailing wind, Items in a fight |
-| More | Language, Full screen, Link's name, Jump button, Achievements, Quit the game |
+| Change keys | walking and the same uses on the keyboard: A on a row, then the new key; Esc keeps the old one |
+| Camera | Camera speed, Up and down, Left and right, Aim by tilting (with a controller that can), Mouse speed (once the mouse turned the camera) |
+| Picture | Resolution, Frame rate, Edge smoothing, Glow, Sky brightness, Sky haze, HDR (on a system that offers it), Picture shape, Hearts and buttons, Button names, Full screen, GamePad picture |
+| Sound and text | Sound volume, Messages, Skip cutscenes, Language |
+| Faster Link | Running and swimming, Climbing, Sliding, Pushing, Sailing, Sailing wind, Doors, Loading places, Items in a fight |
+| Save states | the slot, Keep this moment, Go back to it |
+| Mods | Choose mods, Randomizer, and the options installed mods put here |
+| More | Progress, Achievements, Link's name, Jump button, Quit the game |
 
-A row stands for the settings below it, so both always show the same value; a value the row has no word for keeps
-working and shows as the first choice. Which setting went where and why: [settings-verdicts.md](settings-verdicts.md).
+A row stands for the settings below it; a value the row has no word for keeps working and shows as the nearest choice.
+Targeting, the gyroscope and the button names are the save file's own options and travel with it. Which setting went
+where and why: [settings-verdicts.md](settings-verdicts.md).
 
-## What is on the developer tabs
+**Resolution** on Auto draws the pixels the window really has and follows it when it is resized
+(`runtime/src/gfx/auto_resolution.h`). Settings that only a developer needs are not on these pages and a value saved for
+one is not in effect unless `developerPages=1`; the list is `kPortsOwn` in `runtime/src/player_settings.h`.
+
+### Faster Link
+
+Every speed is an amount: **Original**, then in steps of a quarter up to 3x (running 4x). Doors and loading go in whole
+steps to 4x, and doors can also open by themselves as Link walks up (**Walk through**).
+
+| Row | What it speeds up | Settings |
+|---|---|---|
+| Running and swimming | while the left stick is held in | `mod.move-speed.land`, `.swim` |
+| Climbing | ladders, ivy, moving along a ledge by the hands | `mod.ladder-speed.factor`, `mod.ivy-speed.factor`, `mod.hang-speed.factor` |
+| Sliding | sliding down slopes, sidling along walls and narrow ledges | `mod.sidle-speed.factor` |
+| Pushing | pushing and pulling blocks | `mod.push-speed.factor` |
+| Sailing | both sails | `mod.sail-speed.normal`, `.swift` |
+| Doors | the scenes of doors | `mod.quick-doors.times`, `.mode` |
+| Loading places | the picture closing and opening again | `mod.fast-scenes.times` |
+
+A row at Original switches its mods off. Settings from before the amounts carry over: a speed keeps its value, and doors
+and loading that were on run at 4x, as they did.
+
+## The item page's arrow
+
+The item menu's yellow arrow at the edge turns to the second page of items. The original does that by touch or by moving
+the cursor onto the arrow; here **ZR** turns to the second page and **ZL** back, from any item, and the arrow shows the button by
+its name on the controller in use. `runtime/src/mods/item_page_turn.cpp`: it runs after each step of the two pages' own
+state functions (`0268F790`, `02690AE4`) and makes the call the arrow makes (`0268EC54`).
+
+## The window with the mods
+
+**Choose mods** and **Randomizer** open a window over the game with those two tabs; B or Esc goes back. Every other tab of
+it is for developers: `developerPages=1` in settings.ini or `WWHD_DEVELOPER_PAGES=1`.
+
+## How it works
+
+- `runtime/src/mods/game_settings_page.h`: the page (input in, drawing out). `player_menu.cpp`: the pages and rows.
+  `game_settings_text.h`: their French, German, Italian and Spanish; other languages show English.
+- `runtime/src/mods/game_settings_route.h`: the way in and out. The Options button puts the in-game UI in its ToOption
+  state; the hook on that state's execute (`0270EBA0`, `tools/recomp/hooks_options_page.txt`) keeps it there while the page
+  is up, then goes on to the Option state without a window, which gives the menu back. When no controller read comes for 30
+  steps the game's own window opens instead.
+- `runtime/src/mods/options_art.h`: the boxes, composed from the window's pictures in the game's layout archives.
+- `game_settings_page_test` checks all of it without the game. `WWHD_TEST_SETTINGS_PAGE=<page>` opens on a page and
+  `WWHD_TEST_GAME_SETTINGS_SHOTS=1` takes a screenshot after each change.
+
+## The settings below the rows
+
+Mods read these by id (`wwhd_setting_get("settings.<id>")`); the developers' window shows them with the rest.
 
 - **Camera:** invert up/down, right stick up/down (Zoom (original) / Look up and down; `camera.stick-pitch`, #661) and
   zoom while holding (Off / L / ZL; `camera.zoom-hold`, #688, dimmed with Zoom),
@@ -72,8 +112,7 @@ working and shows as the first choice. Which setting went where and why: [settin
   On Android also the touch buttons and the on-screen controls.
 - **Graphics:** internal resolution, frame rate (30, 40, 60, 90, 120 or 240 fps), dynamic
   resolution, bloom, edge smoothing (FXAA), sharpening (CAS), colour saturation, sharper text, anisotropic filtering, clouds, cloud shadows and
-  full-size torchlight. They apply at once. The rest (renderer, aspect ratio, HDR, ambient occlusion
-  and more) is in the Settings window's Graphics tab.
+  full-size torchlight. They apply at once.
 - **Game:** *Change Link's name* gives the save file being played a new name of up to 16 characters.
   The game itself keeps 8: the file select shows the first 8, and so does a copy of the save in the
   original game. The whole name is kept with the save (in the port's part of `cking.sav`, which
@@ -81,9 +120,8 @@ working and shows as the first choice. Which setting went where and why: [settin
   the GreenNaugahyde Android fork.)
 - **Game:** the built-in gameplay mods that apply while the game runs: quick doors, fast scene
   changes, fast forward, instant text, no pauses in texts, jump anywhere, Deku Leaf: wave to rise, climbing, run/swim speed, enemy lock-on, quick-use items,
-  ladders, sidling, ivy, ledges, sailing speed, automatic wind. Their finer options (speeds, buttons)
-  are in the Settings window's Mods tab.
-  - *Quick doors*: Off, Faster or Walk through. Faster runs every door scene four times as fast.
+  ladders, sliding, ivy, ledges, sailing speed, automatic wind.
+  - *Quick doors*: Off, Faster or Walk through. Faster runs every door scene at the chosen speed.
     Walk through: dungeon shutters and house doors open as Link walks up, he walks through without the
     door scene and the door shuts behind him; leaving a house is quicker too. Locked doors, boss doors
     and doors with bars keep their scene, sped up as with Faster. *Walk-through doors open with A*
@@ -98,11 +136,7 @@ working and shows as the first choice. Which setting went where and why: [settin
 - **Mods:** options of your enabled mods that their authors put on the page. An option that only
   applies at the next start says so.
 
-The page uses the game's language for its own texts in English, French, German, Italian and
-Spanish. Other languages show English. Mod options show their mods' own texts.
-
 ## For mod authors
 
-To put an option on the page, add `"menu": true` to it in your manifest. See
-[mod-sdk-v2.md](mod-sdk-v2.md#package-and-install) for the optional `"section"` and `"live"` fields. Mods
-can read the page's port settings with `wwhd_setting_get("settings.<id>")`.
+To put an option on the **Mods** page, add `"menu": true` to it in your manifest. See
+[mod-sdk-v2.md](mod-sdk-v2.md#package-and-install) for the optional `"section"` and `"live"` fields.

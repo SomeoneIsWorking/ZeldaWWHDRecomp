@@ -69,7 +69,7 @@ uint32_t quick_use_ready_item_trigger(Cpu* c, uint32_t link, uint32_t native_tri
 void quick_use_reset();  // drop transient/pending input on capture, focus loss and savestates
 bool quick_doors();
 void set_quick_doors(bool on);
-// Quick doors' mode: Faster (door scenes run four times as fast) or Walk through (walk_doors.cpp: dungeon
+// Quick doors' mode: Faster (door scenes run door_speed() times as fast) or Walk through (walk_doors.cpp: dungeon
 // shutters and house doors open as Link comes near, he walks through himself, no door scene; the door scenes
 // that still run, such as locked doors, run fast as in Faster)
 enum DoorMode { kDoorFaster = 0, kDoorWalk = 1 };
@@ -95,6 +95,11 @@ private:
 bool walk_doors_hold(uint32_t proc);
 bool fast_scenes();
 void set_fast_scenes(bool on);
+// how many times as fast doors and scene changes run while their mod is on (1..4, whole)
+float door_speed();
+void set_door_speed(float times);
+float scene_speed();
+void set_scene_speed(float times);
 // Instant text and No pauses in texts (instant_text.cpp): message boxes show their whole text at once; the
 // waits written into texts are left out. instant_text_step: interp.cpp, around the processes' execute.
 bool instant_text();

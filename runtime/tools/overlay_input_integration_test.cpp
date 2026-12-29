@@ -44,7 +44,7 @@ namespace hostui {
  void quit(){++quits;}
  void graphics_changed(){} void post(std::function<void()> fn){fn();}
  bool fullscreen(){return false;} void set_fullscreen(bool){}
- float res_scale(){return 1;} void set_res_scale(float){}
+ float res_scale(){return 1;} void set_res_scale(float){} bool res_scale_auto(){return false;}
  int drc_mode(){return 0;} void set_drc_mode(int){} bool drc_shown(){return true;} void show_drc(bool){}
  void set(const char*,const std::string&){}
 }

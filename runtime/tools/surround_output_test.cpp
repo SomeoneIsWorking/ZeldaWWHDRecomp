@@ -26,7 +26,6 @@ void set(const char *, const std::string &) {}
 } // namespace hostui
 namespace mods {
 bool fast_forward_mute() { return false; }
-bool fast_forward_skipping() { return false; }
 } // namespace mods
 namespace remote_pad {
 bool audio_wanted() { return false; }

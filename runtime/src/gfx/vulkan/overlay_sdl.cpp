@@ -15,7 +15,7 @@
 #include "t60/t60.h"  // (Frame rate: true logic, saved as t60Steps)
 #endif
 #include "framegen.h"
-#include "mods/player_menu.h"
+#include "player_settings.h"
 #include "overlay/hostui.h"
 #include "platform/host.h"
 #include "platform/perf_hint.h"
@@ -44,6 +44,7 @@ namespace {
 std::mutex g_mu;
 std::vector<std::function<void()>> g_posted;
 std::map<std::string, std::string> g_values;
+std::map<std::string, std::string> g_aside;  // saved, not in effect (player_settings.h)
 bool g_loaded = false;
 // Missing keys mean never chosen. Legacy keys are retained as player choices;
 // incidental PiP saves must never materialize an automatic mode default.
@@ -67,6 +68,12 @@ void load_locked() {
         size_t eq = line.find('=');
         if (eq != std::string::npos) g_values[line.substr(0, eq)] = line.substr(eq + 1);
     }
+    const char* env = getenv("WWHD_DEVELOPER_PAGES");
+    const std::string developer = env ? env : g_values.count("developerPages") ? g_values["developerPages"] : "0";
+    if (!developer.empty() && developer != "0") return;
+    player_settings::carry_over(g_values);
+    g_aside = player_settings::set_aside(g_values);
+    for (const auto& [key, value] : g_aside) LOG("[settings] %s=%s is the port's to choose: counts with developerPages=1 only", key.c_str(), value.c_str());
 }
 void save_locked() {
     std::string p = path();
@@ -77,7 +84,9 @@ void save_locked() {
     {
         std::ofstream out(tmp, std::ios::trunc);
         out << "# Wind Waker HD settings (settings overlay, Esc or F1)\n";
-        for (auto& [k, v] : g_values) out << k << '=' << v << '\n';
+        for (auto& [k, v] : g_aside) out << k << '=' << v << '\n';
+        for (auto& [k, v] : g_values)
+            if (!g_aside.count(k)) out << k << '=' << v << '\n';
         if (!out) return;
     }
     if (!host::replace_file(tmp, p)) LOG("[settings] cannot write %s", p.c_str());
@@ -222,6 +231,7 @@ void set(const char* key, const std::string& value) {
 
 float res_scale() { return gfxvk::requested_res_scale(); }
 void set_res_scale(float s) { gfxvk::set_res_scale(s); }
+bool res_scale_auto() { return gfxvk::res_scale_auto(); }
 // the graphics options are saved as the AppKit host saves them (an option's WWHD_* variable wins and
 // is not saved)
 void graphics_changed() {
@@ -231,13 +241,14 @@ void graphics_changed() {
         if (!env_set(env)) g_values[key] = v;
     };
     char res[16];
-    snprintf(res, sizeof res, "%g", gfxvk::requested_res_scale());
+    snprintf(res, sizeof res, "%g", gfxvk::res_scale_auto() ? 0.0f : gfxvk::requested_res_scale());
     put("resScale", {"WWHD_RES_SCALE"}, res);
     put("aoMode", {"WWHD_AO_MODE", "WWHD_NO_AO_QUIRK"}, std::to_string(gfxvk::ao_mode()));
     put("aoHires", {"WWHD_AO_HIRES"}, gfxvk::ao_hires_enabled() ? "1" : "0");
     put("aniso", {"WWHD_ANISO"}, gfxvk::aniso_enabled() ? "1" : "0");
     put("bloomStrength", {"WWHD_BLOOM_STRENGTH"}, std::to_string(render::bloom_strength()));
     put("grassDistance", {"WWHD_GRASS_DISTANCE"}, std::to_string(render::grass_distance()));
+    put("skyBrightness", {"WWHD_SKY_BRIGHTNESS"}, std::to_string(render::sky_brightness()));
     put("horizonHaze", {"WWHD_HORIZON_HAZE", "WWHD_SKY_HAZE"}, std::to_string(render::horizon_haze()));
     put("cloudShadows", {"WWHD_CLOUD_SHADOWS"}, render::cloud_shadows() ? "1" : "0");
     put("fullLight", {"WWHD_FULL_LIGHT"}, render::full_light() ? "1" : "0");
@@ -302,14 +313,11 @@ bool apply_startup_fullscreen(bool saved) {
 }
 #endif
 #ifndef __ANDROID__
-// a setup that never chose a picture starts on the menu's Automatic quality and Smooth motion; saved with the next change
+// a setup that never chose a picture starts on the Auto resolution and 60 fps; saved with the next change
 void add_first_choices_locked() {
     if (path().empty()) return;  // test runs keep the plain picture
-    if (!g_values.count("resScale") && !g_values.count("dynResMin")) {
-        const auto& automatic = player_menu::kQualities[0];
-        g_values["resScale"] = std::to_string(automatic.scale);
-        g_values["dynResMin"] = std::to_string(automatic.least);
-    }
+    g_values.emplace("resScale", "0");
+    g_values.emplace("dynResMin", "0.5");  // down to half of it while the graphics chip cannot keep up
     if (!g_values.count("t60Steps") && !g_values.count("interpFps")) g_values.emplace("fps60", "1");
 }
 #endif
@@ -338,6 +346,7 @@ void load_saved_options() {
     if (saved("aniso", {"WWHD_ANISO"})) gfxvk::set_aniso(num("aniso") != 0);
     if (saved("bloomStrength", {"WWHD_BLOOM_STRENGTH"})) render::set_bloom_strength((float)num("bloomStrength"));
     if (saved("grassDistance", {"WWHD_GRASS_DISTANCE"})) render::set_grass_distance((int)num("grassDistance"));
+    if (saved("skyBrightness", {"WWHD_SKY_BRIGHTNESS"})) render::set_sky_brightness((float)num("skyBrightness"));
     if (saved("horizonHaze", {"WWHD_HORIZON_HAZE", "WWHD_SKY_HAZE"})) render::set_horizon_haze((float)num("horizonHaze"));
     if (saved("cloudShadows", {"WWHD_CLOUD_SHADOWS"})) render::set_cloud_shadows(num("cloudShadows") != 0);
     if (saved("fullLight", {"WWHD_FULL_LIGHT"})) render::set_full_light(num("fullLight") != 0);

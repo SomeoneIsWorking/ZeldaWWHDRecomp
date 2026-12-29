@@ -135,9 +135,11 @@ struct ShownTab {
     std::function<void()> draw;
     std::function<bool(int direction)> shoulder;
     std::function<bool()> shown;  // null: always
-    bool visible() const { return !shown || shown(); }
+    bool visible() const;         // shown, and one of only_tabs's
 };
 const std::vector<ShownTab>& tabs();  // the tab bar, in order (check visible() for each)
+// The tabs a player sees (overlay.cpp): while set, one that `offered` refuses is not visible. Before the first frame.
+void only_tabs(std::function<bool(const std::string& id)> offered);
 int tab_index(const std::string& id);  // in tabs(); -1 if not shown
 int builtin_tab(int index);            // kBuiltinTabs index of tabs()[index]; -1 for an added tab or out of range
 // Controller L / R on the tab bar: the visible tab after (direction +1) or before (-1) `index`, wrapping around.

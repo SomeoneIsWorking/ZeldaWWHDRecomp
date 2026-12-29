@@ -31,7 +31,7 @@
 #include <string>
 
 namespace interp { uint64_t logic_steps(); }
-namespace game_settings_page { bool page_open(); bool arrow_pane(uint32_t p); }  // (mods/game_settings_page.h)
+namespace game_settings_page { bool page_open(); }  // (mods/game_settings_page.h)
 namespace game_look { std::string pane_name(uint32_t pane); bool guest_pointer(uint32_t a); }  // (mods/game_look.h)
 namespace overlay { bool is_open(); }  // (overlay/overlay.h)
 
@@ -85,8 +85,7 @@ GameUi game_ui_now() { return read_game_ui(); }
 //   sIngameUi +0x23D                  mMenuRequested (set by Game Over; the TV cursor is drawn only at 0)
 // A receiver (cking::ui::input::Receiver, the menu's elements) as the line names it: its address, the list it
 // is linked into (+0xC: "the menu's" when it is the event manager, "unlinked" at 0), its id (+0x10), its
-// receiver vtable (+0x14), its pane's name with two parents (+0x18), and "cursor on the settings arrow" when its
-// cursor pane (+0x5C) is the settings entry arrow's (game_settings_page.cpp).
+// receiver vtable (+0x14) and its pane's name with two parents (+0x18).
 static std::string describe_receiver(uint32_t r, uint32_t events) {
     char buf[96];
     if (!r) return "none";
@@ -104,7 +103,6 @@ static std::string describe_receiver(uint32_t r, uint32_t events) {
         panes += (depth ? "<" : "") + name;
     }
     if (!panes.empty()) s += ", pane " + panes;
-    if (game_settings_page::arrow_pane(ld32(r + 0x5C))) s += ", cursor on the settings arrow";
     return s + ")";
 }
 
@@ -171,7 +169,6 @@ static void menu_cursor_watch(Cpu* c) {
     r.focus_linked = object(focus, 0x60) && ld32(focus + 0xC) == events;
     r.active = object(mgr, 0x20) ? int(ld32(mgr + 0x18)) : -1;
     r.focus = focus;
-    r.focus_on_arrow = object(focus, 0x60) && game_settings_page::arrow_pane(ld32(focus + 0x5C));
     if (trace && object(events, 0xE4)) {
         const std::string now = describe_receiver(focus, events) + ", next " + describe_receiver(ld32(events + 0x74), events);
         if (now + (menu ? "+" : "") != traced) {
@@ -193,7 +190,7 @@ static void menu_cursor_watch(Cpu* c) {
         return "[menu-cursor] the item menu is up without its selection cursor since logic step " +
                std::to_string(watch.since()) + " (issue #336): directional input " + std::to_string(r.directional) +
                ", cursor " + std::to_string(r.active) + " " + r.state + ", menu requested " + std::to_string(r.requested) +
-               ", settings arrow or page " + std::to_string(int(game_settings_page::page_open())) + "; focus " +
+               ", options page " + std::to_string(int(game_settings_page::page_open())) + "; focus " +
                describe_receiver(focus, events) + ", next " +
                describe_receiver(object(events, 0xE4) ? ld32(events + 0x74) : 0, events);
     };

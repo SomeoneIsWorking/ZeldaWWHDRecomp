@@ -22,6 +22,9 @@
 //   setBlendWHideMoveAnime (whose blend reads mNormalSpeed / mMaxNormalSpeed, so it keeps the stock
 //   blend). The field goes back right after each call, so leaving the wall (0.7 * mMaxNormalSpeed in
 //   changeWHideEndProc) and every other procedure see the stock value.
+// Sliding: procSlideFront / procSlideBack (0241B32C, 0241B578) run with mMaxNormalSpeed raised and their push scaled.
+//   A faster step can end further above the slope than autoGroundHit (023FE2F0) snaps down, so its hook brings Link
+//   within reach first. Where the slope ends the speed goes back to the stock slide's, so Link stops where he would.
 // Ship: daShip_c::procSteerMove (0247E854) computes the target speed windPower with K = 100 when the
 //   Swift Sail is in use (dComIfGp + 0x5D2C != 0, the HD check at 0247E97C) and K = 55 otherwise;
 //   site 0247EB88 multiplies it by that sail's factor, site 0247ED24 puts the stock value back
@@ -50,6 +53,9 @@ void f_02417FF4_orig(Cpu* c);  // daPy_lk_c::getLadderMoveAnmSpeed (ladders, ivy
 void f_024291E0_orig(Cpu* c);  // daPy_lk_c::getClimbMoveAnmSpeed (ivy sideways)
 void f_02427D8C_orig(Cpu* c);  // daPy_lk_c::getHangMoveAnmSpeed (along a ledge while hanging)
 void f_02427CA8_orig(Cpu* c);  // daPy_lk_c::procLadderMove
+void f_0241B32C_orig(Cpu* c);  // daPy_lk_c::procSlideFront
+void f_0241B578_orig(Cpu* c);  // daPy_lk_c::procSlideBack
+void f_023FE2F0_orig(Cpu* c);  // daPy_lk_c::autoGroundHit
 void f_02379308_orig(Cpu* c);  // daObjMovebox::Act_c::mode_wait
 void f_023AA7A4_orig(Cpu* c);  // daObjTribox::Act_c::mode_block_walk
 void f_0242A218_orig(Cpu* c);  // daPy_lk_c::setBlendWHideMoveAnime(f32)
@@ -61,6 +67,11 @@ using namespace mods::traversal;
 constexpr uint32_t kCurProc = 0x65F0;          // mCurProc
 constexpr uint32_t kFrameCtrlUnder0 = 0x5898;  // mFrameCtrlUnder[0]: rate at +0
 constexpr uint32_t kMaxNormalSpeed = 0x3C4;    // daPy_py_c::mMaxNormalSpeed (GameCube 0x2A8)
+constexpr uint32_t kNormalSpeed = 0x6A14;      // mNormalSpeed
+constexpr uint32_t kNoResetFlags = 0x3B8;      // mNoResetFlg0; bit 31: the hover boots hold him in the air
+constexpr uint32_t kPosY = 0x318;              // current.pos.y
+constexpr uint32_t kAcchFlags = 0x834;         // mAcch.m_flags; 0x20 = GROUND_HIT
+constexpr uint32_t kGroundHeight = 0x8A0;      // mAcch.m_ground_h
 constexpr uint32_t kProcTimer = 0x6916;        // mProcVar0.m34D0 (s16; GameCube 0x34D0)
 constexpr uint32_t kLadderSide = 0x69C0;       // mProcVar6.m3570 (GameCube 0x3570): which hand is up
 const uint32_t kChangeLadderMoveProc = GC(0x0242757C);  // daPy_lk_c::changeLadderMoveProc(int)
@@ -218,6 +229,43 @@ extern "C" void hook_02427D8C(Cpu* c) {
     const uint32_t link = c->r[3];
     f_02427D8C_orig(c);
     if (mods::hang_speed()) scale_getter(c, link, AnmGetter::kHang);
+}
+
+// ---- sliding down a slope (r3 = Link) ----
+namespace {
+bool on_ground(uint32_t link) { return ld32(link + kAcchFlags) & 0x20; }
+void end_fast_slide(uint32_t link, float k) {
+    st32(link + kNormalSpeed, f32_as_u32(u32_as_f32(ld32(link + kNormalSpeed)) / k));
+}
+void slide(Cpu* c, void (*original)(Cpu*)) {
+    const float k = sidle_factor();
+    if (k == 1.f) return original(c);
+    const uint32_t link = c->r[3], stock_max = ld32(link + kMaxNormalSpeed);
+    const uint32_t raised = f32_as_u32(u32_as_f32(stock_max) * k);
+    const float before = u32_as_f32(ld32(link + kNormalSpeed));
+    const bool grounded = on_ground(link);
+    st32(link + kMaxNormalSpeed, raised);
+    original(c);
+    if (ld32(link + kMaxNormalSpeed) == raised) st32(link + kMaxNormalSpeed, stock_max);
+    if (is_slide_proc(ld32(link + kCurProc))) {
+        const float after = u32_as_f32(ld32(link + kNormalSpeed));
+        st32(link + kNormalSpeed, f32_as_u32(slide_speed(before, after, u32_as_f32(stock_max), k)));
+    } else if (grounded) {  // (in the air autoGroundHit's hook did it)
+        end_fast_slide(link, k);
+    }
+}
+}  // namespace
+extern "C" void hook_0241B32C(Cpu* c) { slide(c, f_0241B32C_orig); }
+extern "C" void hook_0241B578(Cpu* c) { slide(c, f_0241B578_orig); }
+extern "C" void hook_023FE2F0(Cpu* c) {
+    const uint32_t link = c->r[3];
+    const float k = sidle_factor();
+    if (k == 1.f || !is_slide_proc(ld32(link + kCurProc))) return f_023FE2F0_orig(c);
+    const float ground = u32_as_f32(ld32(link + kGroundHeight));
+    if (!on_ground(link) && !(ld32(link + kNoResetFlags) >> 31) && slide_keeps_ground(u32_as_f32(ld32(link + kPosY)) - ground, k))
+        st32(link + kPosY, f32_as_u32(ground + kStepDown - 0.1f));
+    f_023FE2F0_orig(c);
+    if (!on_ground(link)) end_fast_slide(link, k);
 }
 
 // ---- pushing and pulling blocks (r3 = the block) ----

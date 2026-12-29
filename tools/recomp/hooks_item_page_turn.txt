@@ -1,0 +1,3 @@
+# A button that turns the item menu's page (runtime/src/mods/item_page_turn.cpp)
+0268F790  # hdMenuMain_c::executeMainTab: the first page at rest, each step
+02690AE4  # hdMenuMain_c::executeAlternateTab: the second page at rest, each step

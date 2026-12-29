@@ -1169,7 +1169,7 @@ void handle_event(const SDL_Event& event){
     !text_entry::active()&&!overlay::wants_text()){
   // a dialog in Settings closes first (as Esc closes it), then the menu
   if(overlay::dialog_open())overlay::key(kVK_Escape,event.type==SDL_EVENT_KEY_DOWN,event.key.repeat,0);
-  else if(event.type==SDL_EVENT_KEY_DOWN&&!event.key.repeat)overlay::set_open(!overlay::is_open(),overlay::OpenReason::API);
+  else if(event.type==SDL_EVENT_KEY_DOWN&&!event.key.repeat)overlay::toggle_settings();
   return;
  }
 #endif

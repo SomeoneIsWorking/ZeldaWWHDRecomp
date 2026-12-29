@@ -6,8 +6,16 @@ are also in the **Graphics** menu.
 
 ## Bloom strength
 
-Bloom is the soft glow around bright areas. 100% is the original game. Lower values give a
+Bloom is the soft glow around bright areas. 100% is the original game, 50% the value
+a new installation starts with. Lower values give a
 crisper, more saturated picture. At 0% bloom is off.
+
+## Sky brightness
+
+The sky dome's own brightness, without its clouds. The original's sky is so bright that it feeds the bloom over the whole
+picture. 100% is the original, 55% the default: the value of the Cemu graphic pack "Contrasty" with its preset "Less sky
+bloom" (CC0). `skyBrightness` in settings.ini, `WWHD_SKY_BRIGHTNESS=0..1`; Vulkan only. It is drawn with the horizon haze's
+pass (`runtime/src/gfx/vulkan/clouds.cpp` `sky_clouds_begin`), after the dome and before the clouds.
 
 ## Horizon haze
 

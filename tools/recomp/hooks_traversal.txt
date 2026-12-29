@@ -11,3 +11,6 @@
 02427D8C  # daPy_lk_c::getHangMoveAnmSpeed: along a ledge while hanging: times the hang factor
 02379308  # daObjMovebox::Act_c::mode_wait: pushing: the lean count and the length of the step it starts
 023AA7A4  # daObjTribox::Act_c::mode_block_walk: pushing: the triangular block's countdown
+0241B32C  # daPy_lk_c::procSlideFront: sliding down a slope: the push and the top speed, times the sliding factor
+0241B578  # daPy_lk_c::procSlideBack: the same, sliding backwards
+023FE2F0  # daPy_lk_c::autoGroundHit: a faster slide stays on the slope

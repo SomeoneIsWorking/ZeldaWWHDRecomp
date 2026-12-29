@@ -5,9 +5,8 @@
 // Text command is the overlay font's stand-in (the HUD layer draws it with the host font), which the
 // player saw when the page's images ran past the store's limits while scrolling.
 //
-// Scenario: the settings page with eight tabs, each tab's rows scrolled through (L / R and Up / Down),
-// then the Game progress page opened from it: its checklist parts and pages, then the map, the cursor
-// over all 49 squares in each group and with Y. The menu art is read (window, panels, tab plates), so
+// Scenario: the options page, its buttons and eight pages of rows scrolled through (Up / Down), then the Game progress page opened from it: its checklist parts and pages, then the map, the cursor
+// over all 49 squares in each group and with Y. The menu art is read (window, panels, plates), so
 // the boxes take their images as in the game.
 #include <cassert>
 #include <cstdarg>
@@ -19,6 +18,7 @@
 #include "mods/game_progress_names.h"
 #include "mods/game_progress_page.h"
 #include "mods/game_settings_page.h"
+#include "mods/options_art.h"
 
 void log_msg(const char* fmt, ...) {
     if (!std::getenv("TLOG")) return;
@@ -58,7 +58,7 @@ game_glyph::Bitmap solid(int w, int h, uint8_t v = 200) {
 
 struct Driver {
     game_look::Look look{kOwner, "test"};
-    std::vector<Handle> sheets;  // the progress page's two sheets and the two page arrows (game_settings_page.cpp)
+    std::vector<Handle> sheets;  // the progress page's two sheets (game_settings_page.cpp)
     size_t reads = 0, fallback_lines = 0;
     std::string first_fallback;
 
@@ -75,7 +75,7 @@ struct Driver {
         auto& store = guestmods::hud::store();
         store.note_pixels(0, 1.5f);  // 1080p
         const std::vector<uint8_t> px(64 * 64 * 4, 255);
-        for (int i = 0; i < 4; i++) sheets.push_back(store.create_image(kOwner, 64, 64, 256, px.data(), px.size()));
+        for (int i = 0; i < 2; i++) sheets.push_back(store.create_image(kOwner, 64, 64, 256, px.data(), px.size()));
         look.picture_handle = [this](const std::string& name) -> Handle {
             if (name == "gs:sheet:" + game_progress_page::kIconSheet) return sheets[0];
             if (name == "gs:sheet:" + game_progress_page::kMapSheet) return sheets[1];
@@ -112,38 +112,46 @@ gs::Input pad(uint32_t b) {
     return in;
 }
 
-// the settings page: eight tabs of a dozen rows, each tab's rows walked down and up
+// the options page: its buttons, then eight pages of a dozen rows, each walked down and up
 void settings_page(Driver& d) {
     gs::Page page;
     page.measure = measure;
-    std::vector<std::string> tabs = {"Camera", "Controls", "Graphics", "Audio", "Game", "Mods", "Help", "Online"};
-    auto rows_of = [](int tab) {
+    auto rows_of = [](int number) {
         std::vector<gs::Row> rows;
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < (number ? 12 : 8); i++) {
             gs::Row r;
-            r.id = "t" + std::to_string(tab) + "r" + std::to_string(i);
-            r.label = "Setting " + std::to_string(i + 1) + " of tab " + std::to_string(tab + 1);
-            r.value = i % 3 == 0 ? "On" : std::to_string(10 * i + tab);
-            r.toggle = i % 3 == 0, r.on = i % 2, r.number = !r.toggle;
-            r.help = "What setting " + std::to_string(i + 1) + " does (tab " + std::to_string(tab + 1) + ").";
+            r.id = "p" + std::to_string(number) + "r" + std::to_string(i);
+            r.label = "Setting " + std::to_string(i + 1) + " of page " + std::to_string(number);
+            r.action = number == 0, r.number = !r.action;
+            if (r.number) r.value = std::to_string(10 * i + number);
+            r.help = "What setting " + std::to_string(i + 1) + " does (page " + std::to_string(number) + ").";
             rows.push_back(r);
         }
         return rows;
     };
-    page.show(int(tabs.size()));
-    auto frame = [&](uint32_t b) {
-        const auto rows = rows_of(page.tab());
-        page.input(pad(b), rows, int(tabs.size()));
-        page.tick(1 / 30.0f);
-        d.publish(page.draw(rows, tabs));
-    };
-    frame(0);
-    for (int round = 0; round < 2; round++)
-        for (size_t t = 0; t < tabs.size(); t++) {
-            for (int i = 0; i < 12; i++) frame(gs::kPadDown), frame(0);
-            for (int i = 0; i < 12; i++) frame(gs::kPadUp), frame(0);
-            frame(gs::kPadR), frame(0);
-        }
+    page.show();
+    for (int number = 0; number < 9; number++) {
+        const auto rows = rows_of(number);
+        const auto frame = [&](uint32_t b) {
+            page.input(pad(b), rows);
+            page.tick(1 / 30.0f);
+            // the window's own boxes with the item menu's in their place, as the driver has it without the window's pictures
+            std::vector<Command> out;
+            for (Command c : page.draw(rows)) {
+                if (c.kind == Command::Picture && c.text.starts_with("op:")) {
+                    const std::string other = options_art::stand_in(c.text.substr(0, c.text.find('@')));
+                    if (other.empty()) continue;
+                    c.text = other + c.text.substr(c.text.find('@'));
+                }
+                out.push_back(std::move(c));
+            }
+            d.publish(std::move(out));
+        };
+        page.select(0);
+        frame(0);
+        for (int i = 0; i < 12; i++) frame(gs::kPadDown), frame(0);
+        for (int i = 0; i < 12; i++) frame(gs::kPadUp), frame(0);
+    }
 }
 
 // the Game progress page from a save with a few things found, every view, part, page and square

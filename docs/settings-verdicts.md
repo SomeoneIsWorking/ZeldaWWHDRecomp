@@ -12,21 +12,21 @@ decided yet.
 
 | Setting | Verdict | Becomes |
 |---|---|---|
-| Internal resolution | Keep | Picture quality: Automatic, Sharper, Longer battery |
-| Frame rate | Keep | Movement: Smooth, Original (30 a second) |
+| Internal resolution | Keep | Resolution: Auto (the window's pixels) and fixed sizes |
+| Frame rate | Keep | Frame rate |
 | Aspect ratio | Keep | Picture shape: Fill the screen, Original 16:9 |
-| Dynamic resolution | Auto | part of Picture quality |
-| Grass draw distance | Auto | part of Picture quality |
-| Anisotropic filtering | Auto | part of Picture quality |
-| Edge smoothing (FXAA) | Auto | part of Picture quality |
+| Dynamic resolution | Auto | the port's own value |
+| Grass draw distance | Auto | the port's own value |
+| Anisotropic filtering | Auto | the port's own value |
+| Edge smoothing (FXAA) | Keep | Edge smoothing |
 | Sharper text | Auto | on |
-| Ambient occlusion | Auto | part of Picture quality |
-| Full-size occlusion depth | Auto | part of Picture quality |
-| Full-size torchlight | Auto | part of Picture quality |
+| Ambient occlusion | Auto | the port's own value |
+| Full-size occlusion depth | Auto | the port's own value |
+| Full-size torchlight | Auto | the port's own value |
 | Constrain HUD to aspect ratio | Auto | follows the picture shape |
 | Variable refresh display | Auto | read from the display |
 | Keep game speed | Auto | on |
-| HDR output | Auto | on when the display has it on |
+| HDR output | Keep | HDR, where the system offers it |
 | SDR curve in HDR | Auto | |
 | HDR format | Auto | |
 | Paper white | Auto | read from the display |
@@ -42,8 +42,8 @@ decided yet.
 | Record graphics on a second thread | Auto | |
 | Smooth frame pacing | Auto | |
 | Gameplay field of view | Out | |
-| Bloom strength | Out | |
-| Horizon haze | Out | |
+| Bloom strength | Keep | Glow |
+| Horizon haze | Keep | Sky haze, beside Sky brightness |
 | Clouds | Out | the original ones |
 | Cloud shadows | Out | |
 | Sharpening (CAS) | Out | |
@@ -102,7 +102,7 @@ decided yet.
 |---|---|---|
 | Button prompts | Keep | Button pictures: Automatic, Xbox, PlayStation, Nintendo |
 | Face-button layout | Keep | A and B: As printed, Swapped |
-| Bindings | Keep | Change buttons |
+| Bindings | Keep | Change buttons, Change keys |
 | Invert camera up/down | Keep | Camera up and down: Normal, Reversed |
 | Invert camera left/right | Keep | Camera left and right: Normal, Reversed |
 | Camera speed | Keep | Camera speed: Slow, Normal, Fast |
@@ -154,11 +154,11 @@ decided yet.
 | First-person shortcut | Out | |
 | Enemy lock-on: on, range, cycling | Out | |
 | Quick-use locked items | Keep | Use items while locked on |
-| Run and swim speed | Keep | Running and swimming: Fast, Original |
+| Run and swim speed | Keep | Running and swimming: an amount, from Original |
 | Run boost time, cooldown, bar | Out | |
-| Ladder, sidle, ivy, ledge and climbing speed | Keep | Climbing: Fast, Original |
-| Sailing speed, Swift Sail speed | Keep | Sailing: Fast, Original |
-| Pushing and pulling speed | Keep | Pushing: Fast, Original |
+| Ladder, sidle, ivy, ledge and climbing speed | Keep | Climbing: an amount, from Original |
+| Sailing speed, Swift Sail speed | Keep | Sailing: an amount, from Original |
+| Pushing and pulling speed | Keep | Pushing: an amount, from Original |
 | Jump anywhere, double jump, no automatic jumps | Out | |
 | Deku Leaf: wave to rise, height | Out | |
 | Item ring | Out | |
@@ -180,19 +180,15 @@ decided yet.
 | Achievement pop-up, jingle, earn with cheats, reset | Out | |
 | Change Link's name | Out | |
 | Link's look and colours | Out | |
-| Save states: slots, full states, save path | Out | |
+| Save states: slots | Keep | Save states (2026-12-29) |
+| Save states: full states, save path | Out | |
 | Save folder, open folders, bug-report copy | Out | |
 | Mod profiles, list source, code mods, GameCube source | Out | |
 | Story system | Out | |
-| Randomizer | Out | |
+| Randomizer | Keep | inside Mods (2026-12-29) |
 | World editor | Out | |
 | About, credits and licences | Out | a page of its own from the title screen |
 
 ## The menu
 
-- **Options**: Picture, Controls, Gameplay, Sound volume, Language, Progress, Mods (if any), Quit the game.
-- **Picture**: Picture quality, Movement, Picture shape, Hearts and buttons, Full screen (desktop).
-- **Controls**: Button pictures, A and B, Change buttons, Camera up and down, Camera left and right, Camera speed,
-  Vibration, Aim by tilting and Mouse speed (only with that hardware).
-- **Gameplay**: Skip cutscenes, Text, Doors and loading, Faster actions, Sailing wind, Use items while locked on.
-- **Faster actions**: Climbing, Pushing, Sailing, Running and swimming.
+The pages as built: [settings-page.md](settings-page.md).

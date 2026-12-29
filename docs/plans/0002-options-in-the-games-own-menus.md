@@ -102,8 +102,12 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
   82 with the faster boat as well.
 - Aiming by tilting and mouse speed are on Controls, each only with that hardware. Quit has no empty value box, and the
   help line is about as large as the rows (asked on 2026-12-22, for a handheld screen).
-- Not in it yet: save states and the randomizer are still only in the overlay window,
-  which Esc or holding Select opens, so that window cannot be closed off from players yet.
+- 2026-12-29: the options stand in the place of the game's Options window, in its look, and the page left of the items is
+  gone. The game's own options are on the same pages (its Controller choice is left out: the port sees by itself which pad
+  is used). Save states have a page. The settings window keeps only the mod list and the randomizer for players, opened
+  from the Mods page.
+- 2026-12-29: every faster option is an amount. **Sliding** covers slides down slopes and sidling along walls and narrow
+  ledges; ladders are part of Climbing.
 
 - The settings are listed with proposed verdicts in [settings-verdicts.md](../settings-verdicts.md), waiting for a
   decision together with the first menu design.

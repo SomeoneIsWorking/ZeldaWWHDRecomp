@@ -1856,7 +1856,7 @@ extern "C" void hook_025A4204(Cpu* c) {
 // job needs the same lock to set the flag. While a cutscene is skipped, where this wait is most of a step, the flag is
 // read without it.
 extern "C" void hook_027F9994(Cpu* c) {
-    if (!mods::cutscene_skip_view().skipping) return f_027F9994_orig(c);
+    if (!mods::cutscene_skipping()) return f_027F9994_orig(c);
     constexpr uint32_t kLock = 0x1C, kSignal = 0x2E0, kWork = 0x368, kDone = 0x388;
     const uint32_t queue = c->r[3], signal = ld32(queue + kSignal);
     guest_call(c, ld32(ld32(signal + 0xC) + 0x1C), {signal, queue + kWork, 0});

@@ -1,20 +1,13 @@
-// The game-style settings page of the item menu (prototype, p9-gamesettings; idea from the
-// GreenNaugahyde Android fork 0.9.6+, whose options page slides in left of the item page; this is
-// our own implementation, drawn from C++ on every platform). Pure code: input in, draw commands
-// out; the driver (game_settings_page.cpp) reads the game's state, plays the menu sounds, applies
-// the changes (game_settings.h) and hands the commands to the HUD layer, which draws them with the
-// game's font and window art (story_notebook_font.h / story_notebook_style.h), read at run time from
-// the player's game.
+// The port's options page: what the item menu's Options button opens, in the look and the measures of the game's own
+// Options window (SequenceOption_00, options_art.h). Pure code: input in, draw commands out; the driver
+// (game_settings_page.cpp) stands in for the game's window, plays the menu sounds, applies the changes (game_settings.h)
+// and hands the commands to the HUD layer.
 //
-//   Closed  over the item menu's items page: a page arrow at the left edge (the mirror of the game's
-//           own arrow to the right page). A tap / click, or A / Left once focused, slides the page in.
-//   Open    the tabs (L / R), one row per setting (Up / Down, the left stick too, with repeat), Left /
-//           Right change the value (a toggle follows the direction, a number steps), A toggles or steps
-//           up, B, + or a tap on the right page arrow slide the page back out to the items. Up from the
-//           first row puts the cursor on the tab row (as on the game's pages with a row of plates above
-//           a list): Left / Right there go from tab to tab, Down or A back to the tab's rows. Touch:
-//           a tap on a tab shows it, a tap on a row selects it, a tap on its value changes it (left
-//           half of a number: down).
+//   A list    a label and its value on a plate; Up / Down (the left stick too, with repeat), Left / Right change the
+//             value (a number steps), A steps on, or opens the row's page.
+//   Buttons   a page of nothing but buttons (the first one) shows them in two columns, as the item menu's own.
+//   B goes back a page, and from the first one closes; + closes. Touch: a tap on a row selects it, on its value changes
+//   it (left half: down), on a button opens it, on a prompt does what it says.
 // Coordinates: a 1280 x 720 page (fit_to_screen scales it to the GamePad's 854 x 480).
 #pragma once
 #include <algorithm>
@@ -39,23 +32,23 @@ using guestmods::hud::Command;
 inline constexpr uint32_t kPadA = 0x8000, kPadB = 0x4000, kPadUp = 0x0200, kPadDown = 0x0100, kPadLeft = 0x0800,
                           kPadRight = 0x0400, kPadL = 0x0020, kPadR = 0x0010, kPadZL = 0x0080, kPadPlus = 0x0008;
 
-// geometry (1280 x 720)
-inline constexpr float kWinX = 70, kWinY = 34, kWinW = 1060, kWinH = 652;
-inline constexpr float kRowX = kWinX + 60, kRowY = kWinY + 122, kRowW = kWinW - 120, kRowH = 56;
-inline constexpr float kHelpSize = 27;  // read on a handheld too: about the rows' size
-inline constexpr unsigned kRowsShown = 7;
-inline constexpr float kTabY = kWinY + 30, kTabH = 50;  // the tab row
-inline constexpr float kValueW = 300, kValueX = kRowX + kRowW - kValueW - 10;
-// The page arrows: the game's own right arrow (its place and size; the driver reads them from the item
-// screen, these are the USA layout's), ours its mirror at the left edge (closed), and while the page is
-// open the arrow back to the items where the game's right arrow is (which is hidden then).
-struct ArrowPlace { float x = 1230, y = 360, w = 80, h = 160; };
-inline constexpr float kArrowSlop = 24;
+// The game's window in page units: the window, the ribbon with the help, the labels' right edge, the plates' middle
+inline constexpr float kWinX = 85, kWinY = 22, kWinW = 990, kWinH = 646;
+inline constexpr float kRibbonX = 224, kRibbonY = 529, kRibbonW = 910, kRibbonH = 174, kHelpW = 850, kHelpX = 679, kHelpY = 621;
+inline constexpr float kLabelX = 466, kLabelW = 352, kPlateX = 770, kPlateW = 340, kPlateH = 89;
+inline constexpr float kLabelSize = 40, kValueSize = 38, kHelpSize = 32, kTitleSize = 36, kPromptSize = 28;
+// five rows where the game's window has four, a little closer together
+inline constexpr unsigned kRowsShown = 5;
+inline constexpr float kRowY = 138, kRowPitch = 72, kRowScale = 0.82f, kUpY = 72, kDownY = 490, kSideArrow = 240;
+// the buttons' two columns
+inline constexpr int kColumns = 2, kMostButtons = 8;
+inline constexpr float kButtonX[kColumns] = {345, 815}, kButtonY = 152, kButtonPitch = 90, kButtonW = 400;
+inline constexpr float kPromptX = 1181, kPromptAY = 48, kPromptBY = 116;
 inline constexpr float kTapSlop = 24;
 
-// the game's menu ink and paper (as the notebook's window)
 inline constexpr uint32_t kInk = 0x003800FF, kInkSoft = 0x3C6B2EFF, kInkDim = 0x7C8A6CFF, kWhite = 0xFFFFFFFF,
                           kRule = 0xA9D08AFF, kArrowFill = 0x2F7A16FF, kArrowRim = 0xF4FFE4FF;
+inline constexpr uint32_t kLabelEdge = 0x5E9A3CFF, kPlateInk = 0x0A5A0AFF, kPlateGlow = 0xC8F0A8FF, kPromptEdge = 0x1E6FD0FF;
 
 inline const std::string kBold = story_notebook::font::kBold;
 inline std::string bold(const std::string& s) { return kBold + s; }
@@ -63,8 +56,9 @@ inline std::string bold(const std::string& s) { return kBold + s; }
 // One row as the driver gives it (from game_settings.h)
 struct Row {
     std::string id, label, value, help;
-    bool number = false, toggle = false, choice = false, action = false, submenu = false, on = false, enabled = true;
-    bool stepped() const { return number || choice; }  // Left / Right step it (chevrons on its plate)
+    bool number = false, toggle = false, choice = false, action = false, submenu = false, enabled = true;
+    bool stepped() const { return number || choice; }        // Left / Right step it
+    bool button() const { return action && value.empty(); }  // its label stands on the plate
 };
 
 struct Input {
@@ -73,7 +67,6 @@ struct Input {
     bool touch = false;
     float x = 0, y = 0;    // page coordinates
     float dt = 0;          // seconds since the last input
-    bool arrow_focused = false; // reaching the arrow is a separate stop; a fresh A / Left turns the page
 };
 
 enum class Sound : uint8_t { None, Cursor, Change, Decide, Cancel, Tab, Open, Close, Blocked };
@@ -93,268 +86,112 @@ inline bool near(float x, float y, float cx, float cy, float r) { return (x - cx
 class Page {
 public:
     float (*measure)(const std::string& text, float size) = nullptr;  // the game's font, when loaded
-    ArrowPlace game_arrow;  // the game's right page arrow
-    bool nested = false;    // the page was opened from another one: B goes back to it, + closes
+    bool nested = false;  // the page was opened from another one: B goes back to it, + closes
     // the page's own words (the driver translates them: game_settings_text.h)
-    struct Texts { std::string title = "Settings", change = "Change", back = "Back", tabs = "L / R: tabs"; } texts;
-
-    float entry_x() const { return 1280 - game_arrow.x; }
-    bool on_arrow(float x, float y, bool entry) const {
-        return inside(x, y, (entry ? entry_x() : game_arrow.x) - game_arrow.w / 2 - kArrowSlop, game_arrow.y - game_arrow.h / 2 - kArrowSlop, game_arrow.w + 2 * kArrowSlop,
-                      game_arrow.h + 2 * kArrowSlop);
-    }
+    struct Texts { std::string title = "Options", change = "Change", back = "Close"; } texts;
 
     bool open() const { return open_; }
-    // the page, or its slide out, is on screen
-    bool shown() const { return open_ || slide_ > 0.0f; }
-    int tab() const { return tab_; }
+    bool shown() const { return open_ || fade_ > 0.0f; }  // the page, or its fade out, is on screen
     int selected() const { return selected_; }
-    bool on_tabs() const { return on_tabs_; }  // the cursor is on the tab row (Up from the first row)
 
-    void show(int tabs) {
-        open_ = true, tab_ = std::clamp(tab_, 0, std::max(0, tabs - 1)), held_ = ~0u;  // a button or stick direction held now acts only after its release
-        touch_ = false, on_tabs_ = false;
-    }
+    void show() { open_ = true, touch_ = false, hold_buttons(); }
     void hide() { open_ = false; }
-    void set_tab(int tab) { tab_ = tab, selected_ = 0, top_ = 0, on_tabs_ = false; }
+    void gone() { open_ = false, fade_ = 0; }  // at once: the screen under it is another one
     void select(int row) { selected_ = std::max(0, row), top_ = 0, glide_ = 1; }
-    // buttons and stick directions held now act only after their release (a page opened from a row closed with them)
+    // buttons and stick directions held now act only after their release
     void hold_buttons() { held_ = ~0u; }
 
-    // A / Left on the focused arrow turns the page. Reaching it is handled by EntryFocus,
-    // after the game has received Left. Touch and swipes keep their existing behaviour.
-    bool entry(const Input& in) {
-        uint32_t buttons = in.buttons;
-        if (in.lx < -0.5f) buttons |= kPadLeft;  // the stick as the cross
-        const uint32_t pressed = buttons & ~prev_;
-        prev_ = buttons;
-        const bool was_touch = touch_;
-        bool tap = false;
-        track_touch(in, tap);
-        if (in.touch && !was_touch) swipe_ = on_arrow(in.x, in.y, true), swipe_dx_ = 0, swipe_v_ = 0;
-        if (swipe_ && in.touch) {
-            const float dx = std::max(0.0f, in.x - down_x_);
-            if (in.dt > 0) swipe_v_ = (dx - swipe_dx_) / in.dt;
-            swipe_dx_ = dx;
-            slide_ = std::clamp(dx / (kWinX + kWinW + 100), 0.0f, 1.0f);  // the page follows the finger
-            return false;
-        }
-        if (swipe_ && !in.touch) {  // let go
-            swipe_ = false;
-            if (swipe_dx_ > 320 || (swipe_v_ > 1500 && swipe_dx_ > 40)) return true;
-            if (tap && on_arrow(in_x_, in_y_, true)) return true;
-            return false;  // (the page slides back: shown() until it is out)
-        }
-        return in.arrow_focused && (pressed & (kPadA | kPadLeft));
+    static bool buttons(const std::vector<Row>& rows) {
+        return !rows.empty() && rows.size() <= size_t(kMostButtons) && std::all_of(rows.begin(), rows.end(), [](const Row& r) { return r.button(); });
     }
-    void cancel_entry() { touch_ = swipe_ = false; if (!open_) slide_ = 0; }
-    bool swiping() const { return swipe_; }
 
-    Action input(const Input& in, const std::vector<Row>& rows, int tabs) {
+    Action input(const Input& in, const std::vector<Row>& rows) {
         Action act;
         uint32_t stick = 0;  // the stick as the cross
         if (in.ly > 0.5f) stick |= kPadUp;
         if (in.ly < -0.5f) stick |= kPadDown;
         if (in.lx < -0.5f) stick |= kPadLeft;
         if (in.lx > 0.5f) stick |= kPadRight;
-        held_ &= in.buttons | stick;  // buttons and stick directions held at the opening are ignored until released
-        const uint32_t live = in.buttons & ~held_;
-        const uint32_t pressed = live & ~prev_;
+        held_ &= in.buttons | stick;
+        const uint32_t live = in.buttons & ~held_, pressed = live & ~prev_;
         prev_ = live;
         const int count = int(rows.size());
         selected_ = count ? std::clamp(selected_, 0, count - 1) : 0;
-        // the cross and the stick, with the menus' repeat (0.35 s, then every 0.12 s)
-        uint32_t dirs = (live | (stick & ~held_)) & (kPadUp | kPadDown | kPadLeft | kPadRight);
+        const uint32_t fire = repeated((live | (stick & ~held_)) & (kPadUp | kPadDown | kPadLeft | kPadRight), in.dt);
+        if (pressed & kPadPlus) return close(act);
+        if (pressed & kPadB) return leave(act);
+        const bool grid = buttons(rows);
+        if (count) {
+            const Row& row = rows[size_t(selected_)];
+            const int step = grid ? kColumns : 1;
+            if (fire & kPadUp) move(act, selected_ - step, count);
+            else if (fire & kPadDown) move(act, selected_ + step, count);
+            else if (grid && (fire & kPadLeft) && selected_ % kColumns > 0) move(act, selected_ - 1, count);
+            else if (grid && (fire & kPadRight) && selected_ % kColumns < kColumns - 1) move(act, selected_ + 1, count);
+            else if (!grid && (fire & (kPadLeft | kPadRight)) && !row.action) change(act, row, (fire & kPadLeft) ? -1 : +1);
+            else if (pressed & kPadA) change(act, row, row.stepped() ? +1 : 0);
+        }
+        if (selected_ < int(top_)) top_ = unsigned(selected_);
+        if (selected_ >= int(top_ + kRowsShown)) top_ = unsigned(selected_) - kRowsShown + 1;
+        if (track_touch(in)) tapped(act, rows, grid);
+        return act;
+    }
+
+    void tick(float dt) {
+        fade_ = std::clamp(fade_ + (open_ ? dt : -dt) / 0.16f, 0.0f, 1.0f);
+        time_ += dt, glide_ = std::min(1.0f, glide_ + dt / 0.10f);
+    }
+
+    std::vector<Command> draw(const std::vector<Row>& rows) const {
+        std::vector<Command> out;
+        out.push_back(rect(0, 0, 1280, 720, 0x101810A8));
+        out.push_back(box("op:window", kWinX, kWinY, kWinW, kWinH));
+        out.push_back(box("op:face", 129, 554, 80, 70));
+        out.push_back(box("op:ribbon", kRibbonX, kRibbonY, kRibbonW, kRibbonH));
+        edged(out, kWinX + 62, kUpY, kTitleSize, texts.title, 420, Align::Left, kLabelEdge);
+        if (buttons(rows)) draw_buttons(out, rows);
+        else draw_list(out, rows);
+        if (!rows.empty()) {
+            const std::vector<std::string> lines = wrap(rows[size_t(std::min<int>(selected_, int(rows.size()) - 1))].help, kHelpSize, kHelpW, 3);
+            const float line_h = lines.size() > 2 ? 38 : 41;
+            for (size_t i = 0; i < lines.size(); i++)
+                edged(out, kHelpX, kHelpY + line_h * (float(i) - float(lines.size() - 1) / 2), kHelpSize, lines[i], kHelpW, Align::Middle, 0x4E8A34FF, 1);
+        }
+        prompt(out, kPromptAY, true, texts.change);
+        prompt(out, kPromptBY, false, texts.back);
+        const float shown = ease_out(fade_);
+        for (Command& c : out) {
+            c.rgba = (c.rgba & 0xFFFFFF00u) | uint32_t(std::lround(float(c.rgba & 0xFF) * shown));
+            if (c.w < 1280) c.y += (1 - shown) * 24;
+        }
+        return out;
+    }
+
+private:
+    enum class Align : uint8_t { Left, Middle, Right };
+    bool open_ = false;
+    int selected_ = 0;
+    unsigned top_ = 0;
+    uint32_t prev_ = 0, held_ = 0, dirs_ = 0;
+    float repeat_ = 0, time_ = 0, fade_ = 0, glide_ = 1, glide_from_ = 0;
+    bool touch_ = false;
+    float down_x_ = 0, down_y_ = 0, in_x_ = 0, in_y_ = 0;
+
+    uint32_t repeated(uint32_t dirs, float dt) {  // the menus' repeat (0.35 s, then every 0.12 s)
         uint32_t fire = dirs & ~dirs_;
-        const uint32_t dirs_before = dirs_;
         if (dirs && dirs == dirs_) {
-            repeat_ += in.dt;
+            repeat_ += dt;
             if (repeat_ >= 0.35f) fire = dirs, repeat_ -= 0.12f;
         } else {
             repeat_ = 0;
         }
         dirs_ = dirs;
-        if (pressed & kPadPlus) return close(act);
-        if (pressed & kPadB) return leave(act);
-        if ((pressed & (kPadL | kPadR)) && tabs > 1) {
-            tab_ = (tab_ + ((pressed & kPadR) ? 1 : tabs - 1)) % tabs, selected_ = 0, top_ = 0, turn_ = 0;
-            act.sound = Sound::Tab;
-            return act;
-        }
-        if (tabs <= 1) on_tabs_ = false;
-        if (on_tabs_) {  // the tab row: Left / Right the tabs (no wrap, as a cursor), Down or A the tab's rows
-            if ((fire & kPadLeft) && tab_ > 0) tab_--, selected_ = 0, top_ = 0, turn_ = 0, act.sound = Sound::Tab;
-            else if ((fire & kPadRight) && tab_ + 1 < tabs) tab_++, selected_ = 0, top_ = 0, turn_ = 0, act.sound = Sound::Tab;
-            else if (((fire & kPadDown) || (pressed & kPadA)) && count) {
-                on_tabs_ = false, selected_ = 0, top_ = 0, glide_ = 1;
-                act.sound = (pressed & kPadA) ? Sound::Decide : Sound::Cursor;
-            }
-        }
-        auto move = [&](int d) {
-            if (!count) return;
-            const int next = std::clamp(selected_ + d, 0, count - 1);
-            if (next != selected_) {
-                glide_from_ = row_y(selected_), glide_ = 0, selected_ = next, act.sound = Sound::Cursor;
-            }
-        };
-        if (!on_tabs_ && act.sound == Sound::None) {  // the rows (not when the tab row took this read's push)
-            if ((fire & kPadUp) && selected_ == 0 && tabs > 1) {
-                // Up from the first row: the tab row (a fresh push; a held Up's repeat stops at the first row)
-                if (!(dirs_before & kPadUp)) on_tabs_ = true, act.sound = Sound::Cursor;
-            } else if (fire & kPadUp) move(-1);
-            else if (fire & kPadDown) move(+1);
-            else if ((fire & (kPadLeft | kPadRight)) && count && !rows[selected_].action)  // (an action takes A only)
-                change(act, rows[selected_], (fire & kPadLeft) ? -1 : +1);
-            else if ((pressed & kPadA) && count) change(act, rows[selected_], rows[selected_].stepped() ? +1 : 0);
-        }
-        if (selected_ < int(top_)) top_ = unsigned(selected_);
-        if (selected_ >= int(top_ + kRowsShown)) top_ = unsigned(selected_) - kRowsShown + 1;
-        // touch: a tap (released near where it began)
-        bool tap = false;
-        track_touch(in, tap);
-        if (tap) {
-            if (on_arrow(in_x_, in_y_, false)) return close(act);
-            // the prompts can be tapped too (touch and mouse players): Back closes, Change acts as A
-            const Prompts pr = prompt_places();
-            const float py = kWinY + kWinH - 66 - 10, ph = 56;
-            if (inside(in_x_, in_y_, pr.back_x - 10, py, pr.back_w + 20, ph)) return leave(act);
-            if (inside(in_x_, in_y_, pr.change_x - 10, py, pr.change_w + 20, ph) && !rows.empty()) {
-                if (on_tabs_) {  // (A on the tab row: its rows)
-                    on_tabs_ = false, selected_ = 0, top_ = 0, act.sound = Sound::Decide;
-                    return act;
-                }
-                change(act, rows[selected_], rows[selected_].stepped() ? +1 : 0);
-                return act;
-            }
-            for (int i = 0; i < tabs && size_t(i) < tab_x_.size(); i++)  // a tab: its rows
-                if (inside(in_x_, in_y_, tab_x_[size_t(i)], kTabY, tab_w_[size_t(i)], kTabH)) {
-                    if (i != tab_) tab_ = i, selected_ = 0, top_ = 0, turn_ = 0, act.sound = Sound::Tab;
-                    on_tabs_ = false;
-                    return act;
-                }
-            for (unsigned i = 0; i < kRowsShown && top_ + i < rows.size(); i++) {
-                const float y = kRowY + kRowH * float(i);
-                if (!inside(in_x_, in_y_, kRowX, y, kRowW, kRowH)) continue;
-                const int index = int(top_ + i);
-                const bool on_value = in_x_ >= kValueX, was_selected = index == selected_ && !on_tabs_;
-                on_tabs_ = false;
-                if (!was_selected) glide_from_ = row_y(selected_), glide_ = 0, selected_ = index, act.sound = Sound::Cursor;
-                if (on_value || was_selected) {
-                    const Row& r = rows[index];
-                    change(act, r, r.stepped() ? (in_x_ < kValueX + kValueW / 2 ? -1 : +1) : 0);
-                }
-                break;
-            }
-        }
-        return act;
+        return fire;
     }
-
-    void tick(float dt) {
-        time_ += dt;
-        slide_ = std::clamp(slide_ + (open_ ? dt : -dt) / 0.22f, 0.0f, 1.0f);
-        glide_ = std::min(1.0f, glide_ + dt / 0.10f);
-        bump_ = std::min(1.0f, bump_ + dt / 0.18f);
-        turn_ = std::min(1.0f, turn_ + dt / 0.18f);
+    void move(Action& act, int to, int count) {
+        if (to < 0 || to >= count || to == selected_) return;
+        glide_from_ = row_y(selected_), glide_ = 0, selected_ = to, act.sound = Sound::Cursor;
     }
-
-    // the entry arrow over the items page (closed), in the game's page-arrow look
-    std::vector<Command> draw_entry() const {
-        std::vector<Command> out;
-        const float pulse = 1.0f + 0.06f * std::sin(time_ * 6.2831853f * 0.8f);
-        arrow(out, entry_x(), game_arrow.y, pulse, true);
-        return out;
-    }
-
-    std::vector<Command> draw(const std::vector<Row>& rows, const std::vector<std::string>& tab_labels) const {
-        std::vector<Command> out;
-        const float dx = -(1.0f - ease_out(slide_)) * (kWinX + kWinW + 100);
-        out.push_back(rect(0, 0, 1280, 720, 0x0A140A00u | uint32_t(std::lround(0x70 * slide_))));  // the items page dims
-        const size_t from = out.size();
-        out.push_back(box("nb:window", kWinX, kWinY, kWinW, kWinH));
-        out.push_back(text(kWinX + 56, kWinY + 30, 42, kInk, bold(texts.title)));
-        // tabs (the game's tab plates)
-        float tx = kWinX + kWinW - 56;
-        // the tabs right of the title: as wide as their names (at least 110), narrower when many
-        const float room = kWinW - 112 - width(bold(texts.title), 42) - 24;
-        const float most = tab_labels.empty() ? room : room / float(tab_labels.size()) - 10;
-        tab_x_.assign(tab_labels.size(), 0), tab_w_.assign(tab_labels.size(), 0);
-        for (int i = int(tab_labels.size()) - 1; i >= 0; i--) {
-            const float w = std::min(most, std::max(110.0f, width(bold(tab_labels[i]), 26) + 40));
-            tx -= w;
-            tab_x_[size_t(i)] = tx, tab_w_[size_t(i)] = w;
-            const bool on = i == tab_;
-            out.push_back(box(on ? "nb:tab-on" : "nb:tab", tx, kTabY, w, kTabH));
-            out.push_back(text(tx + (w - width(bold(tab_labels[i]), 26)) / 2, kTabY + 12, 26, on ? kInk : kInkSoft, bold(tab_labels[i])));
-            tx -= 10;
-        }
-        if (tab_labels.size() > 1) out.push_back(text(kWinX + 56, kWinY + 82, 19, kInkSoft, texts.tabs));
-        out.push_back(box("nb:panel", kRowX - 20, kRowY - 20, kRowW + 40, kRowH * kRowsShown + 46));
-        for (unsigned i = 0; i < kRowsShown && top_ + i < rows.size(); i++) {
-            const Row& r = rows[top_ + i];
-            const float y = kRowY + kRowH * float(i);
-            const bool sel = int(top_ + i) == selected_ && !on_tabs_;
-            if (i && !sel && (on_tabs_ || int(top_ + i) != selected_ + 1)) out.push_back(line(kRowX + 10, y, kRowX + kRowW - 10, y, kRule, 2));
-            const uint32_t ink = r.enabled ? kInk : kInkDim;
-            out.push_back(text(kRowX + 20, y + 15, 28, ink, sel ? bold(r.label) : r.label));
-            if (r.submenu) {
-                chevron(out, kValueX + kValueW - 26, y + kRowH / 2, 9, true, ink);
-                continue;
-            }
-            if (r.action && r.value.empty()) continue;
-            // the value: a plate (lit when on), with step marks on numbers
-            // On: the game's strong green plate with white letters; Off and dimmed rows: the muted tab plate;
-            // numbers and choices: the light plate
-            const bool on = r.toggle && r.on && r.enabled, muted = !r.enabled || (r.toggle && !r.on);
-            out.push_back(box(on ? "nb:plate" : muted ? "nb:tab" : "nb:plate-on", kValueX, y + 6, kValueW, kRowH - 12));
-            const float vw = width(bold(r.value), 26);
-            out.push_back(text(kValueX + (kValueW - vw) / 2, y + 16, 26, on ? kWhite : !r.enabled ? kInkDim : muted ? kInkSoft : kInk, bold(r.value)));
-            if (r.stepped() && r.enabled) {
-                chevron(out, kValueX + 26, y + kRowH / 2, 9, false, kInk);
-                chevron(out, kValueX + kValueW - 26, y + kRowH / 2, 9, true, kInk);
-            }
-        }
-        const float b = 4 + 2.0f + 2.0f * std::sin(time_ * 6.2831853f * 0.9f);
-        if (on_tabs_ && size_t(tab_) < tab_x_.size()) {  // the cursor on the tab row: the brackets around the shown tab
-            out.push_back(box("nb:cursor", tab_x_[size_t(tab_)] - b, kTabY - b, tab_w_[size_t(tab_)] + 2 * b, kTabH + 2 * b));
-        } else if (!rows.empty()) {  // the cursor: the game's four brackets around the selected row, gliding there
-            float y = row_y(selected_);
-            if (glide_ < 1.0f) y = glide_from_ + (y - glide_from_) * ease_out(glide_);
-            out.push_back(box("nb:cursor", kRowX - b, y - b, kRowW + 2 * b, kRowH + 2 * b));
-        }
-        if (rows.size() > kRowsShown) {  // a scroll bar at the list's right edge
-            const float x = kRowX + kRowW + 8, h = kRowH * kRowsShown - 8, y = kRowY + 4;
-            out.push_back(rect(x - 1, y, 9, h, 0x3C6B2E40));
-            const float th = std::max(24.0f, h * float(kRowsShown) / float(rows.size()));
-            const float ty = y + (h - th) * float(top_) / float(rows.size() - kRowsShown);
-            out.push_back(rect(x, ty, 7, th, kInk));
-        }
-        // the selected row's help, and the prompts along the bottom
-        const float hy = kWinY + kWinH - 66;
-        const Prompts pr = prompt_places();
-        if (!rows.empty() && !on_tabs_) {  // left of the prompts, two lines at most (a longer help ends with "...")
-            const std::vector<std::string> lines = wrap(rows[size_t(selected_)].help, kHelpSize, pr.change_x - 24 - (kWinX + 60), 2);
-            for (size_t i = 0; i < lines.size(); i++)
-                out.push_back(text(kWinX + 60, hy - (lines.size() > 1 ? 24 : 6) + 32 * float(i), kHelpSize, kInk, lines[i]));
-        }
-        prompt(out, pr.back_x, hy, false, texts.back.c_str());
-        prompt(out, pr.change_x, hy, true, texts.change.c_str());
-        // the arrow back to the items, right of the page
-        arrow(out, game_arrow.x, game_arrow.y, 1.0f, false);
-        for (size_t i = from; i < out.size(); i++) out[i].x += dx;
-        return out;
-    }
-
-private:
-    bool open_ = false;
-    int tab_ = 0, selected_ = 0;
-    unsigned top_ = 0;
-    uint32_t prev_ = 0, held_ = 0, dirs_ = 0;
-    float repeat_ = 0, time_ = 0, slide_ = 0, glide_ = 1, glide_from_ = 0, bump_ = 1, turn_ = 1;
-    bool touch_ = false, swipe_ = false, on_tabs_ = false;
-    float swipe_dx_ = 0, swipe_v_ = 0;
-    mutable std::vector<float> tab_x_, tab_w_;  // the tabs' places as last drawn (taps)
-    float down_x_ = 0, down_y_ = 0, in_x_ = 0, in_y_ = 0;
-
     Action& leave(Action& act) {
         if (!nested) return close(act);
         act.back = true, act.sound = Sound::Cancel;
@@ -364,15 +201,109 @@ private:
         open_ = false, act.closed = true, act.sound = Sound::Close;
         return act;
     }
-    void change(Action& act, const Row& r, int direction) {
+    static void change(Action& act, const Row& r, int direction) {
         if (!r.enabled) { act.sound = Sound::Blocked; return; }
-        act.id = r.id, act.direction = direction, act.sound = r.submenu ? Sound::Decide : Sound::Change, bump_ = 0;
+        act.id = r.id, act.direction = direction, act.sound = r.submenu ? Sound::Decide : Sound::Change;
     }
-    void track_touch(const Input& in, bool& tap) {
+    bool track_touch(const Input& in) {  // true: a tap (released near where it began)
         if (in.touch && !touch_) down_x_ = in.x, down_y_ = in.y;
         if (in.touch) in_x_ = in.x, in_y_ = in.y;
-        tap = !in.touch && touch_ && near(in_x_, in_y_, down_x_, down_y_, kTapSlop);
+        const bool tap = !in.touch && touch_ && near(in_x_, in_y_, down_x_, down_y_, kTapSlop);
         touch_ = in.touch;
+        return tap;
+    }
+    void tapped(Action& act, const std::vector<Row>& rows, bool grid) {
+        const int count = int(rows.size());
+        const auto on_prompt = [&](float y) { return inside(in_x_, in_y_, kPromptX - 95, y - 32, 190, 66); };
+        if (on_prompt(kPromptBY)) { leave(act); return; }
+        if (!count) return;
+        if (on_prompt(kPromptAY)) { change(act, rows[size_t(selected_)], rows[size_t(selected_)].stepped() ? +1 : 0); return; }
+        if (grid) {
+            for (int i = 0; i < count; i++)
+                if (inside(in_x_, in_y_, button_x(i) - kButtonW / 2, button_y(i) - kButtonPitch / 2, kButtonW, kButtonPitch))
+                    selected_ = i, change(act, rows[size_t(i)], 0);
+            return;
+        }
+        if (rows.size() > kRowsShown)
+            for (const int way : {-1, +1})
+                if (inside(in_x_, in_y_, kPlateX - 70, (way < 0 ? kUpY : kDownY) - 32, 140, 64)) {
+                    move(act, std::clamp(selected_ + way * int(kRowsShown), 0, count - 1), count);
+                    return;
+                }
+        for (unsigned i = 0; i < kRowsShown && top_ + i < rows.size(); i++) {
+            if (!inside(in_x_, in_y_, kWinX, kRowY + kRowPitch * (float(i) - 0.5f), kWinW, kRowPitch)) continue;
+            const int index = int(top_ + i);
+            const Row& r = rows[size_t(index)];
+            const bool was_selected = index == selected_;
+            move(act, index, count);
+            if (was_selected || in_x_ >= kPlateX - kSideArrow - 45) change(act, r, r.stepped() ? (in_x_ < kPlateX ? -1 : +1) : 0);
+            return;
+        }
+    }
+
+    float row_y(int index) const { return kRowY + kRowPitch * float(index - int(top_)); }
+    static float button_x(int i) { return kButtonX[i % kColumns]; }
+    static float button_y(int i) { return kButtonY + kButtonPitch * float(i / kColumns); }
+
+    // a plate centred on (x, y) with its text; `s` its size against the game's
+    void plate(std::vector<Command>& out, float x, float y, float w, float s, const std::string& label, bool selected, bool enabled) const {
+        const float k = selected ? 1.18f : 1.0f, bw = selected ? w * 1.16f : w, bh = kPlateH * s * k;
+        Command b = box(selected ? "op:plate-on" : "op:plate", x - bw / 2 + 3, y - bh / 2 + 4, bw, bh);
+        if (!enabled) b.rgba = 0xFFFFFF80;
+        out.push_back(b);
+        const float size = kValueSize * s * k * 1.1f, fit = std::min(1.0f, (bw - 44) / std::max(1.0f, width(label, size)));
+        const float tw = width(label, size * fit), tx = x - tw / 2, ty = y - size * fit / 2;
+        out.push_back(text(tx + 1.5f, ty + 1.5f, size * fit, kPlateGlow, label));
+        out.push_back(text(tx, ty, size * fit, enabled ? kPlateInk : kInkDim, label));
+    }
+    void brackets(std::vector<Command>& out, float x, float y, float w, float s) const {
+        const float b = 5 + 2 * std::sin(time_ * 5.6f), bw = w * 1.16f, bh = kPlateH * s * 1.18f * 0.84f;
+        out.push_back(box("nb:cursor", x - bw / 2 - b, y - bh / 2 - b, bw + 2 * b, bh + 2 * b));
+    }
+    void draw_buttons(std::vector<Command>& out, const std::vector<Row>& rows) const {
+        const int on = std::clamp(selected_, 0, int(rows.size()) - 1);
+        for (int i = 0; i < int(rows.size()); i++)
+            if (i != on) plate(out, button_x(i), button_y(i), kButtonW * 0.92f, 0.9f, rows[size_t(i)].label, false, rows[size_t(i)].enabled);
+        plate(out, button_x(on), button_y(on), kButtonW * 0.92f, 0.9f, rows[size_t(on)].label, true, rows[size_t(on)].enabled);
+        brackets(out, button_x(on), button_y(on), kButtonW * 0.92f, 0.9f);
+    }
+    void draw_list(std::vector<Command>& out, const std::vector<Row>& rows) const {
+        if (rows.size() > kRowsShown) {
+            out.push_back(box(top_ ? "op:up" : "op:up-off", kPlateX - 62, kUpY - 40, 124, 80));
+            out.push_back(box(top_ + kRowsShown < rows.size() ? "op:down" : "op:down-off", kPlateX - 62, kDownY - 40, 124, 80));
+        }
+        for (const bool selected : {false, true})  // the selected row over the others
+            for (unsigned i = 0; i < kRowsShown && top_ + i < rows.size(); i++) {
+                const Row& r = rows[top_ + i];
+                if ((int(top_ + i) == selected_) != selected) continue;
+                const float y = kRowY + kRowPitch * float(i);
+                if (!r.button()) {
+                    const float fit = std::min(1.0f, kLabelW / std::max(1.0f, width(bold(r.label), kLabelSize))), w = width(bold(r.label), kLabelSize * fit);
+                    if (selected) out.push_back(box("op:brush", kLabelX - w - 12, y - 41, w + 24, 82));
+                    edged(out, kLabelX, y, kLabelSize * fit, r.label, kLabelW, Align::Right, kLabelEdge, 2, r.enabled ? kWhite : 0xE4EED8FF);
+                }
+                plate(out, kPlateX, y, kPlateW, kRowScale, r.button() ? r.label : r.value, selected, r.enabled);
+                if (!selected) continue;
+                brackets(out, kPlateX, glide_ < 1 ? glide_from_ + (y - glide_from_) * ease_out(glide_) : y, kPlateW, kRowScale);
+                if (r.action || !r.enabled) continue;
+                const float sway = 4 * std::sin(time_ * 5.6f);
+                out.push_back(box("op:less", kPlateX - kSideArrow - 45 - sway, y - 45, 90, 90));
+                out.push_back(box("op:more", kPlateX + kSideArrow - 45 + sway, y - 45, 90, 90));
+            }
+    }
+    // text with an edge of its own, centred on y
+    void edged(std::vector<Command>& out, float x, float y, float size, const std::string& s, float most, Align align, uint32_t edge, float reach = 2,
+               uint32_t ink = kWhite) const {
+        const float fit = std::min(1.0f, most / std::max(1.0f, width(bold(s), size))), z = size * fit, w = width(bold(s), z);
+        const float left = align == Align::Left ? x : align == Align::Right ? x - w : x - w / 2, top = y - z / 2;
+        static constexpr float kAround[][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1.6f}, {1, 1.6f}};
+        for (const auto& d : kAround) out.push_back(text(left + d[0] * reach, top + d[1] * reach, z, edge, bold(s)));
+        out.push_back(text(left, top, z, ink, bold(s)));
+    }
+    void prompt(std::vector<Command>& out, float y, bool a, const std::string& what) const {
+        constexpr float kGlyph = 46;
+        out.push_back(text(kPromptX - kGlyph / 2, y - kGlyph / 2 - 8, kGlyph, kWhite, a ? story_notebook::font::kGlyphA : story_notebook::font::kGlyphB));
+        edged(out, kPromptX, y + 18, kPromptSize, what, 184, Align::Middle, kPromptEdge);
     }
     // `text` in lines of at most `w` page units (at most `max_lines`; the last one cut with "...")
     std::vector<std::string> wrap(const std::string& text, float size, float w, size_t max_lines) const {
@@ -412,46 +343,11 @@ private:
         }
         return lines;
     }
-    struct Prompts { float back_x, back_w, change_x, change_w; };
-    Prompts prompt_places() const {
-        Prompts p;
-        p.back_w = prompt_width(texts.back.c_str()), p.change_w = prompt_width(texts.change.c_str());
-        p.back_x = kWinX + kWinW - 60 - p.back_w;
-        p.change_x = p.back_x - 36 - p.change_w;
-        return p;
-    }
-    float row_y(int index) const { return kRowY + kRowH * float(index - int(top_)); }
     float width(const std::string& s, float size) const {
         if (measure) return measure(s, size);
         size_t n = 0;
-        for (size_t i = 0; i < s.size(); i++) n += (s[i] & 0xC0) != 0x80;
+        for (char c : s) n += (c & 0xC0) != 0x80;
         return float(n) * size * 0.45f;
-    }
-    float prompt_width(const char* what, float size = 36) const { return size + 6 + width(bold(what), size * 0.8f); }
-    void prompt(std::vector<Command>& out, float x, float y, bool a, const char* what, float size = 36) const {
-        out.push_back(text(x, y, size, kWhite, a ? story_notebook::font::kGlyphA : story_notebook::font::kGlyphB));
-        out.push_back(text(x + size + 6, y + size * 0.1f, size * 0.8f, kInk, bold(what)));
-    }
-    static void chevron(std::vector<Command>& out, float cx, float cy, float s, bool right, uint32_t rgba, float t = 4) {
-        const float d = right ? 1.0f : -1.0f;
-        out.push_back(line(cx - d * s * 0.5f, cy - s, cx + d * s * 0.5f, cy, rgba, t));
-        out.push_back(line(cx + d * s * 0.5f, cy, cx - d * s * 0.5f, cy + s, rgba, t));
-    }
-    // A page arrow at (cx, cy), scaled by `s`: the game's arrow picture ("gs:arrow-left/right", the driver
-    // draws the game's own picture when it could read it) and, for when it couldn't, a round drawn arrow
-    // (commands tagged "gs:drawn", left out then)
-    void arrow(std::vector<Command>& out, float cx, float cy, float s, bool left) const {
-        const float w = game_arrow.w * s, h = game_arrow.h * s;
-        Command p = box("", cx - w / 2, cy - h / 2, w, h);
-        p.text = left ? "gs:arrow-left" : "gs:arrow-right";
-        out.push_back(p);
-        const float r = std::min(game_arrow.w, game_arrow.h) * 0.4f * s;
-        const size_t from = out.size();
-        out.push_back(circle(cx + 2, cy + 4, r + 4, 0x00000050, true));
-        out.push_back(circle(cx, cy, r + 4, kArrowRim, true));
-        out.push_back(circle(cx, cy, r, kArrowFill, true));
-        chevron(out, cx + (left ? -2.0f : 2.0f), cy, r * 0.42f, !left, kWhite, r * 0.22f);
-        for (size_t i = from; i < out.size(); i++) out[i].text = "gs:drawn";
     }
 
 public:
@@ -503,11 +399,16 @@ void open_detail(const std::string& id);
 // thread; null removes it). The driver makes its image in the HUD store when it is first drawn.
 void set_sheet(const std::string& name, std::shared_ptr<const guestmods::hud::Image> image);
 
-// The driver (game_settings_page.cpp): pad() runs once per GamePad read (VPADRead, game thread, `c` the
-// reading thread for the game's fonts and sounds); mute() on the Pro Controller's reads
+// The driver (game_settings_page.cpp). execute() takes the place of the game's Options window (hook of toOptionExecute);
+// pad() runs once per GamePad read (VPADRead, game thread, `c` the reading thread for the game's fonts and sounds);
+// mute() on the Pro Controller's reads.
 void pad(input::PadState& p, Cpu* c);
 void mute(input::PadState& p);
-bool page_open();  // the entry focus stop, page or slide out has the controller
-bool arrow_pane(uint32_t p);  // p is the entry arrow's cursor pane (a menu element's cursor override points at it)
+bool page_open();  // the page has the controller
+bool on_tv();      // and is drawn on the TV
+void toggle();     // any thread: the Settings shortcut opens the page over what is shown, or closes it
+void close();      // any thread
+// any thread: the page closes, and the item menu under it; then `then` runs once on the main thread
+void close_menu_then(std::function<void()> then);
 
 }  // namespace game_settings_page

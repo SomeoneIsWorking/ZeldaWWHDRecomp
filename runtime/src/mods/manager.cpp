@@ -5,6 +5,8 @@
 #include "camera_mouse.h"
 #include "climb.h"
 #include "mouse_wheel.h"
+#include "move_speed.h"
+#include "traversal.h"
 #include "game_progress_host.h"
 #include "achievements_host.h"
 #include "../overlay/hostui.h"
@@ -48,7 +50,7 @@ const Entry catalogue[] = {
      "Outside enemy lock, native aiming is unchanged.",
      "WWHD_MOD_QUICK_USE", quick_use, set_quick_use},
     {"quick-doors", "Quick doors", "Gameplay",
-     "Faster: door-opening and closing events run at four times their normal speed. Walk through: dungeon "
+     "Faster: door-opening and closing events run two to four times as fast. Walk through: dungeon "
      "shutters and house doors open as Link walks up and he walks through without the door scene (or opens them "
      "with A); locked and boss doors keep their scene, sped up.",
      "WWHD_MOD_QUICK_DOORS", quick_doors, set_quick_doors},
@@ -59,8 +61,8 @@ const Entry catalogue[] = {
     {"ladder-speed", "Faster ladders", "Gameplay",
      "Climb ladders faster. The climbing animation plays faster, so hands and feet stay in step.",
      "WWHD_MOD_LADDER_SPEED", ladder_speed, set_ladder_speed},
-    {"sidle-speed", "Faster sidling", "Gameplay",
-     "Sidle along walls faster. The animation speeds up with the movement.",
+    {"sidle-speed", "Faster sliding", "Gameplay",
+     "Slide down slopes and sidle along walls and narrow ledges faster.",
      "WWHD_MOD_SIDLE_SPEED", sidle_speed, set_sidle_speed},
     {"ivy-speed", "Faster ivy climbing", "Gameplay",
      "Climb ivy and vines faster, up, down and sideways. The climbing animation plays faster.",
@@ -89,7 +91,7 @@ const Entry catalogue[] = {
      "Hold the selected button during events to play faster. Choices still wait for input.",
      "WWHD_MOD_FAST_FORWARD", fast_forward, set_fast_forward},
     {"cutscene-skip", "Skip cutscenes", "Gameplay",
-     "Hold + during a cutscene to skip the rest of it. Questions to you and parts you play stop the skip.",
+     "Hold X (the button the sword is on) during a cutscene to run through it. The music plays on.",
      "WWHD_MOD_CUTSCENE_SKIP", cutscene_skip, set_cutscene_skip, false, true},
     {"story-system", "Story system", "Story",
      "Letters, quests, the story notebook and mod charts. It comes with the Story Notebook package, which the "
@@ -131,27 +133,41 @@ void save_mouse_wheel() {
     if (player_preferences() && !std::getenv("WWHD_MOUSE_WHEEL"))
         hostui::set(kMouseWheelKey, std::to_string(mouse_wheel_mode()).c_str());
 }
-const NumberOption traversal_catalogue[] = {
+const NumberOption speed_catalogue[] = {
     {"mod.ladder-speed.factor", "ladder-speed.factor", "WWHD_MOD_LADDER_FACTOR", ladder_speed_factor, set_ladder_speed_factor},
     {"mod.sidle-speed.factor", "sidle-speed.factor", "WWHD_MOD_SIDLE_FACTOR", sidle_speed_factor, set_sidle_speed_factor},
     {"mod.ivy-speed.factor", "ivy-speed.factor", "WWHD_MOD_IVY_FACTOR", ivy_speed_factor, set_ivy_speed_factor},
     {"mod.hang-speed.factor", "hang-speed.factor", "WWHD_MOD_HANG_FACTOR", hang_speed_factor, set_hang_speed_factor},
-    {"mod.push-speed.factor", "push-speed.factor", "WWHD_MOD_PUSH_FACTOR", push_speed_factor, set_push_speed_factor},
+    {"mod.push-speed.factor", "push-speed.factor", "WWHD_MOD_PUSH_FACTOR", push_speed_factor, set_push_speed_factor,
+     1, 3, traversal::kPushFactor},
     {"mod.sail-speed.normal", "sail-speed.normal", "WWHD_MOD_SAIL_FACTOR", sail_speed_normal_factor, set_sail_speed_normal_factor},
     {"mod.sail-speed.swift", "sail-speed.swift", "WWHD_MOD_SWIFT_SAIL_FACTOR", sail_speed_swift_factor, set_sail_speed_swift_factor},
+    {"mod.quick-doors.times", "quick-doors.times", "WWHD_MOD_DOOR_TIMES", door_speed, set_door_speed,
+     1, traversal::kMostTurbo, traversal::kMostTurbo},
+    {"mod.fast-scenes.times", "fast-scenes.times", "WWHD_MOD_SCENE_TIMES", scene_speed, set_scene_speed,
+     1, traversal::kMostTurbo, traversal::kMostTurbo},
+};
+// loaded with the boost's other options (load_saved, packages.cpp)
+const NumberOption move_catalogue[] = {
+    {"mod.move-speed.land", "move-speed.land", "WWHD_MOD_MOVE_FACTOR", move_speed_land_factor, set_move_speed_land_factor, 1, 4, kDefaultLandFactor},
+    {"mod.move-speed.swim", "move-speed.swim", "WWHD_MOD_MOVE_SWIM", move_speed_swim_factor, set_move_speed_swim_factor, 1, 4, kDefaultSwimFactor},
 };
 }  // namespace
 
-std::span<const NumberOption> traversal_options() { return traversal_catalogue; }
-void set_traversal_option(std::string_view profile_key, float value) {
-    for (const auto& option : traversal_catalogue) {
-        if (profile_key != option.profile_key) continue;
-        option.apply(value);
-        const float applied = option.value();
-        if (player_preferences()) hostui::set(option.key, std::to_string(applied));
-        packages::remember_option(option.profile_key, applied);
-        return;
-    }
+std::span<const NumberOption> speed_options() { return speed_catalogue; }
+const NumberOption* find_speed_option(std::string_view profile_key) {
+    for (const std::span<const NumberOption> list : {std::span<const NumberOption>(speed_catalogue), std::span<const NumberOption>(move_catalogue)})
+        for (const NumberOption& option : list)
+            if (profile_key == option.profile_key) return &option;
+    return nullptr;
+}
+void set_speed_option(std::string_view profile_key, float value) {
+    const NumberOption* option = find_speed_option(profile_key);
+    if (!option) return;
+    option->apply(value);
+    const float applied = option->value();
+    if (player_preferences()) hostui::set(option->key, std::to_string(applied));
+    packages::remember_option(option->profile_key, applied);
 }
 
 std::span<const Entry> entries() { return catalogue; }
@@ -282,7 +298,7 @@ void load_saved() {
     std::string anim;
     if (!std::getenv("WWHD_MOD_MOVE_ANIM") && hostui::get("mod.move-speed.anim", anim) && valid_move_anim_id(anim))
         set_move_speed_anim(move_anim_from_id(anim));
-    for (const auto& option : traversal_options()) number(option.key, option.startup_env, 1.f, 3.f, option.apply);
+    for (const auto& option : speed_options()) number(option.key, option.startup_env, option.least, option.most, option.apply);
     number("mod.direct-camera.speed", "WWHD_MOD_CAMERA_SPEED", .5f, 2.f, set_camera_speed);
     std::string button;
     if (!std::getenv("WWHD_MOD_MOVE_BUTTON") && hostui::get("mod.move-speed.button", button)) {

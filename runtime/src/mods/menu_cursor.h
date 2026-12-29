@@ -20,7 +20,6 @@ struct Reading {
     std::string state;         // that cursor's state name
     int requested = 0;         // mMenuRequested (Game Over)
     uint32_t focus = 0;        // the focused element (sEventMgr +0x70), 0 none
-    bool focus_on_arrow = false;  // its cursor pane is the settings entry arrow's (game_settings_page.cpp)
 };
 
 inline bool shown(const Reading& r) {
@@ -66,20 +65,19 @@ private:
 // default element through the game's own setter. Never in the normal cases:
 //   the chart grid (map tab): the fixed cursor (active 1) on a grid cell, never linked: shown() is true
 //   no focus at all (a sub window or an opening/closing menu clears it): not this state, left alone
-//   the settings entry arrow focused, or its page or slide out (game_settings_page.cpp)
+//   the options page up (game_settings_page.cpp)
 //   the overlay open
 //   tab switches, opening and closing: their focus is unlinked for a step or two, and the element must be
 //   the same one for the whole second
 struct Context {
     bool overlay_open = false;   // the port's overlay (Settings, Esc)
-    bool settings_page = false;  // game_settings_page::page_open(): the entry arrow, page or slide has the controller
+    bool settings_page = false;  // game_settings_page::page_open()
     bool fix_game_bugs = true;   // the "Fix original game bugs" setting (game_fixes.cpp): off, the game as the original
 };
 
 // The reading is the stuck state the safety net acts on (the context aside).
 inline bool focus_stuck(const Reading& r) {
-    return r.directional == 1 && r.requested == 0 && r.active == 0 && r.focus != 0 && !r.focus_linked &&
-           !r.focus_on_arrow;
+    return r.directional == 1 && r.requested == 0 && r.active == 0 && r.focus != 0 && !r.focus_linked;
 }
 
 // Feeds one reading per logic step of an open item menu; says when to give the focus back (true once per

@@ -96,6 +96,8 @@ namespace gfxvk { bool buffer_cache_enabled(); unsigned submission_pool_slots();
 #include "../mods/player_name.h"
 #include "../mods/manager.h"
 #include "../mods/game_settings.h"
+#include "../mods/game_settings_page.h"
+#include "../mods/player_menu.h"
 #include "../mods/packages.h"
 #include "../mods/catalogue_client.h"
 #include "../platform/https.h"
@@ -314,6 +316,14 @@ struct Ui {
 Ui U;
 
 bool navigation_pressed(int p) { return U.cap_action < 0 && !U.capture_completed && U.gamepad_navigation.pressed(U.nav_values.data(), U.nav_prev.data(), p); }
+// every tab: a developer's window; players have the options page in the game and only the tabs it opens
+bool every_setting() {
+    static const bool test = getenv("WWHD_TEST_OVERLAY") != nullptr;
+    return test || player_menu::developer_pages() || editor::enabled();
+}
+std::atomic<int> g_wanted_tab{-1};  // open_tab
+std::function<void(int code)> g_take_key;  // take_next_key (g_mu)
+double g_take_key_until = 0;
 int shown_builtin() { return ext::builtin_tab(U.tab); }  // the open tab's Tab, -1 for an added one
 
 void post_changed(std::function<void()> fn) {
@@ -1169,9 +1179,11 @@ void tab_graphics() {
     heading("Internal resolution");
     static const float scales[] = {1.0f, 1.5f, 2.0f, 3.0f};
     static const char* const names[] = {"1x  (1280x720)", "1.5x  (1920x1080)", "2x  (2560x1440)", "3x  (3840x2160)"};
-    float cur = hostui::res_scale();
+    const bool window_size = hostui::res_scale_auto();
+    float cur = window_size ? 0.0f : hostui::res_scale();
+    if (radio("Auto (the window's pixels)", window_size)) post_changed([] { hostui::set_res_scale(0); });
     for (int i = 0; i < 4; i++) {
-        if (i) ImGui::SameLine();
+        ImGui::SameLine();
         float s = scales[i];
         if (radio(names[i], std::fabs(cur - s) < 0.01f)) post_changed([s] { hostui::set_res_scale(s); });
     }
@@ -1361,7 +1373,7 @@ void tab_graphics() {
     flow::next(flow::button("Off##bloom"));
     if (ImGui::Button("Off##bloom")) post_changed([] { render::set_bloom_strength(0.0f); });
     flow::next(flow::button("Default##bloom"));
-    if (ImGui::Button("Default##bloom")) post_changed([] { render::set_bloom_strength(1.0f); });
+    if (ImGui::Button("Default##bloom")) post_changed([] { render::set_bloom_strength(render::kFirstBloom); });
     help("Glow around bright areas. 100% matches the original game; 0% turns bloom off. Applies immediately.");
     float haze = render::horizon_haze() * 100.0f;
     ImGui::SetNextItemWidth(260);
@@ -2267,7 +2279,7 @@ void builtin_options(const std::string& id) {
             if (radio(label, int(mods::door_mode()) == m))
                 hostui::post([m] { mods::set_door_mode(mods::DoorMode(m)); hostui::set("mod.quick-doors.mode", m ? "walk" : "faster"); mods::packages::remember_option("quick-doors.mode", float(m)); });
         }
-        help("Faster: every door scene runs four times as fast. Walk through: dungeon shutters and house doors open as "
+        help("Faster: door scenes run two to four times as fast. Walk through: dungeon shutters and house doors open as "
              "Link walks up, he walks through without the door scene and the door shuts behind him; leaving a house is "
              "quicker too. Locked doors, boss doors and doors with bars keep their scene, sped up. "
              "From the GreenNaugahyde Android fork.");
@@ -2381,14 +2393,14 @@ void builtin_options(const std::string& id) {
         float factor = id == "ladder-speed" ? mods::ladder_speed_factor() : id == "sidle-speed" ? mods::sidle_speed_factor()
                      : id == "ivy-speed" ? mods::ivy_speed_factor() : id == "hang-speed" ? mods::hang_speed_factor() : mods::push_speed_factor();
         if (ImGui::SliderFloat("Speed", &factor, 1.f, 3.f, "%.2fx"))
-            hostui::post([key, factor] { mods::manager::set_traversal_option(key, factor); });
+            hostui::post([key, factor] { mods::manager::set_speed_option(key, factor); });
     } else if (id == "sail-speed") {
         float normal = mods::sail_speed_normal_factor();
         if (ImGui::SliderFloat("Normal sail", &normal, 1.f, 3.f, "%.2fx"))
-            hostui::post([normal] { mods::manager::set_traversal_option("sail-speed.normal", normal); });
+            hostui::post([normal] { mods::manager::set_speed_option("sail-speed.normal", normal); });
         float swift = mods::sail_speed_swift_factor();
         if (ImGui::SliderFloat("Swift Sail", &swift, 1.f, 3.f, "%.2fx"))
-            hostui::post([swift] { mods::manager::set_traversal_option("sail-speed.swift", swift); });
+            hostui::post([swift] { mods::manager::set_speed_option("sail-speed.swift", swift); });
         help("Multiplies the speed the wind gives the boat. The jump (R) keeps its normal height.");
     } else if (id == "mouse-camera") {
         float sensitivity = mods::mouse_sensitivity();
@@ -2828,7 +2840,7 @@ void controller_setup_frame() {
         input_map::set_current(m);
     }
     if (a != Answer::kNone && !setup_state().active() && g_setup_opened_menu.exchange(false)) {
-        if (a != Answer::kDone) set_open(false, OpenReason::API);  // back to the game (after Done: Controls stays)
+        if (a != Answer::kDone || !every_setting()) set_open(false, OpenReason::API);  // back to the game (after Done: Controls stays)
     }
     if (!setup_state().active() && g_setup_capture) {
         g_setup_capture = false;
@@ -3463,12 +3475,6 @@ void controls_controller_page(input_map::Mapping& m, bool pro) {
     {
         const auto cur = input_map::current();
         bool v;
-        if (check("Settings page in the pause menu", cur.settings_pause_page, &v)) {
-            input_map::Mapping m = cur;
-            m.settings_pause_page = v;
-            input_map::set_current(m);
-        }
-        help("Show the settings page arrow in the pause menu. Esc / hold Select still opens Settings.");
         if (check("L turns the GamePad page", cur.l_turns_page, &v)) {
             input_map::Mapping m = cur;
             m.l_turns_page = v;
@@ -4115,6 +4121,7 @@ void settings_window() {
     }
     if (ImGui::Begin(WWHD_PRODUCT_NAME "  -  Settings", &open, fl)) {
         const std::vector<ext::ShownTab>& tabs = ext::tabs();  // built-in and added (extensions.h)
+        if (const int wanted = g_wanted_tab.exchange(-1); wanted >= 0) U.select_tab = wanted;
         // L / R on a controller switch tabs
         if (U.cap_action < 0 && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId)) {
             // in Mods (or an added tab with sub-tabs), L / R move between its areas first
@@ -4181,11 +4188,20 @@ void settings_window() {
 
 // ---------------------------------------------------------------- API
 bool is_open() { return g_open.load(std::memory_order_relaxed); }
+void toggle_settings(OpenReason reason, KeyOrigin origin) {
+    if (is_open() || every_setting()) set_open(!is_open(), reason, origin);
+    else if (!text_entry::active()) game_settings_page::toggle();
+}
+bool has_tab(const char* id) { return ext::tab_index(id) >= 0; }
+void open_tab(const char* id) {
+    g_wanted_tab = ext::tab_index(id);
+    set_open(true);
+}
 static std::atomic<bool> g_shortcut_took{false};  // a platform shortcut took a poll's input (shortcut_took_input)
 void activate_shortcut(int action, KeyOrigin origin) {
     using namespace input_map;
     if (action < 0 || action >= kShortcutCount) return;
-    if (action == kSettings) { set_open(!is_open(), OpenReason::F1, origin); return; }
+    if (action == kSettings) { toggle_settings(OpenReason::F1, origin); return; }
     if (action == kQuit) {
         if (g_capturing_keys.load() || g_external_capture.load() || g_dialog_open.load() || text_entry::active()) return;
         auto expected = QuitShortcut::None;
@@ -4282,7 +4298,7 @@ void poll_controller_shortcuts(const float* values) {
         if (a == input_map::kSettings) {
             const auto& b = m.shortcuts[a];
             if (!is_open() && !may_open) return;
-            set_open(!is_open(), !b.hold && b.button == input_map::kPadHome ? OpenReason::Home : OpenReason::API);
+            toggle_settings(!b.hold && b.button == input_map::kPadHome ? OpenReason::Home : OpenReason::API);
         } else activate_shortcut(a);
     };
     if (!captures()) for (int a : pressed) activate(a);
@@ -4292,7 +4308,7 @@ void poll_controller_shortcuts(const float* values) {
                                      false, is_open()); // Home is an ordinary, remappable Settings binding.
 
     if (action == SettingsShortcut::Close || (action == SettingsShortcut::Open && may_open))
-        set_open(action == SettingsShortcut::Open, shortcut.reason());
+        toggle_settings(shortcut.reason());
 }
 void hold_select_for_settings(uint64_t device, float* game) {
     static std::mutex mu;
@@ -4363,8 +4379,26 @@ void focus_lost() {
     if (captures()) push({Event::Focus});
 }
 
+void take_next_key(std::function<void(int code)> take) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    g_take_key = std::move(take), g_take_key_until = now_s() + 10;
+}
+bool waits_for_key() {
+    std::lock_guard<std::mutex> lk(g_mu);
+    return g_take_key && now_s() < g_take_key_until;
+}
+
 bool key(int code, bool down, bool repeat, int mods, KeyOrigin origin) {
     if (g_no_host_keys) return false;
+    if (down && !repeat && waits_for_key()) {
+        std::function<void(int)> take;
+        {
+            std::lock_guard<std::mutex> lk(g_mu);
+            take = std::exchange(g_take_key, nullptr);
+        }
+        if (code != kVK_Escape && take) take(code);
+        return true;
+    }
 #ifdef __ANDROID__
     if (!getenv("WWHD_ANDROID_KEYBOARD") && !captures()) return false;
 #endif
@@ -4395,7 +4429,7 @@ bool key(int code, bool down, bool repeat, int mods, KeyOrigin origin) {
     if (!g_capturing_keys.load() && action >= 0 && (settings || !captures())) {
         static ToggleGuard settingsGuard;
         const bool activate = settings ? settingsGuard.press(down, repeat, now_s()) : down && !repeat;
-        if (activate && settings && escape) set_open(!is_open(), OpenReason::Esc, origin);
+        if (activate && settings && escape) toggle_settings(OpenReason::Esc, origin);
         else if (activate) activate_shortcut(action, origin);
         return true;
     }
@@ -4519,6 +4553,7 @@ ImDrawData* frame(float pw, float ph, void (*renderer_init)()) {
     static bool prefs_read = false;
     if (!prefs_read) {
         prefs_read = true;
+        ext::only_tabs([](const std::string& id) { return every_setting() || id == "mods" || id == "randomizer"; });
         std::string v;
         if (hostui::get("perfOverlay", v))
             g_perf = int(v == "1" ? PerfOverlay::Full : v == "2" ? PerfOverlay::Minimal : PerfOverlay::Off);

@@ -53,6 +53,10 @@ The user dislikes the skip as built in v1.2.0. This replaces the design above wh
 
 ## Progress
 
+- 2026-12-29: rebuilt as a hold on X with the music and the picture kept; the black screen, the blended frames, the
+  *Skipping* line, the notices and the silence are gone. What follows is about the skip before that, which ran the same
+  extra steps, more of them per shown frame.
+
 The skip runs in the game ([cutscene-skip.md](../cutscene-skip.md)). Compared with watching on 2026-12-22 on the Ally
 with `runtime/tools/cutscene_skip_scenario.py`, with the scene racing by. The times are the build's best: the first
 three from a run alone on an idle machine, the next three from two runs at once.
@@ -84,4 +88,3 @@ Still to do:
 
 - a plain yes/no question, and conducting the Wind Waker inside an event, seen in the game;
 - the time of the longest scene (the sister) with the present build;
-- the hint names the Wii U's + and uses the overlay's font: that belongs to plan 0002.

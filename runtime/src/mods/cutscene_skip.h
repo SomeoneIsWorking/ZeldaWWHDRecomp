@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// Skip a cutscene: hold + (Start) during an event and the rest of it runs through at once, unseen and silent, until
-// Link is under the player's control again (docs/cutscene-skip.md). Nothing is jumped over: every logic step of the
-// event runs, so flags, items, positions, the next event and the music are the event's own.
+// Skip along a cutscene: while the skip's button is held during an event, several logic steps run per shown frame and
+// pages turn themselves; the music plays on at its own speed (docs/cutscene-skip.md). Every logic step of the event
+// runs, so flags, items, positions, the next event and the music are the event's own.
 // This header is pure: the rules on one PlayContext per shown frame (cutscene_skip_test). cutscene_skip.cpp runs them.
 #pragma once
-#include <algorithm>
 #include <cstdint>
 
 #include "play_context.h"
@@ -12,38 +11,14 @@
 namespace mods::cutskip {
 using namespace mods::playctx;
 
-constexpr uint32_t kBtnA = 0x8000, kBtnSkip = 0x0008;  // VPAD bits (cutscene_skip.cpp checks them against input.h)
-constexpr double kHoldSeconds = 0.8;                   // + held this long starts the skip
-constexpr double kHintSeconds = 2.5;                   // the hint stays up this long after a short press
-constexpr double kNoticeSeconds = 4;                   // why a skip stopped early stays up this long
-constexpr uint64_t kPlaySteps = 4;                     // control held this many steps ends the skip (events chain)
-constexpr uint64_t kStallSteps = 1800;                 // no progress of the event for a minute of game time
-constexpr uint64_t kConductStallSteps = 300;           // the same while Link holds the Wind Waker
-constexpr uint64_t kIconSteps = 15;                    // the "go on" icon is up this long before the game takes A
+constexpr uint32_t kBtnA = 0x8000, kBtnB = 0x4000;  // VPAD bits (cutscene_skip.cpp checks them against input.h)
+constexpr unsigned kSteps = 8;                       // logic steps per shown frame while the button is held
+constexpr double kHintSeconds = 2.5;                 // the hint stays up this long after a press of another button
+constexpr uint64_t kIconSteps = 15;                  // the "go on" icon is up this long before the game takes A
 
-enum class Stop : uint8_t { kNone, kDone, kQuestion, kInput, kMenu, kStalled, kCancelled };
-
-inline const char* stop_text(Stop s) {
-    switch (s) {
-        case Stop::kQuestion: return "Skip stopped: the scene asks you something.";
-        case Stop::kInput: return "Skip stopped: the scene needs you to play here.";
-        case Stop::kMenu: return "Skip stopped: a menu opened.";
-        case Stop::kStalled: return "Skip stopped: this part cannot be skipped.";
-        default: return "";
-    }
-}
-
-// a scene the skip may run through: a story file is played, an event runs, nothing of the game's menus is open
+// a scene the skip may run through: a story file is played, an event runs, the player has nothing to choose, play or read in a menu
 inline bool skippable(const PlayContext& c) {
-    return c.has(kInGame) && c.has(kEvent) && !c.has(kMenu | kQuestion | kChoice | kNumberEntry | kShop | kAlbum | kWindCompass);
-}
-
-// what the scene waits for that only the player can give
-inline Stop needs_player(const PlayContext& c) {
-    if (c.has(kChoice | kQuestion | kNumberEntry | kShop)) return Stop::kQuestion;
-    if (c.has(kWindCompass | kPictoFinder | kAlbum | kZoomBar)) return Stop::kInput;
-    if (c.has(kMenu)) return Stop::kMenu;
-    return Stop::kNone;
+    return c.has(kInGame) && c.has(kEvent) && !c.has(kMenu | kQuestion | kChoice | kNumberEntry | kShop | kAlbum | kWindCompass | kPictoFinder | kZoomBar | kInPlay);
 }
 
 // A message is up and neither opens, types nor closes. Its icon, a choice and a question are known only from a painted frame
@@ -54,76 +29,35 @@ inline bool needs_painting(const PlayContext& c) {
 }
 
 struct In {
-    double now = 0;         // host seconds
-    uint64_t step = 0;      // logic step the context was read on
-    uint64_t progress = 0;  // changes whenever the event moves on (its cuts, timers, demo frame, text)
-    bool held = false;      // + on the controller
-    bool blocked = false;   // Settings or the text prompt has the input
+    double now = 0;        // host seconds
+    uint64_t step = 0;     // logic step the context was read on
+    bool held = false;     // the skip's button
+    bool other = false;    // a button that does nothing in a scene (not A or B)
+    bool blocked = false;  // Settings or the text prompt has the input
 };
 
 class Machine {
 public:
     bool skipping() const { return skipping_; }
     bool pressing() const { return pressing_; }  // A is given to the game on this read
-    Stop stop() const { return stop_; }
     // May a step go unpainted? A page is painted until its icon is seen, and once more right before A.
     bool may_run_unpainted(const PlayContext& c, uint64_t step) const {
-        return needs_player(c) == Stop::kNone && !c.has(kInPlay) &&
-               (!needs_painting(c) || (icon_ && step - icon_since_ + 1 < kIconSteps));
+        return skippable(c) && (!needs_painting(c) || (icon_ && step - icon_since_ + 1 < kIconSteps));
     }
-    // 0..1 of the hold; the hint shows from the first press until it runs out
-    float hold(double now) const { return down_since_ < 0 ? 0.f : float(std::clamp((now - down_since_) / kHoldSeconds, 0.0, 1.0)); }
     bool hint(double now) const { return !skipping_ && now < hint_until_; }
-    bool notice(double now) const { return !skipping_ && now < notice_until_; }
 
-    // One pad read on a new shown frame. Returns the buttons the game gets while the skip runs.
+    // One pad read on a new shown frame. Returns the buttons the game gets while the scene is skipped along.
     uint32_t frame(const PlayContext& c, const In& in) {
         pressing_ = false;
-        if (skipping_) return run(c, in);
-        const bool offer = skippable(c) && !in.blocked;
-        const bool pressed = in.held && !was_held_;
-        was_held_ = in.held;
-        if (!in.held) ours_ = false;
-        if (!offer) hint_until_ = 0;
-        if (!in.held || !offer) down_since_ = -1;
-        if (pressed && offer) ours_ = true, down_since_ = in.now;  // a press that began in play stays the game's
-        if (down_since_ < 0) return 0;
-        hint_until_ = in.now + kHintSeconds;
-        notice_until_ = 0;
-        if (in.now - down_since_ >= kHoldSeconds) begin(in);
-        return 0;
-    }
-    // a press of + that began in a skippable scene is not the game's, until it is let go
-    bool takes_button() const { return skipping_ || ours_; }
-    void cancel() {
-        if (skipping_) end(Stop::kCancelled, 0);
-        down_since_ = -1, hint_until_ = notice_until_ = 0;
-    }
-
-private:
-    void begin(const In& in) {
-        skipping_ = true, down_since_ = -1, hint_until_ = 0;
-        stop_ = Stop::kNone;
-        progress_ = in.progress, progress_step_ = in.step;
-        play_since_ = icon_since_ = 0, in_play_ = icon_ = false;
-    }
-    void end(Stop s, double now) {
-        skipping_ = pressing_ = false;
-        stop_ = s;
-        notice_until_ = *stop_text(s) ? now + kNoticeSeconds : 0;
-    }
-    uint32_t run(const PlayContext& c, const In& in) {
-        if (const Stop s = needs_player(c); s != Stop::kNone) return end(s, in.now), 0;
-        if (c.has(kInPlay)) {
-            if (!in_play_) in_play_ = true, play_since_ = in.step;
-            if (in.step - play_since_ >= kPlaySteps) return end(Stop::kDone, in.now), 0;
-        } else {
-            in_play_ = false;
-        }
-        if (in.progress != progress_ || c.has(kFade | kStageChange)) progress_ = in.progress, progress_step_ = in.step;
-        const bool conducting = (c.player_status1 & kSt1Conduct) != 0;
-        if (in.step - progress_step_ >= (conducting ? kConductStallSteps : kStallSteps))
-            return end(conducting ? Stop::kInput : Stop::kStalled, in.now), 0;
+        const bool can = skippable(c) && !in.blocked;
+        if (!in.held) hold_ = false;
+        else if (!was_held_ && can) hold_ = true;  // a press that began in play stays the game's
+        const bool asked = in.other && !was_other_;
+        was_held_ = in.held, was_other_ = in.other;
+        skipping_ = hold_ && can;
+        if (!can || skipping_) hint_until_ = 0;
+        else if (asked) hint_until_ = in.now + kHintSeconds;
+        if (!skipping_) return icon_ = false, 0;
         // a page waits for A: pressed for one frame, let go for the next
         // (a reading of the icon runs out over unpainted steps: the page keeps it, but A needs a fresh one)
         const bool icon = c.has(kKeyIcon);
@@ -133,11 +67,14 @@ private:
         if (pressing_) icon_ = false;
         return pressing_ ? kBtnA : 0;
     }
+    // a press that began in a scene is not the game's until it is let go, also after the scene
+    bool takes_button() const { return hold_; }
+    void cancel() { hold_ = skipping_ = pressing_ = icon_ = false, hint_until_ = 0; }
 
-    bool skipping_ = false, pressing_ = false, in_play_ = false, icon_ = false, ours_ = false, was_held_ = false;
-    Stop stop_ = Stop::kNone;
-    double down_since_ = -1, hint_until_ = 0, notice_until_ = 0;
-    uint64_t progress_ = 0, progress_step_ = 0, icon_since_ = 0, play_since_ = 0;
+private:
+    bool skipping_ = false, pressing_ = false, icon_ = false, hold_ = false, was_held_ = false, was_other_ = false;
+    double hint_until_ = 0;
+    uint64_t icon_since_ = 0;
 };
 
 }  // namespace mods::cutskip

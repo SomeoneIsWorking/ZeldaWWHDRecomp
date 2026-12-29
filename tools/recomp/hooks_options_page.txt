@@ -1,0 +1,2 @@
+# The options page in place of the game's Options window (runtime/src/mods/game_settings_page.cpp)
+0270EBA0  # hdIngameUi_c::toOptionExecute: waits while the port's page is up, then ends as after the game's window

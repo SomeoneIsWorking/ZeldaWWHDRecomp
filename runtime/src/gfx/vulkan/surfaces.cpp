@@ -1,3 +1,4 @@
+#include "gfx/auto_resolution.h"
 #include "vulkan_error.h"
 #include "gamepad_backdrop.h"
 #include "background_shaders.h"
@@ -117,11 +118,15 @@ static uint64_t content_hash(const uint8_t* p, size_t n) {
 uint64_t next_write_seq() { static uint64_t seq=0; return ++seq; }
 static float parse_scale(const char* e) {
     float f = e ? (float)atof(e) : 1.0f;
-    return std::clamp(f > 0 ? f : 1.0f, 1.0f, 4.0f);
+    return std::clamp(f > 0 ? f : 1.0f, gfx::kLeastResolution, gfx::kMostResolution);
 }
 static std::atomic<float> g_res_requested{parse_scale(getenv("WWHD_RES_SCALE"))};
+static std::atomic<bool> g_res_auto{false};         // follow the window (gfx/auto_resolution.h)
 static float g_res_frame = g_res_requested.load();  // render thread: the factor for this frame
+static float g_gamepad_frame = g_res_frame;         // and the GamePad picture's
+static gfx::AutoResolution g_auto_resolution;
 static void latch_aspect();
+static float g_aspect_kx = 1.0f, g_aspect_ky = 1.0f;  // render thread: the aspect ratio's factors for this frame (below)
 // dynamic resolution (dynres.h): render thread, the factor of the internal resolution for this frame.
 // Exactly 1 while off, so every size comes out as before.
 static float g_dyn_frame = 1.0f;
@@ -146,9 +151,15 @@ static void latch_dynamic_resolution() {
 float res_scale() { return g_res_frame; }
 float requested_res_scale() { return g_res_requested.load(std::memory_order_relaxed); }
 void set_res_scale(float f) {
-    g_res_requested = std::clamp(std::isfinite(f) ? f : 1.0f, 1.0f, 4.0f);
+    g_res_auto = f <= 0;
+    if (g_res_auto) {
+        LOG("[gfx] internal resolution: the window's");
+        return;
+    }
+    g_res_requested = std::clamp(std::isfinite(f) ? f : 1.0f, gfx::kLeastResolution, gfx::kMostResolution);
     LOG("[gfx] internal resolution %gx", g_res_requested.load());
 }
+bool res_scale_auto() { return g_res_auto; }
 void latch_res_scale() {
     // test aid: WWHD_RES_SCALE_AT=frame:factor,... switches the factor at those frames
     static std::vector<std::pair<uint64_t, float>> at = [] {
@@ -164,8 +175,14 @@ void latch_res_scale() {
     }();
     for (auto& [f, v] : at)
         if (R.frame == f) set_res_scale(v);
-    g_res_frame = g_res_requested.load(std::memory_order_relaxed);
     latch_aspect();
+    if (g_res_auto) {
+        const auto now = g_auto_resolution.latch(R.tv.swapExtent.width, R.tv.swapExtent.height, g_aspect_kx, g_aspect_ky);
+        if (now.screen != g_res_frame) LOG("[gfx] internal resolution %gx: the window has %ux%u pixels", now.screen, R.tv.swapExtent.width, R.tv.swapExtent.height);
+        g_res_requested = g_res_frame = now.screen, g_gamepad_frame = now.gamepad;
+    } else {
+        g_res_frame = g_gamepad_frame = g_res_requested.load(std::memory_order_relaxed);
+    }
     latch_dynamic_resolution();
 }
 
@@ -177,7 +194,6 @@ void latch_res_scale() {
 // the internal resolution, (A / (16/9), 1) for wider screens, (1, (16/9) / A) for narrower ones.
 // Latched at the frame boundary like the resolution.
 static std::atomic<float> g_aspect_requested{16.0f / 9.0f};
-static float g_aspect_kx = 1.0f, g_aspect_ky = 1.0f;  // render thread: factors for this frame
 void set_frame_aspect(float a) { g_aspect_requested.store(a, std::memory_order_relaxed); }
 static void latch_aspect() {
     float a = g_aspect_requested.load(std::memory_order_relaxed), base = 16.0f / 9.0f;
@@ -188,10 +204,13 @@ static void latch_aspect() {
 }
 // the game's screen-sized buffers and their reductions (1920x1080 ... 60x33); not the GamePad's
 // (854x480, shown in its own window), not shadow maps, mip chains or textures
-static bool screen_shaped(uint32_t width, uint32_t height, bool compressed, uint32_t mips, uint32_t slices) {
-    if (compressed || mips > 1 || slices > 1 || width < 32) return false;
+static bool gamepad_shaped(uint32_t width, uint32_t height) {
     for (uint32_t w = 854, h = 480; w >= 32; w >>= 1, h >>= 1)
-        if ((width == w || width == w + 1) && height == h) return false;
+        if ((width == w || width == w + 1) && height == h) return true;
+    return false;
+}
+static bool screen_shaped(uint32_t width, uint32_t height, bool compressed, uint32_t mips, uint32_t slices) {
+    if (compressed || mips > 1 || slices > 1 || width < 32 || gamepad_shaped(width, height)) return false;
     float r = (float)width * 9.0f / ((float)height * 16.0f);
     return r > 0.97f && r < 1.03f;
 }
@@ -260,8 +279,8 @@ static float target_scale(const Surface* s) {
     if (shadow && s->isDepth && s->slices > 1) return shadow;
     // dynamic resolution: single-layer targets (the screen's buffers and the GamePad's); the shadow
     // cascades (arrays) keep the internal resolution
-    if (s->slices > 1) return res_scale() * light;
-    return res_scale() * g_dyn_frame * light;
+    if (s->slices > 1) return std::max(1.0f, res_scale()) * light;  // (never under the console's own shadows)
+    return (gamepad_shaped(s->width, s->height) ? g_gamepad_frame : res_scale()) * g_dyn_frame * light;
 }
 // the dynamic resolution factor in target_scale's result (1 where it does not apply)
 static float target_dyn(const Surface* s) {

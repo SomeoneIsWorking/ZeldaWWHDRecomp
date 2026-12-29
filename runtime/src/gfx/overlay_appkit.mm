@@ -107,6 +107,7 @@ void choose_game_source(bool folder, std::function<void(std::string)> chosen) {
 bool get(const char* key, std::string& value) { return gfx::host_setting(key, value); }
 void set(const char* key, const std::string& value) { gfx::set_host_setting(key, value); }
 float res_scale() { return gfx::menu_res_scale(); }
+bool res_scale_auto() { return false; }  // (the Metal renderer has fixed factors)
 void set_res_scale(float s) { gfx::menu_set_res_scale(s); }
 void graphics_changed() { gfx::menu_options_changed(); }
 int scale_filter() { return gfx::display_filter(); }

@@ -56,12 +56,18 @@ namespace render {
 namespace {
 std::atomic<float> g_bloom{[] {
     const char* e = std::getenv("WWHD_BLOOM_STRENGTH");
-    const float v = e ? std::strtof(e, nullptr) : 1.0f;
-    return std::isfinite(v) ? std::clamp(v, 0.0f, 2.0f) : 1.0f;
+    const float v = e ? std::strtof(e, nullptr) : kFirstBloom;
+    return std::isfinite(v) ? std::clamp(v, 0.0f, 2.0f) : kFirstBloom;
 }()};
 // horizon haze (the sky's haze band): 1 = the original game, 0 = removed; WWHD_HORIZON_HAZE, or the
 // research name WWHD_SKY_HAZE (the amount removed, 0..1)
 std::atomic<float> g_haze{sky::haze_from_env(std::getenv("WWHD_HORIZON_HAZE"), std::getenv("WWHD_SKY_HAZE"))};
+// the sky dome's brightness: WWHD_SKY_BRIGHTNESS=0..1
+std::atomic<float> g_sky_brightness{[] {
+    const char* e = std::getenv("WWHD_SKY_BRIGHTNESS");
+    const float v = e ? std::strtof(e, nullptr) : kFirstSkyBrightness;
+    return std::isfinite(v) ? std::clamp(v, 0.0f, 1.0f) : kFirstSkyBrightness;
+}()};
 // tall grass draw distance from the camera (0 = the original game, every patch drawn); WWHD_GRASS_DISTANCE
 std::atomic<int> g_grass{[] {
     const char* e = std::getenv("WWHD_GRASS_DISTANCE");
@@ -138,6 +144,11 @@ float horizon_haze() { return g_haze.load(std::memory_order_relaxed); }
 void set_horizon_haze(float v) {
     if (!std::isfinite(v)) v = 1.0f;
     g_haze.store(std::clamp(v, 0.0f, 1.0f), std::memory_order_relaxed);
+}
+float sky_brightness() { return g_sky_brightness.load(std::memory_order_relaxed); }
+void set_sky_brightness(float v) {
+    if (!std::isfinite(v)) v = 1.0f;
+    g_sky_brightness.store(std::clamp(v, 0.0f, 1.0f), std::memory_order_relaxed);
 }
 float bloom_strength() { return g_bloom.load(std::memory_order_relaxed); }
 void set_bloom_strength(float v) {

@@ -2770,19 +2770,40 @@ static void test_swap_pad_binding() {
     CHECK(pad_name(kPadRB, FaceStyle::kPlayStation) == "R1" && pad_name(kPadRB, FaceStyle::kXbox) == "RB");
 }
 
-static void test_plus_button_name() {
+static void test_swap_key_binding() {
+    Mapping m = Mapping::defaults();
+    const int a = m.keys[kA][0], b = m.keys[kB][0];
+    swap_key_binding(m, kA, b);
+    CHECK(m.keys[kA][0] == b && m.keys[kB][0] == a);
+    m.keys[kA][1] = kMouse5;
+    swap_key_binding(m, kA, kMouse5);
+    CHECK(m.keys[kA][0] == kMouse5 && m.keys[kA][1] == kNoKey && m.keys[kB][0] == a);
+}
+
+static void test_skip_action() {
+    Mapping m = Mapping::defaults();
+    for (int& p : m.pad) p = p == kPadX ? kPadNone : p;
+    CHECK(skip_action(m) == kY);  // X on no game button
+    m.pad[kB] = kPadX;
+    CHECK(skip_action(m) == kB);
+    m.pad[kB] = kPadNone, m.pad[kA] = kPadX;  // never the button that turns the pages
+    CHECK(skip_action(m) == kY);
+}
+
+static void test_button_name() {
     Mapping m = Mapping::defaults();
     PromptStyle style;
-    CHECK(plus_button_name(m, style) == "+");
+    CHECK(button_name(kPlus, m, style) == "+");
     style.face = FaceStyle::kXbox;
-    CHECK(plus_button_name(m, style) == "Menu");
+    CHECK(button_name(kPlus, m, style) == "Menu");
     style.face = FaceStyle::kPlayStation;
-    CHECK(plus_button_name(m, style) == "Options");
+    CHECK(button_name(kPlus, m, style) == "Options");
+    CHECK(button_name(kZR, m, style) == "R2");
     style.face = FaceStyle::kKeyboard;
-    CHECK(plus_button_name(m, style) == prompt_key_label(m, kPlus));
+    CHECK(button_name(kPlus, m, style) == prompt_key_label(m, kPlus));
     style.face = FaceStyle::kXbox;
     m.pad[kPlus] = kPadNone;
-    CHECK(plus_button_name(m, style) == "+");
+    CHECK(button_name(kPlus, m, style) == "+");
 }
 
 // (no setenv on Windows; an empty value counts as not given)
@@ -2805,8 +2826,10 @@ static void test_launcher_names_the_first_pad() {
 
 int main() {
     test_launcher_names_the_first_pad();  // before any controller is seen
-    test_plus_button_name();
+    test_button_name();
+    test_skip_action();
     test_swap_pad_binding();
+    test_swap_key_binding();
     {
         auto m = Mapping::defaults();
         m.prompts = Mapping::Prompts::kKeyboard;
@@ -2919,15 +2942,6 @@ int main() {
     CHECK(!skip_controller_selection());
     set_current(Mapping::defaults(), false);
     CHECK(skip_controller_selection());
-    Mapping pause = Mapping::defaults();
-    CHECK(pause.settings_pause_page && settings_pause_page());
-    CHECK(from_json("{\"options\":{}}", parsed) && parsed.settings_pause_page);
-    pause.settings_pause_page = false;
-    CHECK(from_json(to_json(pause), parsed) && parsed == pause);
-    set_current(pause, false);
-    CHECK(!settings_pause_page());
-    set_current(Mapping::defaults(), false);
-    CHECK(settings_pause_page());
     // issue #267: controller input in the background, off by default, saved only when on
     Mapping background = Mapping::defaults();
     CHECK(!background.background_controllers && !background_controllers());

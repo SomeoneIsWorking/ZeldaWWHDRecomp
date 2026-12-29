@@ -7,7 +7,7 @@
 // dDoor_info_c::getDemoAction (0252A684; knob doors, shutter doors 10/12, kddoor) or
 // daMbdoor_c::getDemoAction (021C0078) while their door event runs. While a door was in such a cut
 // during the step just run (not a TALK cut: locked-door messages run at normal speed), the frame gets
-// kDoorExtra more logic steps: the steps of fpcM_Management between two executes (priority,
+// door_speed() - 1 more logic steps: the steps of fpcM_Management between two executes (priority,
 // creation, cCt_Counter) and fpcEx_Handler (every process: Link, door, camera, event manager in the
 // play scene). Drawing, process deletion (fpcDt_Handler: its timers count drawn frames, see
 // turbo_steps.h), scene management (fapGm_After) and the pad read stay once per frame. Button
@@ -16,7 +16,7 @@
 // that countdown also counts drawn frames (turbo_steps.h, issue #145).
 //
 // Fast scene changes: while an overlap (fade/wipe) process exists (l_fopOvlpM_overlap[0],
-// 101F36CC), the frame gets kSceneExtra more runs of the transition machinery only: the overlap
+// 101F36CC), the frame gets scene_speed() - 1 more runs of the transition machinery only: the overlap
 // process's execute (its fade timers) and fapGm_After (scene and overlap request phases). Process
 // creation (fpcCt_Handler) stays once per frame: extra runs created the new scene's actors ahead of
 // the frames they normally get, and Outset's grandma then kept her back to Link while handing over
@@ -30,6 +30,7 @@
 
 #include "guest_addr.h"
 #include "mods.h"
+#include "traversal.h"
 #include "../interp.h"
 #include "turbo_steps.h"
 #include "runtime.h"
@@ -62,8 +63,6 @@ int env_i(const char* n, int d) {
     const char* e = getenv(n);
     return e ? atoi(e) : d;
 }
-const int kDoorExtra = env_i("WWHD_MOD_DOOR_EXTRA", 3);    // 4 logic steps per frame
-const int kSceneExtra = env_i("WWHD_MOD_SCENE_EXTRA", 3);  // 4 transition steps per frame
 // debug: WWHD_MOD_DOOR_DELETE=1 runs process deletion in the extra steps too (the behaviour before
 // the fix of issue #61, for A/B runs: it can delete a process whose packets are still listed)
 const StepParts kDoorStep = [] {
@@ -214,10 +213,11 @@ void after_execute(Cpu* c, uint32_t execute_fn) {
     uint32_t lr = c->lr, r3 = c->r[3];
     // quick doors: whole logic steps
     if (quick_doors()) {
+        const int extra = int(door_speed()) - 1;
         uint32_t pad = ld32(kPadPtr);
         uint32_t saved[sizeof kTrigWords / sizeof *kTrigWords];
         bool cleared = false;
-        for (int i = 0; i < kDoorExtra && door; i++) {
+        for (int i = 0; i < extra && door; i++) {
             if (const WeatherEffect* w = kDoorWeatherWait ? weather_teardown() : nullptr) {
                 trace("extra steps wait: %s packet tearing down (phase %u)", w->name, ld8(kEnvLight + w->phase_off));
                 break;
@@ -248,7 +248,8 @@ void after_execute(Cpu* c, uint32_t execute_fn) {
     // fast scene changes: transition machinery only
     // (also while Link walks into a house doorway with walk-through doors: walk_doors.cpp)
     if (fast_scenes() || walk_door_exit()) {
-        for (int i = 0; i < kSceneExtra && overlap_active(); i++) {
+        const int extra = (walk_door_exit() ? traversal::kMostTurbo : int(scene_speed())) - 1;
+        for (int i = 0; i < extra && overlap_active(); i++) {
             uint32_t ovl_req = ld32(kOverlap);
             uint32_t task = ovl_req ? ld32(ovl_req + kOvlpTask) : 0;
             if (task) call(c, f_025DF940, task);  // the overlap process: fade timers

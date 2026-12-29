@@ -7,7 +7,8 @@ void load_device_setting();
 void save_device_setting();  // the GPU setting now (not with WWHD_VK_DEVICE, not in test runs without a settings file)
 float res_scale();
 float requested_res_scale();
-void set_res_scale(float scale);
+void set_res_scale(float scale);  // 0: Auto, the window's own pixels
+bool res_scale_auto();
 int ao_mode();
 void set_ao_mode(int mode);
 bool ao_hires_enabled();

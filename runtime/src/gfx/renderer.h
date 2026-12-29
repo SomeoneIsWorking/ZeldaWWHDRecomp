@@ -177,6 +177,7 @@ inline void set_ao_hires(bool v) { g_backend->set_ao_hires(v); }
 inline bool aniso() { return g_backend->aniso(); }
 inline void set_aniso(bool v) { g_backend->set_aniso(v); }
 // Bloom intensity multiplier: 0 off, 1 original, 2 double. Shared by both renderers.
+inline constexpr float kFirstBloom = 0.5f;  // where a player never chose; the original (1) is too strong around the sun
 float bloom_strength();
 void set_bloom_strength(float strength);
 // Sharpening (#746): contrast-adaptive sharpening of the TV picture's scene before the HUD, 0 off (default)
@@ -193,6 +194,12 @@ void set_grass_distance(int distance);
 // Horizon haze, the pale band low in the sky: 1 original, 0 removed (a deeper blue sky). Shared by both
 // renderers; below 1 the sky-cloud hook (cloud_proto.cpp) is active.
 float horizon_haze();
+// The sky dome's brightness, clouds aside: 1 original, 0 black. The original's bright sky feeds the bloom; the first
+// value is the one of the Cemu graphic pack "Contrasty", preset "Less sky bloom" (CC0). Vulkan.
+inline constexpr float kFirstSkyBrightness = 0.55f;
+float sky_brightness();
+void set_sky_brightness(float brightness);
+inline bool sky_graded() { return horizon_haze() < 1.0f || sky_brightness() < 1.0f; }  // the port draws over the dome
 // Cloud shadows on the sea, islands and characters (off: the original game). WWHD_CLOUD_SHADOWS=1.
 bool cloud_shadows();
 // Cloud style: 0 Original (the game's own clouds), 1 Toon clouds (Lite), 2 Toon clouds (High). WWHD_CLOUD_STYLE.

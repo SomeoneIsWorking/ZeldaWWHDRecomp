@@ -340,7 +340,7 @@ static WWStateMenu* g_state_menu;
 - (void)screenshot:(NSMenuItem*)item { screenshot::request(); }
 - (void)openScreenshots:(NSMenuItem*)item { hostui::open_folder(screenshot::dir()); }
 - (void)toggleScreenshotGamePad:(NSMenuItem*)item { screenshot::set_gamepad_too(!screenshot::gamepad_too()); }
-- (void)openSettings:(NSMenuItem*)item { overlay::set_open(!overlay::is_open()); }  // Cmd+, toggles
+- (void)openSettings:(NSMenuItem*)item { overlay::toggle_settings(); }  // Cmd+, toggles
 - (void)setRenderer:(NSMenuItem*)item { choose_renderer((render::Api)item.tag); }
 - (void)recordSound:(NSMenuItem*)item { gfx::menu_hotkey(kVK_ANSI_9); }
 - (void)setController:(NSMenuItem*)item {
@@ -702,11 +702,11 @@ void install_menu(NSWindow* tv) {
         std::string option = key;
         for (float f : {1.25f, 1.5f, 2.f, 3.f})
             toggle(gp, [NSString stringWithFormat:@"        Speed %gx", f], ^BOOL { return value() == f; },
-                   ^(BOOL) { mods::manager::set_traversal_option(option, f); });
+                   ^(BOOL) { mods::manager::set_speed_option(option, f); });
     };
     factors(@"Faster ladders", "ladder-speed", ^BOOL { return mods::ladder_speed(); },
             @"The climbing animation plays faster, so hands and feet stay in step", "ladder-speed.factor", mods::ladder_speed_factor);
-    factors(@"Faster sidling", "sidle-speed", ^BOOL { return mods::sidle_speed(); },
+    factors(@"Faster sliding", "sidle-speed", ^BOOL { return mods::sidle_speed(); },
             @"Sidling along walls is faster; the animation speeds up with the movement", "sidle-speed.factor", mods::sidle_speed_factor);
     factors(@"Faster ivy climbing", "ivy-speed", ^BOOL { return mods::ivy_speed(); },
             @"Climbing ivy and vines is faster, up, down and sideways", "ivy-speed.factor", mods::ivy_speed_factor);
@@ -723,7 +723,7 @@ void install_menu(NSWindow* tv) {
         float (*get)() = value;  // (blocks cannot capture structured bindings)
         for (float f : {1.25f, 1.5f, 2.f, 3.f})
             toggle(gp, [NSString stringWithFormat:@"        Speed %gx", f], ^BOOL { return get() == f; },
-                   ^(BOOL) { mods::manager::set_traversal_option(option, f); });
+                   ^(BOOL) { mods::manager::set_speed_option(option, f); });
     }
     toggle(gp, @"Automatic wind with the normal sail", ^BOOL { return mods::auto_wind(); },
            ^(BOOL on) { mods::manager::set_enabled("auto-wind", on); },

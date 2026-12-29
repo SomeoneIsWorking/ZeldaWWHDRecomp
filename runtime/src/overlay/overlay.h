@@ -1,6 +1,6 @@
 // In-game settings overlay (Dear ImGui), drawn on top of the TV window's picture by both renderers.
 //
-// The Settings shortcut (default Esc, alternate F1) opens and closes it (Esc closes; with a captured mouse
+// The Settings shortcut (default Esc, alternate F1; toggle_settings) opens and closes it (Esc closes; with a captured mouse
 // the first Esc only frees the mouse); on macOS also Cmd+, (app menu > Settings..., fixed; most Mac keyboards
 // send F1 only with Fn unless the top row is set to standard function keys); on a controller, hold Select/Minus for half a second or press
 // Home. While it is open the game sees no buttons (it keeps running) and the overlay takes keyboard,
@@ -32,6 +32,7 @@
 //   WWHD_TEST_BG_SHADERS=fast@<frame> (or 0@)   set Graphics > Shader compile at a TV frame
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <string>
 
 struct ImDrawData;
@@ -57,6 +58,16 @@ bool shortcut_took_input();
 bool is_open();             // any thread
 enum class OpenReason { API, F1, Esc, Home, View, B, CloseButton, LoadSlot, Focus };
 struct KeyOrigin { uint32_t window = 0; uint64_t timestamp = 0; const char* name = "host"; };
+// The Settings shortcut (any thread): the options page in the game (mods/game_settings_page.h) opens or closes. The
+// developer pages, the world editor and the overlay tests have this window with every setting instead; players see it
+// only for the mods, the randomizer (open_tab) and its questions.
+void toggle_settings(OpenReason reason = OpenReason::API, KeyOrigin origin = {});
+void open_tab(const char* id);  // any thread
+bool has_tab(const char* id);
+// The options page's key rows (player_menu.cpp): the next key pressed goes to `take` and to nothing else; Esc and ten
+// seconds without one end the wait. Any thread.
+void take_next_key(std::function<void(int code)> take);
+bool waits_for_key();
 void activate_shortcut(int action, KeyOrigin origin = {});
 void set_open(bool open, OpenReason reason = OpenReason::API, KeyOrigin origin = {});   // any thread
 // the game sees no input: the overlay has it (captures()). Controller inputs held when it closes stay

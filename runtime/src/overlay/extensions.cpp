@@ -30,6 +30,8 @@ bool too_late(const char* what) {
     return true;
 }
 
+std::function<bool(const std::string&)> g_offered;  // only_tabs
+
 void make_tabs() {
     if (g_tabs_made) return;
     g_tabs_made = true;
@@ -119,6 +121,8 @@ void seal() {
 }
 bool sealed() { return g_sealed.load(std::memory_order_acquire); }
 
+bool ShownTab::visible() const { return (!g_offered || g_offered(id)) && (!shown || shown()); }
+void only_tabs(std::function<bool(const std::string& id)> offered) { g_offered = std::move(offered); }
 const std::vector<ShownTab>& tabs() {
     seal();
     return g_tabs;

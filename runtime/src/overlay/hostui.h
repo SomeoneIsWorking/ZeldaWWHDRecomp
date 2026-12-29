@@ -22,7 +22,8 @@ void set(const char* key, const std::string& value);
 
 // graphics options that the host keeps (and saves) itself
 float res_scale();                 // internal resolution (as the menu shows it)
-void set_res_scale(float s);
+void set_res_scale(float s);  // 0: Auto, the window's own pixels (gfx/auto_resolution.h)
+bool res_scale_auto();
 void graphics_changed();           // an option changed: the AppKit host saves its options and refreshes the title
 int scale_filter();                // 0 smooth, 1 sharp, 2 integer
 void set_scale_filter(int f);

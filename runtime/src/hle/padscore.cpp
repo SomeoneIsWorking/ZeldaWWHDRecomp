@@ -11,6 +11,7 @@
 #include "../mods/story_notebook.h"
 #include "../mods/story_bag.h"
 #include "../mods/game_settings_page.h"
+#include "../mods/item_page_turn.h"
 #include "../mods/link_appearance.h"
 #include "../mods/story_scenes.h"
 #include "../motion/motion.h"
@@ -104,6 +105,7 @@ HLE(padscore, KPADReadEx) {
     story_bag::mute(p);       // so do the Delivery Bag's extra pages
     game_settings_page::mute(p);  // and the settings page
     link_appearance::mute(p);     // and the colour page of Link's look
+    if (input::pro_controller()) item_page_turn::read(p.buttons);  // the item page's turn button
     // the host's extras follow the host's choice: while a held Pro Controller is live, VPADRead has them
     input::PadState idle{};
     input::PadState& extras = input::pro_controller() ? p : idle;

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 """Does skipping a cutscene leave the game as watching it does? (docs/cutscene-skip.md)
 
-Plays the same start twice, hidden and silent: once watched (A turns the pages), once with + held at HOLD so the rest is
-skipped. Then compares, once both are back in play: the save data by field, Link, the stage and the next stage, the
+Plays the same start twice, hidden and silent: once watched (A turns the pages), once with the skip's button (--button) held
+from HOLD on. Then compares, once both are back in play: the save data by field, Link, the stage and the next stage, the
 music, the number of events that ended, and the sounds started. Exit status 0: nothing differs but the clocks.
 
     cutscene_skip_scenario.py WWHD GAME SAVE WORK --state start.wwstate --hold 6 --end 60
@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "savegame"))
 import wwsave  # noqa: E402
 
-PLUS, A = 0x0008, 0x8000
+A = 0x8000
 STAGE, SOUND = "104741E4", "101FFC78"  # game info + 0x5134; JAIZelBasic, its main track at +0x88
 IDLE = {"4", "5"}  # Link stands: with or without one of his idle gestures
 # The clocks run on with the number of steps; a page is turned at another moment than the watching player turns it.
@@ -113,7 +113,7 @@ def read(out):
     r["save"] = (out / "end.bin").read_bytes() if (out / "end.bin").exists() else b""
     sounds = [line.split() for line in (out / "se.txt").read_text().splitlines()] if (out / "se.txt").exists() else []
     r["sounds"] = [(p[2], p[3]) for p in sounds if len(p) == 5]
-    r["skips"] = re.findall(r"\[skip\] cutscene skip ends.*", (out / "log").read_text(errors="replace"))
+    r["skips"] = re.findall(r"\[skip\] .* skipped along.*", (out / "log").read_text(errors="replace"))
     return r
 
 
@@ -151,7 +151,8 @@ def main():
     ap.add_argument("--state", type=Path, help="portable state to start from")
     ap.add_argument("--warp", help="WWHD_TEST_WARP_AT: TV frame:stage:room:point[:layer]")
     ap.add_argument("--origin", type=int, default=300, help="TV frame at which the scenario's clock starts (default 300)")
-    ap.add_argument("--hold", type=float, required=True, help="when + is held in the skipped run")
+    ap.add_argument("--hold", type=float, required=True, help="when the skipped run starts to hold the button")
+    ap.add_argument("--button", default="4000", help="the skip's game button, VPAD bits in hex (default B: X on the pad)")
     ap.add_argument("--end", type=float, required=True, help="when both runs end; both must be back in play by then")
     ap.add_argument("--press", default="", help="presses both runs make (WWHD_TEST_PRESS)")
     ap.add_argument("--talk", help="FROM-TO: A twice a second in the watched run")
@@ -168,7 +169,7 @@ def main():
         lo, hi = map(float, a.talk.split("-"))
         taps = [f"{lo + i / 2:.2f}-{lo + i / 2 + 0.1:.2f}:{A:x}" for i in range(int((hi - lo) * 2))]
     shared = [a.press] if a.press else []
-    hold = f"{a.hold}-{a.hold + 1.5}:{PLUS:x}"
+    hold = f"{a.hold}-{a.end}:{a.button}"
     runs = [launch(a, "watch", {"WWHD_MOD_CUTSCENE_SKIP": "0", "WWHD_TEST_PRESS": ",".join(shared + taps)}),
             launch(a, "skip", {"WWHD_MOD_CUTSCENE_SKIP": "1", "WWHD_TEST_PRESS": ",".join(shared + [hold])})]
     limit = a.limit or a.end * 2 + 60

@@ -178,7 +178,6 @@ struct Mapping {
     // that acts (its mod or cheat on) only jumps in play; L on its own always reaches the game
     // (play_buttons, issue #406)
     bool l_turns_page = false;
-    bool settings_pause_page = true; // offer the settings page in the pause menu
     // per-controller bindings (format 2): see profile_index()
     struct Controller {
         std::string guid;   // SDL GUID (32 hex digits); empty on hosts without one (AppKit)
@@ -386,9 +385,14 @@ PromptStyle active_prompt_style();
 // The same for a button named inside a text: with the Xbox layout a text means the buttons in play ("X swings the
 // sword"), also while the text itself is read with the menu buttons.
 PromptStyle text_prompt_style();
-// The + button by the name on the player's device: "+", "Menu", "Options" or its key.
-std::string plus_button_name(const Mapping& view, const PromptStyle& style);
-std::string plus_button_name();
+// A game button (kPlus, kZR...) by the name on the player's device: "+", "Menu", "Options" or its key.
+std::string button_name(int button, const Mapping& view, const PromptStyle& style);
+std::string button_name(int button);
+// The game button that the pad's X (PlayStation: Square) presses with the bindings in use now, which skips along a cutscene;
+// Y where X is not bound. A keyboard uses that button's key. And its name for the player.
+int skip_action(const Mapping& view);
+int skip_action();
+std::string skip_button_name();
 // A controller input by the name on that kind of controller: "RB", "R1", "Cross".
 std::string pad_name(int pad, FaceStyle face);
 // Where each Wii U face's HUD button is drawn, so the cluster matches the pad: an action on a
@@ -403,6 +407,8 @@ const char* shoulder_names_label(Mapping::ShoulderNames n);  // for the UI
 void set_pad_binding(Mapping& m, int action, int pad);
 // The same, and whatever used `pad` in play takes the action's former input: no button is lost or doubled.
 void swap_pad_binding(Mapping& m, int action, int pad);
+// The same with the action's first key.
+void swap_key_binding(Mapping& m, int action, int code);
 
 // actions (other than `except`) that use this key / controller input
 std::vector<int> key_users(const Mapping& m, int code, int except = -1);
@@ -597,7 +603,6 @@ Mapping::HomeButton home_button();  // current().home_button, any thread (hosts 
 bool file_select_quit();
 bool invert_camera_y();  // current().invert_camera_y without copying the mapping (camera hooks)
 bool invert_camera_x();  // current().invert_camera_x, the same (issue #604)
-bool settings_pause_page(); // current().settings_pause_page, any thread
 bool l_turns_page();     // current().l_turns_page, any thread
 // The old Jump anywhere button (mods: traversal_settings): applied once to a format 1 (or missing)
 // controls.json; a format 2 file has its own Jump bindings and ignores it.

@@ -597,19 +597,19 @@ void load_move_speed_options(const Value& options, bool startup = false) {
         set_move_speed_bar(on);
     }
 }
-void save_traversal_options(Value& options) {
-    for (const auto& option : manager::traversal_options()) options[option.profile_key] = double(option.value());
+void save_speed_options(Value& options) {
+    for (const auto& option : manager::speed_options()) options[option.profile_key] = double(option.value());
     options["jump-anywhere.double"] = double_jump();
     options["jump-anywhere.no-auto"] = no_auto_jump();
     options["jump-anywhere.button"] = double(jump_button());
     options["quick-doors.mode"] = double(door_mode());  // 0 faster, 1 walk through
     options["quick-doors.by-a"] = walk_doors_by_a();
 }
-void load_traversal_options(const Value& options) {
-    for (const auto& option : manager::traversal_options()) {
+void load_speed_options(const Value& options) {
+    for (const auto& option : manager::speed_options()) {
         if (std::getenv(option.startup_env)) continue;
         const auto& v = options.get(option.profile_key);
-        option.apply(v.type == Value::Number && v.number >= 1.0 && v.number <= 3.0 ? float(v.number) : traversal::kDefaultFactor);
+        option.apply(v.type == Value::Number && v.number >= option.least && v.number <= option.most ? float(v.number) : option.start);
     }
     auto flag = [&](const char* key, const char* env, void (*apply)(bool)) {
         if (std::getenv(env)) return;
@@ -629,7 +629,7 @@ void load_traversal_options(const Value& options) {
                                 valid_jump_button(uint32_t(b.number)) ? uint32_t(b.number) : 0x20);
     }
 }
-void defaults(){database=Value{};database["format_version"]=1;database["active"]="Default";auto& p=profile();save_letterbox_options(p["builtin_options"]);save_fast_forward_options(p["builtin_options"]);save_move_speed_options(p["builtin_options"]);save_traversal_options(p["builtin_options"]);save_lock_on_options(p["builtin_options"]);p["builtin_options"]["quick-use.speed"]=double(quick_use_speed());p["enabled"].type=Value::Object;for(const auto& e:manager::entries())p["builtins"][e.id]=e.enabled();p["builtin_options"]["direct-camera.speed"]=double(camera_speed());p["builtin_options"]["mouse-camera.sensitivity"]=double(mouse_sensitivity());p["builtin_options"]["mouse-camera.first-person"]=double(mouse_first_person_scale());}
+void defaults(){database=Value{};database["format_version"]=1;database["active"]="Default";auto& p=profile();save_letterbox_options(p["builtin_options"]);save_fast_forward_options(p["builtin_options"]);save_move_speed_options(p["builtin_options"]);save_speed_options(p["builtin_options"]);save_lock_on_options(p["builtin_options"]);p["builtin_options"]["quick-use.speed"]=double(quick_use_speed());p["enabled"].type=Value::Object;for(const auto& e:manager::entries())p["builtins"][e.id]=e.enabled();p["builtin_options"]["direct-camera.speed"]=double(camera_speed());p["builtin_options"]["mouse-camera.sensitivity"]=double(mouse_sensitivity());p["builtin_options"]["mouse-camera.first-person"]=double(mouse_first_person_scale());}
 // A package folder deleted by hand (not with Remove): its trust records go with it, so another package dropped in
 // later under the same ID is asked about again. True when something was forgotten (the caller saves).
 bool forget_missing_trust(){
@@ -1052,7 +1052,7 @@ void apply_saved_builtin_preferences() {
         load_letterbox_options(options);
         load_fast_forward_options(options);
         load_move_speed_options(options, true);
-        load_traversal_options(options);
+        load_speed_options(options);
         load_lock_on_options(options, true);
         load_quick_use_speed(options, true);
         auto speed = options.get("direct-camera.speed"),
@@ -1653,8 +1653,8 @@ void disable_all(){
 }
 std::vector<std::string> profiles(){std::lock_guard guard(mutex);std::vector<std::string> result;if(ready)for(const auto& [name,p]:database.get("profiles").object)result.push_back(name);return result;}
 std::string current_profile(){std::lock_guard guard(mutex);return ready?database.get("active").string():"Default";}
-bool create_profile(const std::string& name,std::string& error){return operation(error,[&]{require(!name.empty()&&name.size()<=64&&name.find('\0')==std::string::npos,"Invalid profile name");require(database.get("profiles").object.size()<64,"Profile limit reached");require(!database.get("profiles").object.contains(name),"Profile already exists");auto previous=database;Value copy=profile();copy["setup_pending"].object.clear();save_letterbox_options(copy["builtin_options"]);save_fast_forward_options(copy["builtin_options"]);save_move_speed_options(copy["builtin_options"]);save_traversal_options(copy["builtin_options"]);save_lock_on_options(copy["builtin_options"]);copy["builtin_options"]["quick-use.speed"]=double(quick_use_speed());for(const auto& e:manager::entries())copy["builtins"][e.id]=e.enabled();copy["builtin_options"]["direct-camera.speed"]=double(camera_speed());copy["builtin_options"]["mouse-camera.sensitivity"]=double(mouse_sensitivity());copy["builtin_options"]["mouse-camera.first-person"]=double(mouse_first_person_scale());database["profiles"][name]=std::move(copy);try{save();}catch(...){database=previous;throw;}});}
-bool select_profile(const std::string& name,std::string& error){Value chosen;bool ok=operation(error,[&]{for(const auto& [id,r]:records)require(!r.loading,"Wait for mod preparation to finish before changing profiles");require(database.get("profiles").object.contains(name),"Profile not found");check_session_profile(database.get("profiles").get(name));auto previous=database;database["active"]=name;try{auto messages=repair_graphics();order(enabled_set());validate_conflicts(enabled_set(),&profile().get("builtins"));save();notices.insert(notices.end(),messages.begin(),messages.end());}catch(...){database=previous;throw;}chosen=profile();profile_changed=true;dirty=true;});if(ok){for(const auto& e:manager::entries()){const auto& v=chosen.get("builtins").get(e.id);manager::set_enabled(e.id,v.type==Value::Bool?v.boolean:e.default_enabled);}load_letterbox_options(chosen.get("builtin_options"));load_fast_forward_options(chosen.get("builtin_options"));load_move_speed_options(chosen.get("builtin_options"));load_traversal_options(chosen.get("builtin_options"));load_lock_on_options(chosen.get("builtin_options"));load_quick_use_speed(chosen.get("builtin_options"));auto speed=chosen.get("builtin_options").get("direct-camera.speed"),sens=chosen.get("builtin_options").get("mouse-camera.sensitivity"),fp=chosen.get("builtin_options").get("mouse-camera.first-person");if(speed.type==Value::Number&&speed.number>=.5&&speed.number<=2)set_camera_speed(speed.number);if(sens.type==Value::Number&&camera_mouse::valid_sensitivity(sens.number))set_mouse_sensitivity(sens.number);if(fp.type==Value::Number&&camera_mouse::valid_first_person(fp.number))set_mouse_first_person_scale(fp.number);}if(ok)push_player_models();return ok;}
+bool create_profile(const std::string& name,std::string& error){return operation(error,[&]{require(!name.empty()&&name.size()<=64&&name.find('\0')==std::string::npos,"Invalid profile name");require(database.get("profiles").object.size()<64,"Profile limit reached");require(!database.get("profiles").object.contains(name),"Profile already exists");auto previous=database;Value copy=profile();copy["setup_pending"].object.clear();save_letterbox_options(copy["builtin_options"]);save_fast_forward_options(copy["builtin_options"]);save_move_speed_options(copy["builtin_options"]);save_speed_options(copy["builtin_options"]);save_lock_on_options(copy["builtin_options"]);copy["builtin_options"]["quick-use.speed"]=double(quick_use_speed());for(const auto& e:manager::entries())copy["builtins"][e.id]=e.enabled();copy["builtin_options"]["direct-camera.speed"]=double(camera_speed());copy["builtin_options"]["mouse-camera.sensitivity"]=double(mouse_sensitivity());copy["builtin_options"]["mouse-camera.first-person"]=double(mouse_first_person_scale());database["profiles"][name]=std::move(copy);try{save();}catch(...){database=previous;throw;}});}
+bool select_profile(const std::string& name,std::string& error){Value chosen;bool ok=operation(error,[&]{for(const auto& [id,r]:records)require(!r.loading,"Wait for mod preparation to finish before changing profiles");require(database.get("profiles").object.contains(name),"Profile not found");check_session_profile(database.get("profiles").get(name));auto previous=database;database["active"]=name;try{auto messages=repair_graphics();order(enabled_set());validate_conflicts(enabled_set(),&profile().get("builtins"));save();notices.insert(notices.end(),messages.begin(),messages.end());}catch(...){database=previous;throw;}chosen=profile();profile_changed=true;dirty=true;});if(ok){for(const auto& e:manager::entries()){const auto& v=chosen.get("builtins").get(e.id);manager::set_enabled(e.id,v.type==Value::Bool?v.boolean:e.default_enabled);}load_letterbox_options(chosen.get("builtin_options"));load_fast_forward_options(chosen.get("builtin_options"));load_move_speed_options(chosen.get("builtin_options"));load_speed_options(chosen.get("builtin_options"));load_lock_on_options(chosen.get("builtin_options"));load_quick_use_speed(chosen.get("builtin_options"));auto speed=chosen.get("builtin_options").get("direct-camera.speed"),sens=chosen.get("builtin_options").get("mouse-camera.sensitivity"),fp=chosen.get("builtin_options").get("mouse-camera.first-person");if(speed.type==Value::Number&&speed.number>=.5&&speed.number<=2)set_camera_speed(speed.number);if(sens.type==Value::Number&&camera_mouse::valid_sensitivity(sens.number))set_mouse_sensitivity(sens.number);if(fp.type==Value::Number&&camera_mouse::valid_first_person(fp.number))set_mouse_first_person_scale(fp.number);}if(ok)push_player_models();return ok;}
 bool delete_profile(const std::string& name,std::string& error){return operation(error,[&]{require(name!=database.get("active").string(),"Switch profiles before deleting the active one");require(database.get("profiles").object.contains(name),"Profile not found");auto previous=database;database["profiles"].object.erase(name);try{save();}catch(...){database=previous;throw;}});}
 bool builtin_change_allowed(const std::string& id,bool on,std::string& error) {
     bool allowed=true;

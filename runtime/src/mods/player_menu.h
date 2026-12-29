@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
-// The player's menu (plan docs/plans/0002): a short first page and a few short pages behind it, shown by the item
-// menu's settings page (game_settings_page.h). Its rows are items of game_settings.h under the pages' names; the
-// long tabs of every setting stay for the developer pages.
+// The player's menu (plan docs/plans/0002): the options page's first page of buttons and the short pages behind it
+// (game_settings_page.h). Its rows are items of game_settings.h, each setting once.
 #pragma once
 #include <string>
 #include <vector>
@@ -11,13 +10,14 @@ namespace player_menu {
 inline constexpr const char* kFirst = "menu";
 struct PageName { const char *id, *title; };
 inline constexpr PageName kPages[] = {
-    {kFirst, "Settings"}, {"menu.picture", "Picture"}, {"menu.controls", "Controls"}, {"menu.buttons-page", "Change buttons"},
-    {"menu.faster", "Faster Link"}, {"menu.more", "More"}, {"mods", "Mods"},
+    {kFirst, "Options"}, {"menu.controls", "Controls"}, {"menu.camera", "Camera"}, {"menu.picture", "Picture"},
+    {"menu.sound", "Sound and text"}, {"menu.faster", "Faster Link"}, {"menu.states", "Save states"}, {"mods", "Mods"},
+    {"menu.more", "More"}, {"menu.buttons-page", "Change buttons"}, {"menu.keys-page", "Change keys"},
 };
 inline const char* title(const std::string& page) {
     for (const PageName& p : kPages)
         if (page == p.id) return p.title;
-    return "Settings";
+    return "Options";
 }
 // the page a row opens: its id is "open:<page>" (empty: the row is a setting)
 inline std::string target(const std::string& row) { return row.starts_with("open:") ? row.substr(5) : std::string(); }
@@ -42,19 +42,35 @@ private:
     std::vector<Step> back_;
 };
 
-// Picture quality: how sharp the game is drawn, and how far it may drop while the graphics chip cannot keep up
-struct Quality { float scale, least; };
-inline constexpr Quality kQualities[] = {{1.5f, 0.5f}, {2.0f, 0.75f}, {1.0f, 0.5f}};  // Automatic, Sharper, Longer battery
-inline int quality_of(float scale) { return scale > 1.75f ? 1 : scale < 1.25f ? 2 : 0; }
+// Resolution: Auto (the window's, hostui::set_res_scale(0)), then factors of the game's 1280x720; a factor between two
+// shows as the nearest
+inline constexpr float kResolutions[] = {0, 1, 1.5f, 2, 3};
+inline int resolution_of(bool automatic, float scale) { return automatic ? 0 : scale < 1.25f ? 1 : scale < 1.75f ? 2 : scale < 2.5f ? 3 : 4; }
+// Frame rate: Original (30), then the drawn rates
+inline constexpr int kFrameRates[] = {30, 60, 90, 120, 240};
+inline int frame_rate_of(int fps) { return fps <= 60 ? 1 : fps <= 90 ? 2 : fps <= 120 ? 3 : 4; }
 // Camera speed: Slow, Normal, Fast
 inline constexpr float kCameraSpeeds[] = {0.75f, 1.0f, 1.5f};
 inline int camera_speed_of(float speed) { return speed < 0.9f ? 0 : speed > 1.2f ? 2 : 1; }
+
+// An amount of speed: 1 is the original; the row's steps and its text ("Original", "1.25x", "2x")
+inline constexpr float kSpeedStep = 0.25f;
+inline std::string speed_text(float v) {
+    if (v < 1.001f) return "Original";
+    std::string s = std::to_string(int(v * 100 + 0.5f));  // "125"
+    s.insert(s.size() - 2, ".");
+    while (s.back() == '0') s.pop_back();
+    if (s.back() == '.') s.pop_back();
+    return s + "x";
+}
+// Doors: Original, 2x, 3x, 4x, Walk through
+inline int door_choice(bool on, bool walk, float times) { return !on ? 0 : walk ? 4 : times < 1.5f ? 0 : int(times + 0.5f) - 1; }
 
 // Mouse speed: Slow, Normal, Fast (degrees the camera turns per point)
 inline constexpr float kMouseSpeeds[] = {0.10f, 0.15f, 0.25f};
 inline int mouse_speed_of(float degrees) { return degrees < 0.125f ? 0 : degrees > 0.2f ? 2 : 1; }
 
 void register_items();   // after game_settings' own items
-bool developer_pages();  // settings.ini developerPages=1 (WWHD_DEVELOPER_PAGES): the tabs of every setting instead
+bool developer_pages();  // settings.ini developerPages=1 (WWHD_DEVELOPER_PAGES): the Settings window with every setting
 
 }  // namespace player_menu

@@ -1,30 +1,137 @@
-// The item menu's settings page (runtime/src/mods/game_settings_page.h): entry, navigation, changes,
-// touch and closing, without the game.
+// The options page (runtime/src/mods/game_settings_page.h): its buttons and lists, changes, touch, the way into it from
+// the item menu and out again (game_settings_route.h), the player's pages (player_menu.h) and its words, without the game.
 #include <cassert>
 #include <cstdio>
 
 #include "mods/game_settings_graphics.h"
 #include "mods/game_settings_page.h"
-#include "mods/game_settings_entry.h"
+#include "mods/game_settings_route.h"
 #include "mods/game_settings_text.h"
+#include "mods/options_art.h"
 #include "mods/player_menu.h"
+#include "player_settings.h"
 
 using namespace game_settings_page;
-static const float kEntryX = Page().entry_x(), kArrowYc = ArrowPlace().y, kBackXc = ArrowPlace().x;
 
-static Input pad(uint32_t buttons, float dt = 1.0f / 30) {
+namespace {
+Input pad(uint32_t buttons, float dt = 1.0f / 30) {
     Input in;
     in.buttons = buttons, in.dt = dt;
     return in;
 }
-static Input touch(bool down, float x, float y) {
+Input touch(bool down, float x, float y) {
     Input in;
     in.touch = down, in.x = x, in.y = y, in.dt = 1.0f / 30;
     return in;
 }
+// a press and its release
+Action push(Page& p, const std::vector<Row>& rows, uint32_t button) {
+    const Action act = p.input(pad(button), rows);
+    p.input(pad(0), rows);
+    return act;
+}
+Action tap(Page& p, const std::vector<Row>& rows, float x, float y) {
+    p.input(touch(true, x, y), rows);
+    return p.input(touch(false, x, y), rows);
+}
+Page shown(const std::vector<Row>& rows) {
+    Page p;
+    p.show();
+    p.input(pad(0), rows);
+    for (int i = 0; i < 10; i++) p.tick(1.0f / 30);
+    return p;
+}
+std::vector<Row> button_rows(int count) {
+    std::vector<Row> rows(static_cast<size_t>(count));
+    for (int i = 0; i < count; i++) rows[size_t(i)].id = "open:" + std::to_string(i), rows[size_t(i)].label = "Page", rows[size_t(i)].action = rows[size_t(i)].submenu = true;
+    return rows;
+}
+std::vector<Row> list_rows(int count) {
+    std::vector<Row> rows(static_cast<size_t>(count));
+    for (int i = 0; i < count; i++) rows[size_t(i)].id = std::to_string(i), rows[size_t(i)].label = "Row", rows[size_t(i)].value = "1", rows[size_t(i)].number = true;
+    return rows;
+}
 
-// The player's menu: a row opens a page, B goes back to the row it was opened from, + closes everything.
-static void player_pages() {
+// The first page: buttons in two columns; the cursor stops at the edges, A opens.
+void buttons() {
+    const std::vector<Row> rows = button_rows(8);
+    assert(Page::buttons(rows) && !Page::buttons(list_rows(3)) && !Page::buttons({}) && !Page::buttons(button_rows(kMostButtons + 1)));
+    Page p = shown(rows);
+    assert(push(p, rows, kPadRight).sound == Sound::Cursor && p.selected() == 1);
+    assert(push(p, rows, kPadRight).sound == Sound::None && p.selected() == 1);
+    push(p, rows, kPadDown);
+    assert(p.selected() == 3);
+    push(p, rows, kPadLeft), push(p, rows, kPadDown), push(p, rows, kPadDown), push(p, rows, kPadDown);
+    assert(p.selected() == 6);
+    const Action a = push(p, rows, kPadA);
+    assert(a.id == "open:6" && a.sound == Sound::Decide && !a.closed);
+    assert(tap(p, rows, kButtonX[1], kButtonY).id == "open:1");
+}
+// A list: Left and Right step a value, A steps on, held buttons repeat and the list scrolls.
+void list() {
+    std::vector<Row> rows = list_rows(9);
+    rows[1].enabled = false;
+    rows[2].number = false, rows[2].action = true, rows[2].value.clear();
+    Page p = shown(rows);
+    Action a = push(p, rows, kPadRight);
+    assert(a.id == "0" && a.direction == 1 && a.sound == Sound::Change);
+    assert(push(p, rows, kPadLeft).direction == -1 && push(p, rows, kPadA).direction == 1);
+    push(p, rows, kPadDown);
+    a = push(p, rows, kPadA);
+    assert(a.id.empty() && a.sound == Sound::Blocked);
+    push(p, rows, kPadDown);
+    assert(push(p, rows, kPadRight).id.empty());  // a button has no steps
+    a = push(p, rows, kPadA);
+    assert(a.id == "2" && a.direction == 0);
+    int moved = 0;
+    for (int i = 0; i < 30; i++) moved += p.input(pad(kPadDown), rows).sound == Sound::Cursor;
+    assert(moved > 3 && p.selected() > 5);
+    p.input(pad(0), rows);
+    Input stick = pad(0);
+    stick.ly = 1;
+    const int before = p.selected();
+    p.input(stick, rows);
+    assert(p.selected() == before - 1);
+}
+// Touch: a value's halves step it, a tap on another row's label only selects it, a drag does nothing.
+void touched() {
+    const std::vector<Row> rows = list_rows(9);
+    Page p = shown(rows);
+    assert(tap(p, rows, kPlateX - 60, kRowY).direction == -1 && tap(p, rows, kPlateX + 60, kRowY).direction == 1);
+    Action a = tap(p, rows, kLabelX - 100, kRowY + kRowPitch);
+    assert(a.id.empty() && p.selected() == 1);
+    a = tap(p, rows, kPlateX, kDownY);
+    assert(a.id.empty() && p.selected() == 6);
+    p.input(touch(true, kPlateX, kRowY), rows);
+    p.input(touch(true, kPlateX, kRowY + 200), rows);
+    a = p.input(touch(false, 0, 0), rows);
+    assert(a.id.empty() && p.selected() == 6);
+    assert(tap(p, rows, kPromptX, kPromptAY).direction == 1);
+    assert(tap(p, rows, kPromptX, kPromptBY).closed && !p.open());
+}
+// B goes a page back and closes the first one, + closes any; a button held since before does nothing.
+void leaving() {
+    const std::vector<Row> rows = button_rows(4);
+    Page p;
+    p.show();
+    assert(p.input(pad(kPadA), rows).id.empty() && p.input(pad(kPadA), rows).id.empty());
+    p.input(pad(0), rows);
+    p.nested = true;
+    Action a = push(p, rows, kPadB);
+    assert(a.back && !a.closed && p.open());
+    a = push(p, rows, kPadPlus);
+    assert(a.closed && !a.back && !p.open());
+    p.nested = false;
+    p.show(), p.input(pad(0), rows), p.tick(0.1f);
+    a = push(p, rows, kPadB);
+    assert(a.closed && !a.back);
+    p.tick(1.0f / 30);
+    assert(p.shown());
+    p.gone();
+    assert(!p.shown());
+}
+
+void player_pages() {
     assert(player_menu::target("open:menu.picture") == "menu.picture" && player_menu::target("menu.skip").empty());
     player_menu::Path path;
     assert(path.page() == player_menu::kFirst && !path.nested());
@@ -34,362 +141,112 @@ static void player_pages() {
     path.open("menu.picture", 3);
     path.reset();
     assert(path.page() == player_menu::kFirst && !path.nested());
-    for (int i = 0; i < 3; i++) assert(player_menu::quality_of(player_menu::kQualities[i].scale) == i);
+    assert(player_menu::resolution_of(true, 1.5f) == 0);
+    for (int i = 1; i < 5; i++) assert(player_menu::resolution_of(false, player_menu::kResolutions[i]) == i && player_menu::frame_rate_of(player_menu::kFrameRates[i]) == i);
     for (int i = 0; i < 3; i++) assert(player_menu::mouse_speed_of(player_menu::kMouseSpeeds[i]) == i);
     for (int i = 0; i < 3; i++) assert(player_menu::camera_speed_of(player_menu::kCameraSpeeds[i]) == i);
-    std::vector<Row> rows(2);
-    rows[0].id = "open:menu.picture", rows[0].action = rows[0].submenu = true, rows[1].id = "x", rows[1].toggle = true;
-    Page p;
-    p.show(1);
-    p.input(pad(0), rows, 1);
-    Action a = p.input(pad(kPadA), rows, 1);
-    assert(a.id == "open:menu.picture" && a.sound == Sound::Decide && !a.closed);
-    p.nested = true;
-    p.input(pad(0), rows, 1);
-    a = p.input(pad(kPadB), rows, 1);
-    assert(a.back && !a.closed && p.open());
-    p.input(pad(0), rows, 1);
-    a = p.input(pad(kPadPlus), rows, 1);
-    assert(a.closed && !a.back && !p.open());
-    p.nested = false;
-    p.show(1);
-    p.input(pad(0), rows, 1);
-    a = p.input(pad(kPadB), rows, 1);
-    assert(a.closed && !a.back);
+    using player_menu::door_choice, player_menu::speed_text;
+    assert(speed_text(1) == "Original" && speed_text(1.25f) == "1.25x" && speed_text(1.5f) == "1.5x" && speed_text(2) == "2x");
+    assert(door_choice(false, true, 4) == 0 && door_choice(true, true, 2) == 4);
+    for (int times = 2; times <= 4; times++) assert(door_choice(true, false, float(times)) == times - 1);
+    for (const player_menu::PageName& page : player_menu::kPages)
+        for (uint32_t lang = 2; lang <= 5; lang++) assert(game_settings_text::table().count(page.title) && !game_settings_text::tr(page.title, lang).empty());
 }
 
-int main() {
-    player_pages();
-    // The arrow requires the game's right target, with neither a left target nor Back.
-    for (int mask = 0; mask < 16; ++mask)
-        assert(entry_exists(mask & 1, mask & 2, mask & 4, mask & 8) == (mask == 3));
-    {
-        EntryPosition item{1, 2, 3, 4, 0, -462, 300};
-        EntryFocus focus;
-        assert(!focus.update(true, true, true, item, 10)); // live neighbour: game always wins
-        assert(!focus.update(true, false, true, item, 20) && !focus.focused());
-        assert(!focus.update(true, true, false, item, 30)); // a dead Left is first given to the game
-        assert(!focus.update(true, true, false, item, 40) && !focus.focused()); // holding cannot turn it
-        assert(focus.update(true, false, false, item, 41) && focus.focused());
-        focus.clear();
-        assert(!focus.update(true, true, false, item, 50));
-        auto moved = item; moved.receiver++;
-        assert(!focus.update(true, false, false, moved, 60) && !focus.focused());
-        assert(!focus.update(true, true, false, item, 70));
-        auto page = item; page.offset = -1280;
-        assert(!focus.update(true, false, false, page, 80) && !focus.focused());
-        assert(!focus.update(true, true, false, item, 90));
-        assert(!focus.update(false, false, false, item, 100) && !focus.focused());
-        assert(!focus.update(true, true, false, item, 110));
-        assert(!focus.update(true, false, true, item, 120) && !focus.focused());
-        // Duplicate reads in the same frame don't finish the probe.
-        assert(!focus.update(true, true, false, item, 130));
-        assert(!focus.update(true, false, false, item, 130));
-        assert(!focus.update(true, false, false, item, 133));
-        assert(focus.update(true, false, false, item, 134));
-    }
-    std::vector<Row> rows(3);
-    rows[0].id = "a", rows[0].toggle = true;
-    rows[1].id = "b", rows[1].number = true;
-    rows[2].id = "c", rows[2].toggle = true, rows[2].enabled = false;
-    // Entry: ZL belongs to the game; A / Left only turn a focused arrow.
-    Page p;
-    assert(!p.entry(pad(kPadZL)));
-    Page q;
-    assert(!q.entry(pad(0)));
-    Input confirm = pad(kPadA); confirm.arrow_focused = true;
-    assert(q.entry(confirm));
-    Page held;
-    assert(!held.entry(pad(kPadA)));
-    assert(!held.entry(confirm)); // moving onto the arrow cannot activate an already held A
-    held.entry(pad(0));
-    assert(held.entry(confirm));
-    Page t;
-    assert(!t.entry(touch(true, kEntryX, kArrowYc)));
-    assert(t.entry(touch(false, kEntryX, kArrowYc)));
-    Page d;
-    assert(!d.entry(touch(true, kEntryX, kArrowYc)));
-    assert(!d.entry(touch(true, kEntryX, kArrowYc + 200)));
-    assert(!d.entry(touch(false, kEntryX, kArrowYc + 200)));  // a drag (not to the right) is not a tap
-    // Left only turns the page after the arrow has been reached
-    Page lc;
-    Input left = pad(kPadLeft);
-    assert(!lc.entry(left));
-    lc.entry(pad(0));
-    left.arrow_focused = true;
-    assert(lc.entry(left));
-    Page st;
-    Input stick = pad(0);
-    stick.lx = -1, stick.arrow_focused = true;
-    assert(st.entry(stick));
-    // a swipe from the arrow: the page follows; far enough it opens, a short one slides back
-    Page sw;
-    assert(!sw.entry(touch(true, kEntryX, kArrowYc)));
-    assert(!sw.entry(touch(true, kEntryX + 200, kArrowYc)) && sw.swiping() && sw.shown());
-    assert(!sw.entry(touch(true, kEntryX + 400, kArrowYc)));
-    assert(sw.entry(touch(false, kEntryX + 400, kArrowYc)));
-    Page sb;
-    sb.entry(touch(true, kEntryX, kArrowYc));
-    Input slow = touch(true, kEntryX + 100, kArrowYc);
-    slow.dt = 1;  // (slow: no flick)
-    sb.entry(slow);
-    Input up = touch(false, kEntryX + 100, kArrowYc);
-    assert(!sb.entry(up) && sb.shown());
-    for (int i = 0; i < 20; i++) sb.tick(1.0f / 30);
-    assert(!sb.shown());
-    Page disabled;
-    disabled.entry(touch(true, kEntryX, kArrowYc));
-    disabled.entry(touch(true, kEntryX + 200, kArrowYc));
-    assert(disabled.shown() && disabled.swiping());
-    disabled.cancel_entry();
-    assert(!disabled.shown() && !disabled.swiping());
-    assert(!disabled.entry(touch(false, kEntryX + 200, kArrowYc)));
-    // open: the opening button acts only after its release
-    q.show(1);
-    for (int i = 0; i < 10; i++) q.tick(1.0f / 30);  // slid in
-    Action a = q.input(pad(kPadA), rows, 1);
-    assert(a.id.empty() && !a.closed);
-    a = q.input(pad(0), rows, 1);
-    a = q.input(pad(kPadA), rows, 1);
-    assert(a.id == "a" && a.direction == 0 && a.sound == Sound::Change);
-    a = q.input(pad(0), rows, 1);
-    a = q.input(pad(kPadDown), rows, 1);
-    assert(q.selected() == 1 && a.sound == Sound::Cursor);
-    a = q.input(pad(0), rows, 1);
-    a = q.input(pad(kPadLeft), rows, 1);
-    assert(a.id == "b" && a.direction == -1);
-    a = q.input(pad(0), rows, 1);
-    a = q.input(pad(kPadA), rows, 1);
-    assert(a.id == "b" && a.direction == +1);  // A steps a number up
-    // the stick, with repeat
-    a = q.input(pad(0), rows, 1);
-    Input s = pad(0);
-    s.ly = -1;
-    a = q.input(s, rows, 1);
-    assert(q.selected() == 2);
-    a = q.input(pad(0), rows, 1);
-    a = q.input(pad(kPadA), rows, 1);
-    assert(a.id.empty() && a.sound == Sound::Blocked);  // a dimmed row does not change
-    a = q.input(pad(0), rows, 1);
-    // touch: a tap on the first row's value changes it
-    const float y0 = kRowY + kRowH / 2;
-    a = q.input(touch(true, kValueX + 20, y0), rows, 1);
-    a = q.input(touch(false, kValueX + 20, y0), rows, 1);
-    assert(q.selected() == 0 && a.id == "a");
-    // a tap on the left half of a number's value steps down, the right half up
-    a = q.input(touch(true, kValueX + 20, y0 + kRowH), rows, 1);
-    a = q.input(touch(false, kValueX + 20, y0 + kRowH), rows, 1);
-    assert(a.id == "b" && a.direction == -1);
-    a = q.input(touch(true, kValueX + kValueW - 20, y0 + kRowH), rows, 1);
-    a = q.input(touch(false, kValueX + kValueW - 20, y0 + kRowH), rows, 1);
-    assert(a.id == "b" && a.direction == +1);
-    // B closes; the page slides out
-    a = q.input(pad(kPadB), rows, 1);
-    assert(a.closed && !q.open() && q.shown());
-    for (int i = 0; i < 20; i++) q.tick(1.0f / 30);
-    assert(!q.shown());
-    // the arrow back to the items closes too
-    q.show(1);
-    q.input(pad(0), rows, 1);
-    a = q.input(touch(true, kBackXc, kArrowYc), rows, 1);
-    a = q.input(touch(false, kBackXc, kArrowYc), rows, 1);
-    assert(a.closed);
-    // the Back prompt can be tapped
-    q.show(1);
-    for (int i = 0; i < 20; i++) q.tick(1.0f / 30);
-    q.input(pad(0), rows, 1);
-    {
-        const float bx = kWinX + kWinW - 80, by = kWinY + kWinH - 50;
-        q.input(touch(true, bx, by), rows, 1);
-        a = q.input(touch(false, bx, by), rows, 1);
-        assert(a.closed);
-    }
-    // drawing: the page and the entry arrow produce commands, the window first after the dim
-    q.show(1);
-    for (int i = 0; i < 20; i++) q.tick(1.0f / 30);
-    const auto cmds = q.draw(rows, {"Camera"});
-    assert(cmds.size() > 10 && cmds[1].text.rfind("nb:window@", 0) == 0);
-    assert(!q.draw_entry().empty());
-    // a stick held at the opening (it pushed Left onto the arrow) acts only after it centres, as held buttons;
-    // another direction pushed meanwhile still acts
-    {
-        std::vector<Row> t(2);
-        t[0].id = "invert", t[0].toggle = true;
-        t[1].id = "other", t[1].toggle = true;
-        Input left = pad(0), right = pad(0), down_left = pad(0);
-        left.lx = -1, right.lx = 1, down_left.lx = -1, down_left.ly = -1;
-        Page sp;
-        sp.show(1);
-        for (int i = 0; i < 20; i++) assert(sp.input(left, t, 1).id.empty());  // past the repeat delay too
-        Action sa = sp.input(down_left, t, 1);
-        assert(sa.id.empty() && sp.selected() == 1 && sa.sound == Sound::Cursor);
-        sp.input(pad(0), t, 1);
-        sa = sp.input(left, t, 1);
-        assert(sa.id == "other" && sa.direction == -1);  // a fresh push acts
-        // a row's page closed with the stick held: the row behind it does not change
-        sp.hold_buttons();
-        for (int i = 0; i < 20; i++) assert(sp.input(right, t, 1).id.empty());
-        sp.input(pad(0), t, 1);
-        assert(sp.input(right, t, 1).direction == +1);
-    }
-    // an action without a word has no value plate; the help line is about as large as the rows
-    {
-        std::vector<Row> r(1);
-        r[0].id = "quit", r[0].action = true, r[0].label = "Quit the game", r[0].help = "What you have not saved is lost.";
-        Page qp;
-        qp.show(1);
-        for (int i = 0; i < 20; i++) qp.tick(1.0f / 30);
-        auto plates = [&] {
-            int n = 0;
-            for (const Command& k : qp.draw(r, {"A"})) n += k.x == kValueX && k.w == kValueW;
-            return n;
-        };
-        assert(plates() == 0);
-        bool help = false;
-        for (const Command& k : qp.draw(r, {"A"})) help |= k.kind == Command::Text && k.text == r[0].help && k.size == kHelpSize;
-        assert(help);
-        r[0].value = "Quit?";
-        assert(plates() == 1);
-    }
-    // choices step like numbers; a long help is cut to two lines (valid UTF-8 kept)
-    {
-        std::vector<Row> c(1);
-        c[0].id = "ch", c[0].choice = true;
-        c[0].help = std::string(300, 'x') + " \xC3\xA9\xC3\xA9\xC3\xA9 end";
-        Page cp;
-        cp.show(1);
-        cp.input(pad(0), c, 1);
-        Action ca = cp.input(pad(kPadLeft), c, 1);
-        assert(ca.id == "ch" && ca.direction == -1);
-        for (int i = 0; i < 20; i++) cp.tick(1.0f / 30);
-        for (const Command& k : cp.draw(c, {"A"}))
-            if (k.kind == Command::Text) {
-                for (size_t i = 0; i < k.text.size();) {  // well-formed UTF-8 (the HUD store drops a list otherwise)
-                    const unsigned char b = (unsigned char)k.text[i];
-                    const size_t n = b < 0x80 ? 1 : b >= 0xF0 ? 4 : b >= 0xE0 ? 3 : b >= 0xC2 ? 2 : 0;
-                    assert(n && i + n <= k.text.size());
-                    for (size_t j = 1; j < n; j++) assert(((unsigned char)k.text[i + j] & 0xC0) == 0x80);
-                    i += n;
-                }
-            }
-    }
-    // the tab row: Up from the first row puts the cursor on the tabs, Left / Right there go from tab to tab
-    // (no wrap), Down or A back to the shown tab's first row; L / R still turn the tabs from anywhere
-    {
-        std::vector<Row> r(3);
-        r[0].id = "r0", r[0].toggle = true, r[0].label = "First";
-        r[1].id = "r1", r[1].number = true, r[1].label = "Second";
-        r[2].id = "r2", r[2].toggle = true, r[2].label = "Third";
-        const std::vector<std::string> labels = {"Camera", "Controls", "Graphics"};
-        auto push = [&](Page& pg, uint32_t b) {  // one push: down, then up
-            Action got = pg.input(pad(b), r, 3);
-            pg.input(pad(0), r, 3);
-            return got;
-        };
-        auto cursor_on = [&](const Page& pg, float& x, float& y) {  // the brackets' place (the cursor box)
-            for (const Command& k : pg.draw(r, labels))
-                if (k.kind == Command::Picture && k.text.rfind("nb:cursor@", 0) == 0) x = k.x, y = k.y;
-        };
-        Page tp;
-        tp.show(3);
-        for (int i = 0; i < 20; i++) tp.tick(1.0f / 30);
-        tp.input(pad(0), r, 3);
-        push(tp, kPadDown);
-        assert(tp.selected() == 1 && !tp.on_tabs());
-        Action ta = push(tp, kPadUp);  // the second row: Up is the first row, as before
-        assert(tp.selected() == 0 && !tp.on_tabs() && ta.sound == Sound::Cursor);
-        ta = push(tp, kPadUp);  // the first row: the tab row
-        assert(tp.on_tabs() && tp.tab() == 0 && ta.sound == Sound::Cursor && ta.id.empty());
-        float cx = 0, cy = 0;
-        cursor_on(tp, cx, cy);
-        assert(cy < kWinY + 30 && cx > kWinX + kWinW / 2);  // the brackets around the shown tab (top right of the window)
-        for (const Command& k : tp.draw(r, labels))  // no row is marked while the cursor is on the tabs
-            assert(!(k.kind == Command::Text && k.text == bold("First")));
-        {
-            size_t marked = 0;  // (on the rows the selected row's label is bold)
-            push(tp, kPadDown);
-            for (const Command& k : tp.draw(r, labels)) marked += k.kind == Command::Text && k.text == bold("First");
-            assert(marked == 1 && !tp.on_tabs());
-            push(tp, kPadUp);
-            assert(tp.on_tabs());
+// A saved value of an option players no longer have: not in effect, kept in the file
+void saved_settings() {
+    player_settings::Values v = {{"resScale", "1.500000"}, {"dynResMin", "0.500000"}, {"vkPresentMode", "2"}, {"fxaa", "1"}, {"mod.sidle-speed.factor", "2"}};
+    player_settings::carry_over(v);
+    const player_settings::Values aside = player_settings::set_aside(v);
+    assert(aside.size() == 2 && aside.at("vkPresentMode") == "2" && v.size() == 3 && v.at("resScale") == "0" && v.at("fxaa") == "1");
+    player_settings::Values chosen = {{"resScale", "1.5"}};
+    player_settings::carry_over(chosen);
+    assert(chosen.at("resScale") == "1.5");
+}
+
+using Where = Route::Where;
+using Do = Route::Do;
+Do step(Route& r, Where where, bool shown = false, bool asked = false, bool scene = false, float dt = 1.0f / 30) {
+    Route::Now now;
+    now.where = where, now.page_shown = shown, now.asked = asked, now.scene = scene, now.dt = dt;
+    return r.update(now);
+}
+// From the item menu's Options button: the page comes and the menu stays behind it.
+void route_from_menu() {
+    Route r;
+    assert(step(r, Where::Menu) == Do::Nothing && r.closed() && !r.holds_controller());
+    assert(step(r, Where::Options) == Do::Show && r.holds_controller() && r.step() == Route::Hold::Wait);
+    assert(step(r, Where::Options, true, true) == Do::Hide);
+    assert(step(r, Where::Options, false) == Do::Nothing && r.step() == Route::Hold::Leave && !r.holds_controller());
+    step(r, Where::Menu);
+    assert(r.closed());
+}
+// The shortcut in play: + and Options by itself, and + again behind the page.
+void route_from_play() {
+    Route r;
+    assert(step(r, Where::Play, false, true) == Do::PressPlus);
+    assert(step(r, Where::Other) == Do::Nothing);
+    assert(step(r, Where::Menu) == Do::EnterOptions);
+    assert(step(r, Where::Options) == Do::Show);
+    step(r, Where::Options, false);
+    step(r, Where::Menu);
+    assert(step(r, Where::Menu) == Do::PressPlus && r.holds_controller());
+    step(r, Where::Play);
+    assert(r.closed());
+}
+// A scene or the title: over the picture. A menu that never comes: the same. No reads: the game's own window.
+void route_elsewhere() {
+    Route r;
+    assert(step(r, Where::Play, false, true, true) == Do::Show && r.over());
+    assert(step(r, Where::Play, true, true) == Do::Hide);
+    step(r, Where::Play, false);
+    assert(r.closed());
+    step(r, Where::Play, false, true);
+    assert(step(r, Where::Other, false, false, false, Route::kPatience + 1) == Do::Show && r.over());
+    Route quiet;
+    step(quiet, Where::Options);
+    for (int i = 0; i < Route::kStepsWithoutRead; i++) assert(quiet.step() == Route::Hold::Wait);
+    assert(quiet.step() == Route::Hold::Game);
+    Route lost;
+    step(lost, Where::Options);
+    assert(step(lost, Where::Play, true) == Do::Gone && lost.closed());
+}
+
+// Every box the page draws is composed at its size from the window's pictures, or has the item menu's in its place.
+void art() {
+    const auto solid = [](int w, int h) {
+        options_art::Bitmap b;
+        b.width = w, b.height = h, b.rgba.assign(size_t(w) * size_t(h) * 4, 200);
+        return b;
+    };
+    options_art::Art a;
+    assert(!a.complete() && !options_art::compose(a, "op:window", 100, 100));
+    for (options_art::Bitmap* b : {&a.corner, &a.side, &a.top, &a.shade_corner, &a.shade_side, &a.shade_top, &a.paper, &a.mark, &a.arrow, &a.rim, &a.plate,
+                                   &a.cloth, &a.gloss, &a.scroll, &a.scroll_shadow, &a.scroll_gloss})
+        *b = solid(32, 32);
+    for (options_art::Bitmap& b : a.ribbon) b = solid(32, 32);
+    assert(a.complete());
+    for (const auto& rows : {button_rows(8), list_rows(9)})
+        for (const Command& c : shown(rows).draw(rows)) {
+            if (c.kind != Command::Picture || !c.text.starts_with("op:")) continue;
+            const auto image = options_art::compose(a, c.text.substr(0, c.text.find('@')), int(c.w), int(c.h));
+            assert(image && int(image->width) == int(c.w) && int(image->height) == int(c.h));
         }
-        assert(push(tp, kPadUp).sound == Sound::None && tp.on_tabs());  // nothing above the tabs
-        assert(push(tp, kPadLeft).sound == Sound::None && tp.tab() == 0);  // the first tab: no wrap
-        ta = push(tp, kPadRight);
-        assert(tp.on_tabs() && tp.tab() == 1 && ta.sound == Sound::Tab && ta.id.empty());  // Right: the next tab, no value changed
-        push(tp, kPadRight);
-        assert(tp.tab() == 2 && push(tp, kPadRight).sound == Sound::None && tp.tab() == 2);
-        float nx = 0, ny = 0;
-        cursor_on(tp, nx, ny);
-        assert(nx > cx && ny == cy);  // (the last tab is the rightmost)
-        ta = push(tp, kPadLeft);
-        assert(tp.tab() == 1 && tp.on_tabs());
-        ta = push(tp, kPadDown);  // Down: the tab's first row
-        assert(!tp.on_tabs() && tp.tab() == 1 && tp.selected() == 0 && ta.sound == Sound::Cursor && ta.id.empty());
-        push(tp, kPadUp);
-        assert(tp.on_tabs());
-        ta = push(tp, kPadA);  // A: the same, and no value changes
-        assert(!tp.on_tabs() && tp.selected() == 0 && ta.sound == Sound::Decide && ta.id.empty());
-        ta = push(tp, kPadA);  // then A changes the first row as before
-        assert(ta.id == "r0");
-        // L / R from the tab row and from the rows, as before
-        push(tp, kPadUp);
-        ta = push(tp, kPadR);
-        assert(tp.tab() == 2 && ta.sound == Sound::Tab && tp.on_tabs());
-        ta = push(tp, kPadR);
-        assert(tp.tab() == 0);  // (L / R wrap, as before)
-        push(tp, kPadDown);
-        push(tp, kPadDown);
-        ta = push(tp, kPadL);
-        assert(tp.tab() == 2 && !tp.on_tabs() && tp.selected() == 0);
-        // a held Up's repeat stops at the first row; a fresh push goes on to the tabs
-        push(tp, kPadDown), push(tp, kPadDown);
-        assert(tp.selected() == 2);
-        for (int i = 0; i < 40; i++) tp.input(pad(kPadUp), r, 3);
-        assert(tp.selected() == 0 && !tp.on_tabs());
-        tp.input(pad(0), r, 3);
-        Input stick_up = pad(0);
-        stick_up.ly = 1;
-        tp.input(stick_up, r, 3);
-        assert(tp.on_tabs());  // (the stick too)
-        tp.input(pad(0), r, 3);
-        // touch: a tap on a tab shows it (from the rows or from the tab row), a tap on a row goes back to the rows
-        float tx = 0, ty = 0;
-        tp.draw(r, labels);
-        cursor_on(tp, tx, ty);
-        push(tp, kPadDown);
-        assert(!tp.on_tabs());
-        const auto tap = [&](float x, float y) {
-            Action got = tp.input(touch(true, x, y), r, 3);
-            Action up = tp.input(touch(false, x, y), r, 3);
-            return up.sound != Sound::None ? up : got;
-        };
-        // the first tab's middle: the window's tab row starts right of the title; find it from the plates drawn
-        float first_x = 0, first_w = 0;
-        for (const Command& k : tp.draw(r, labels))
-            if (k.kind == Command::Picture && (k.text.rfind("nb:tab@", 0) == 0 || k.text.rfind("nb:tab-on@", 0) == 0) && k.y < kWinY + 40 &&
-                (first_w == 0 || k.x < first_x))
-                first_x = k.x, first_w = k.w;
-        ta = tap(first_x + first_w / 2, kWinY + 55);
-        assert(tp.tab() == 0 && ta.sound == Sound::Tab && !tp.on_tabs());
-        push(tp, kPadUp);
-        assert(tp.on_tabs());
-        tap(kRowX + 40, kRowY + kRowH * 1.5f);
-        assert(!tp.on_tabs() && tp.selected() == 1);
-        // one tab only: Up from the first row stays there
-        Page one;
-        one.show(1);
-        one.input(pad(0), r, 1);
-        one.input(pad(kPadUp), r, 1);
-        assert(!one.on_tabs() && one.selected() == 0);
-        // the page opened again: on the rows
-        tp.input(pad(0), r, 3);
-        push(tp, kPadUp), push(tp, kPadUp);
-        assert(tp.on_tabs());
-        tp.hide();
-        tp.show(3);
-        assert(!tp.on_tabs());
-    }
+    assert(options_art::stand_in("op:window") == "nb:window" && options_art::stand_in("op:face").empty());
+}
+}  // namespace
+
+int main() {
+    buttons();
+    list();
+    touched();
+    leaving();
+    player_pages();
+    saved_settings();
+    route_from_menu();
+    route_from_play();
+    route_elsewhere();
+    art();
     // the Graphics tab's choices map onto the Settings window's options (game_settings_graphics.h)
     {
         namespace g = game_settings_graphics;

@@ -53,8 +53,6 @@ std::vector<Item>& registry() {
 }
 std::map<std::string, float> g_pending;  // id -> value posted, not yet applied (g_mu)
 
-const char* const kTabOrder[] = {"camera", "controls", "screen", "graphics", "game", "mods"};
-
 // a built-in mod's switch (mods/manager.cpp: the same entry the Mods tab switches)
 Item builtin_toggle(const char* tab, const char* mod_id, const char* label, const char* help) {
     Item it;
@@ -117,25 +115,6 @@ void set_invert_camera_x(bool on) {
     input_map::set_current(m);
 }
 
-std::vector<std::string> tabs() {
-    std::lock_guard lock(g_mu);
-    std::vector<std::string> out;
-    for (const char* t : kTabOrder)
-        for (const Item& it : registry())
-            if (it.tab == t) { out.push_back(t); break; }
-    for (const Item& it : registry())  // (the player's menu has its own pages, player_menu.h)
-        if (!it.tab.starts_with("menu") && std::find(out.begin(), out.end(), it.tab) == out.end()) out.push_back(it.tab);
-    return out;
-}
-std::string tab_label(const std::string& tab) {
-    if (tab == "camera") return "Camera";
-    if (tab == "controls") return "Controls";
-    if (tab == "screen") return "Screen";
-    if (tab == "graphics") return "Graphics";
-    if (tab == "game") return "Game";
-    if (tab == "mods") return "Mods";
-    return tab;
-}
 std::vector<const Item*> items(const std::string& tab) {
     std::lock_guard lock(g_mu);
     std::vector<const Item*> out;
@@ -256,14 +235,6 @@ std::string percent(float v) {
 }
 void register_controls() {
     using M = input_map::Mapping;
-    {
-        Item it;
-        it.id = "controls.settings-pause-page", it.tab = "controls", it.label = "Settings page in the pause menu", it.kind = Kind::Toggle;
-        it.help = "Show the settings page arrow in the pause menu. Esc / hold Select still opens Settings.";
-        it.get = [] { return input_map::settings_pause_page() ? 1.0f : 0.0f; };
-        it.set = [](float v) { change_mapping([v](M& m) { m.settings_pause_page = v >= 0.5f; }); };
-        add(std::move(it));
-    }
     {
         Item it;
         it.id = "controls.face-buttons", it.tab = "controls", it.label = "Face buttons", it.kind = Kind::Choice;
@@ -823,17 +794,17 @@ void register_game() {
         {"lock-on", "Extended enemy lock-on", "Target enemies from further away; R3 cycles targets while locked on."},
         {"quick-use", "Quick-use locked items", "One press readies and uses an item against a locked enemy."},
         {"ladder-speed", "Faster ladders", "Link climbs ladders faster."},
-        {"sidle-speed", "Faster sidling", "Link sidles along walls faster."},
+        {"sidle-speed", "Faster sliding", "Link slides down slopes and sidles along walls faster."},
         {"ivy-speed", "Faster ivy climbing", "Link climbs ivy and vines faster."},
         {"hang-speed", "Faster ledge hanging", "Link moves along ledges faster while hanging."},
         {"push-speed", "Faster pushing", "Link pushes and pulls blocks faster."},
         {"sail-speed", "Sailing speed", "The boat sails faster."},
         {"auto-wind", "Automatic wind", "The wind follows the boat with the normal sail too."},
     };
-    {  // Quick doors: Off, Faster (the door scenes four times as fast) or Walk through (walk_doors.cpp)
+    {  // Quick doors: Off, Faster (the door scenes, quick-doors.times) or Walk through (walk_doors.cpp)
         Item it;
         it.id = "quick-doors", it.tab = "game", it.label = "Quick doors", it.kind = Kind::Choice;
-        it.help = "Faster: doors open and close four times as fast. Walk through: doors open as Link walks up.";
+        it.help = "Faster: doors open and close faster. Walk through: doors open as Link walks up.";
         it.choices = {"Off", "Faster", "Walk through"};
         it.get = [] { return !mods::quick_doors() ? 0.0f : mods::door_mode() == mods::kDoorWalk ? 2.0f : 1.0f; };
         it.set = [](float v) {
@@ -1070,8 +1041,8 @@ void register_builtin() {
 #endif
     register_graphics();
     register_game();
-    register_mod_options();
     player_menu::register_items();
+    register_mod_options();
 }
 
 }  // namespace game_settings

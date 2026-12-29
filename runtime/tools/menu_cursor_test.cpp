@@ -83,11 +83,7 @@ int main() {
         grid.focus = 0x10D00000;
         assert(!focus_stuck(grid));
         for (uint64_t s = 0; s < 3 * kMissingSteps; s++) assert(!t.update(grid, none, 4000 + s));
-        // Our settings entry arrow focused, or its page or slide out: untouched.
-        Reading arrow = stuck;
-        arrow.focus_on_arrow = true;
-        assert(!focus_stuck(arrow));
-        for (uint64_t s = 0; s < 3 * kMissingSteps; s++) assert(!t.update(arrow, none, 5000 + s));
+        // The options page up: untouched.
         Context page;
         page.settings_page = true;
         for (uint64_t s = 0; s < 3 * kMissingSteps; s++) assert(!t.update(stuck, page, 6000 + s));

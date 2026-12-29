@@ -3,12 +3,13 @@
 //
 // Start-up / test switches (all off by default, also switchable from the Gameplay menu):
 //   WWHD_MOD_LADDER_SPEED=1    faster ladders   (WWHD_MOD_LADDER_FACTOR=1.5)
-//   WWHD_MOD_SIDLE_SPEED=1     faster sidling   (WWHD_MOD_SIDLE_FACTOR=1.5)
+//   WWHD_MOD_SIDLE_SPEED=1     faster sliding: down slopes, and sidling along walls (WWHD_MOD_SIDLE_FACTOR=1.5)
 //   WWHD_MOD_IVY_SPEED=1       faster ivy climbing (WWHD_MOD_IVY_FACTOR=1.5)
 //   WWHD_MOD_HANG_SPEED=1      faster moving along a ledge while hanging (WWHD_MOD_HANG_FACTOR=1.5)
 //   WWHD_MOD_PUSH_SPEED=1      faster pushing and pulling of blocks (WWHD_MOD_PUSH_FACTOR=2)
 //   WWHD_MOD_SAIL_SPEED=1      sailing speed    (WWHD_MOD_SAIL_FACTOR=1.5 normal sail,
 //                                                WWHD_MOD_SWIFT_SAIL_FACTOR=1.5 Swift Sail)
+//   WWHD_MOD_DOOR_TIMES=4, WWHD_MOD_SCENE_TIMES=4   how much faster quick doors and fast scene changes are (1..4)
 //   WWHD_MOD_AUTO_WIND=1       the wind follows the boat with the normal sail
 //   WWHD_MOD_JUMP=1            jump anywhere    (WWHD_MOD_JUMP_DOUBLE=1 double jump,
 //                                                WWHD_MOD_JUMP_NO_AUTO=1 no automatic ledge jumps,
@@ -31,6 +32,10 @@ float env_factor(const char* n, float start = traversal::kDefaultFactor) {
     const char* e = getenv(n);
     return traversal::clamp_factor(e ? (float)atof(e) : start);
 }
+int env_turbo(const char* n) {
+    const char* e = getenv(n);
+    return e ? traversal::clamp_turbo((float)atof(e)) : traversal::kMostTurbo;
+}
 std::atomic<bool> g_ladder{env_on("WWHD_MOD_LADDER_SPEED")};
 std::atomic<float> g_ladder_factor{env_factor("WWHD_MOD_LADDER_FACTOR")};
 std::atomic<bool> g_sidle{env_on("WWHD_MOD_SIDLE_SPEED")};
@@ -44,6 +49,8 @@ std::atomic<float> g_push_factor{env_factor("WWHD_MOD_PUSH_FACTOR", traversal::k
 std::atomic<bool> g_sail{env_on("WWHD_MOD_SAIL_SPEED")};
 std::atomic<float> g_sail_normal{env_factor("WWHD_MOD_SAIL_FACTOR")};
 std::atomic<float> g_sail_swift{env_factor("WWHD_MOD_SWIFT_SAIL_FACTOR")};
+std::atomic<int> g_door_times{env_turbo("WWHD_MOD_DOOR_TIMES")};
+std::atomic<int> g_scene_times{env_turbo("WWHD_MOD_SCENE_TIMES")};
 std::atomic<bool> g_auto_wind{env_on("WWHD_MOD_AUTO_WIND")};
 std::atomic<bool> g_jump{env_on("WWHD_MOD_JUMP")};
 std::atomic<bool> g_jump_double{env_on("WWHD_MOD_JUMP_DOUBLE")};
@@ -89,6 +96,10 @@ float sail_speed_normal_factor() { return g_sail_normal.load(kRelaxed); }
 void set_sail_speed_normal_factor(float f) { g_sail_normal = traversal::clamp_factor(f); }
 float sail_speed_swift_factor() { return g_sail_swift.load(kRelaxed); }
 void set_sail_speed_swift_factor(float f) { g_sail_swift = traversal::clamp_factor(f); }
+float door_speed() { return float(g_door_times.load(kRelaxed)); }
+void set_door_speed(float times) { g_door_times = traversal::clamp_turbo(times); }
+float scene_speed() { return float(g_scene_times.load(kRelaxed)); }
+void set_scene_speed(float times) { g_scene_times = traversal::clamp_turbo(times); }
 bool auto_wind() { return g_auto_wind.load(kRelaxed); }
 bool story_system() { return g_story_system.load(kRelaxed); }
 void set_story_system(bool on) { g_story_system = on; }

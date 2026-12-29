@@ -4,6 +4,30 @@ What changed in each update. Downloads and the same notes per release:
 [Releases](https://github.com/SomeoneIsWorking/ZeldaWWHDRecomp/releases). The sections up to v0.6.2 are the releases of
 [ZeldaWWHDRecomp](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp), which v1.0.0 is built on.
 
+## v1.3.0
+
+### New
+- **The options are the game's own Options menu.** Options in the item menu opens them, in that window's look and with the
+  controller's button pictures: eight pages, each setting once, the game's own options (targeting, camera, gyroscope,
+  button names) among them. Save states are there too. Esc, F1, Home or holding Select opens the same page. The separate
+  settings window is gone; only the mod list and the randomizer still open in it, from the **Mods** page.
+- **Faster sliding.** Link slides down slopes and sidles along walls and narrow ledges faster.
+- **Every faster option is an amount.** Running, climbing, sliding, pushing, sailing, doors and loading go up and down in
+  steps, from Original to 3x or 4x. Settings you had stay as fast as they were.
+- **Skip a cutscene by holding X.** The scene runs along fast for as long as X (Square, or the sword's key) is held and
+  goes on normally when it is let go. The music plays on at its own speed, and the picture no longer goes black or blurs.
+  It was a hold on Menu that ran the whole rest of the scene.
+- **A button turns the item page.** ZR (RT, R2) goes to the second page and ZL (LT, L2) back, from anywhere on the page. The
+  yellow arrow shows the button.
+- **Less glare from the sky.** The sky is darker and the glow around the sun weaker, close to the Cemu graphic pack
+  "Contrasty" with "Less sky bloom". **Picture › Glow**, **Sky brightness** and **Sky haze** set them; 100% is the original.
+  A glow you had chosen stays.
+- **The picture follows the window.** **Picture › Resolution** starts on **Auto**, which draws exactly the pixels of the window
+  or screen; fixed sizes are there too. **Frame rate** and **Edge smoothing** are rows of their own.
+- **Fewer technical settings.** Options that no PC game would show, such as shader threads, caches, ambient occlusion modes
+  and frame pacing, are chosen by this version. A value set by hand before is no longer used, but stays in the file.
+- **The options in French, German, Italian and Spanish**, in the game's language.
+
 ## v1.2.0
 
 ### New

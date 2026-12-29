@@ -4,7 +4,7 @@
 #pragma once
 #include <cstdint>
 namespace game_clock {
-constexpr unsigned kMaxRate = 32;  // fast forward runs at most 4, a cutscene skip as many steps as fit (cutscene_skip.cpp)
+constexpr unsigned kMaxRate = 4;  // (fast_forward.cpp)
 // Integer nanoseconds preserve the fractional-vsync progress at every rate change.
 class Clock {
     int64_t anchor_ = 0, extra_ = 0;
