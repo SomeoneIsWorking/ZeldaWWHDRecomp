@@ -113,6 +113,11 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
   - Labels, help lines and messages do without "you" and "your": "Save the game first", "The chosen GPU". Questions games
     usually ask ("What do you want to do?") keep it, and so does the game's own dialogue. What is left is in
     [issue 0013](../issues/0013-help-lines-with-you.md).
+  - Every option works at once, with no note about a restart and no restart made by the port. Two rows did not: Language now
+    changes in play ([language-packs.md](../language-packs.md)), and HDR is offered only where it can be switched on at
+    once (not in an X11 window under a Wayland desktop). Left: options of installed mods can still wait for the next start.
+- Said by the user the same day (Fedora): the minimap does not belong on the Graphics page. What is drawn over the game gets a
+  page of its own, **Interface**: Minimap, HUD, Button hints, GamePad screen. Graphics keeps what changes the picture.
 
 ## Progress
 
