@@ -715,9 +715,7 @@ Interpolation holds actor execution on in-between frames but still draw, so the 
 at `this + 0x10C` ran 2× fast at 60 fps and 4× at 120. `runtime/src/countdown.cpp` runs the callback
 on full game steps only and refreshes its text between steps (through the HD UI hook `02715310`) so the
 display stays smooth. Actor-local countdowns (`OBJ_TIMER` at `023A232C`, the flight challenge) already
-run in execute and were correct. `runtime/tools/countdown_scenario.py` checks timer ticks per game step
-in all frame modes (it needs a local checkpoint in a running mini-game; `--check-trace` checks a trace
-written with `WWHD_COUNTDOWN_TRACE`).
+run in execute and were correct. `WWHD_COUNTDOWN_TRACE` writes the timer's ticks per game step.
 
 ## Structure layouts (GameCube → WWHD)
 

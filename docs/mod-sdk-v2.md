@@ -1485,9 +1485,6 @@ actor's own conditions for appearing are not decoded yet; only the room layers s
 Not in the catalogue: the auction's bidders (their faces are chosen at random each auction), animals
 and objects, and characters who only appear in cutscenes.
 
-**Testing.** `tools/story_mods/notebook_e2e.sh` runs the `story-notebook` package headless from a
-save on Windfall: letter, notebook, page, tracking and the sea chart, and checks the log.
-
 **Players without story mods.** The item menu functions are only hooked while a loaded mod uses
 `wwhd_quest_*`. If another mod replaces one of them, the notebook is not in the item menu that
 session and the log says so.

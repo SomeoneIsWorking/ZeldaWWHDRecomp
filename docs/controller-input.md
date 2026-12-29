@@ -556,11 +556,8 @@ button fields. In Pro Controller mode, the GamePad remains connected for its
 screen and touch, but its buttons and sticks are idle. Read the KPAD trace for
 controller input in that mode.
 
-The game-free `sdl_input` test drives virtual Xbox and Switch Pro gamepads through
-SDL polling and the configured bindings. `pad_delivery` checks the actual VPAD
-and KPAD writers, including direction bits, press/release edges, both sticks,
-interpolation repeats and fresh analog samples. Neither test reads game data or a save, or uses a physical controller. These
-checks do not replace testing a particular physical device and its driver.
+`pad_delivery` checks the actual VPAD and KPAD writers, including direction bits,
+press/release edges, both sticks, interpolation repeats and fresh analog samples. It reads no game data or save. It does not replace testing a particular physical device and its driver.
 
 Controls → Controller → **Skip controller selection** is on by default. At the title screen it chooses the
 configured Wii U GamePad or Pro Controller through the game's normal selection path; turn it off

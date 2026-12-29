@@ -218,11 +218,9 @@ load, Link is on the boat and the boat at its place and heading; with gametest `
 save while the King of Red Lions talks is refused and writes nothing, a full save at the same
 moment works, a portable save after the dialogue works. Last, full save states still save and load.
 
-`tools/gametest/state_load_music.sh <wwhd> <game> <state.wwstate> <out>` checks the music after a load from the title screen:
-the state is loaded there and once more from the running game, and both times the place's own music must run. The title is no
-play scene, so the loader starts the play scene itself and has to tell the sound the next stage, as the file select does
-(`mDoAud_setSceneName`); a load from the running game gets that from the play scene. Without it many places, for example Dragon
-Roost and Windfall, stayed without music; a state at sea had its music all the same.
+A state loaded from the title screen: the title is no play scene, so the loader starts the play scene itself and has to tell
+the sound the next stage, as the file select does (`mDoAud_setSceneName`); a load from the running game gets that from the play
+scene. Without it many places, for example Dragon Roost and Windfall, stayed without music.
 
 ## Repeatable comparison runs
 
