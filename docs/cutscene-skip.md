@@ -24,7 +24,7 @@ the music are the event's own.
 | `runtime/src/mods/cutscene_skip.cpp` | reading the event and the button, how many steps run per shown frame |
 | `runtime/src/interp.cpp` `hook_0203593C` | the extra steps before the shown one |
 | `runtime/src/mods/fast_forward.cpp` | `fast_forward_skip`: no frame interpolation or display wait meanwhile |
-| `runtime/src/overlay/cutscene_cover.cpp` | the hint |
+| `runtime/src/mods/cutscene_skip_hint.cpp` | the hint, on the plate of `game_prompt.h` |
 
 - Up to seven steps run before each shown one, for 24 ms at most, so a slow machine skips more slowly instead of showing
   fewer frames.

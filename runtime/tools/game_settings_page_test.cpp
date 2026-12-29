@@ -232,6 +232,15 @@ void art() {
             const auto image = options_art::compose(a, c.text.substr(0, c.text.find('@')), int(c.w), int(c.h));
             assert(image && int(image->width) == int(c.w) && int(image->height) == int(c.h));
         }
+    // the arrows beside a value: their shape is the picture's alpha, not a tile of its white
+    for (size_t p = 0; p < a.arrow.rgba.size(); p += 4)
+        for (int k = 0; k < 4; k++) a.arrow.rgba[p + size_t(k)] = k < 3 || p < a.arrow.rgba.size() / 2 ? 255 : 0;
+    for (const char* name : {"op:less", "op:more"}) {
+        const auto image = options_art::compose(a, name, 90, 90);
+        size_t seen = 0;
+        for (size_t p = 3; p < image->rgba.size(); p += 4) seen += image->rgba[p] > 127;
+        assert(seen > 1500 && seen < 2300);  // half of the 50 x 76 picture
+    }
     assert(options_art::stand_in("op:window") == "nb:window" && options_art::stand_in("op:face").empty());
 }
 }  // namespace

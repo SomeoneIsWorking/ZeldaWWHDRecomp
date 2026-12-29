@@ -205,7 +205,9 @@ def path_length_problem(data_dir, package=None, windows=None, extra_path_chars=0
 
 
 with open(os.path.join(PKG, "tools", "product.json"), encoding="utf-8") as _f:
-    APP_NAME = json.load(_f)["name"]  # the product's name for players
+    _PRODUCT = json.load(_f)
+APP_NAME = _PRODUCT["name"]  # the product's name for players
+DESKTOP_KEYS = "".join("%s=%s\n" % pair for pair in _PRODUCT["desktop"].items())  # a menu entry's keys for openSU
 TITLE_IDS = {
     "0005000010143500": "USA",
     "0005000010143600": "Europe",
@@ -2745,6 +2747,7 @@ def linux_launchers(data_dir, exe, desktop_entry=True):
         f.write("[Desktop Entry]\nType=Application\nName=%s\nComment=%s\n"
                 "Exec=%s\nPath=%s\nTerminal=false\nCategories=Game;\n"
                 % (APP_NAME, DESKTOP_ENTRY_COMMENT, desktop_exec(play), desktop_string(data_dir)))
+        f.write(DESKTOP_KEYS)
         icon = write_game_icon(data_dir, ico=False)
         if icon:
             f.write("Icon=%s\n" % desktop_string(icon))
@@ -2923,6 +2926,7 @@ def create_shortcut(data_dir=None, game_dir=None):
         with open(link, "w", encoding="utf-8") as f:
             f.write("[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nPath=%s\nTerminal=false\nCategories=Game;\n"
                     % (APP_NAME, desktop_exec(target), desktop_string(PKG)))
+            f.write(DESKTOP_KEYS)
             if icon:
                 f.write("Icon=%s\n" % desktop_string(icon))
             f.write("Actions=setup;\n\n[Desktop Action setup]\nName=Setup (repair, update, change game)\n"

@@ -2,5 +2,9 @@
   "name": "Wind Waker HD Revamped",
   "package": "WindWakerHDRevamped",
   "port": "v0.6.2",
-  "repository": "SomeoneIsWorking/ZeldaWWHDRecomp"
+  "repository": "SomeoneIsWorking/ZeldaWWHDRecomp",
+  "desktop": {
+    "X-OpenSU-BoxArt": "steamgriddb/35048/The Legend of Zelda: The Wind Waker HD",
+    "X-OpenSU-Label": "Revamped"
+  }
 }

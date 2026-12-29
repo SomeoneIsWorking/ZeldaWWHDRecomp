@@ -108,6 +108,9 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
   from the Mods page.
 - 2026-12-29: every faster option is an amount. **Sliding** covers slides down slopes and sidling along walls and narrow
   ledges; ladders are part of Climbing.
+- 2026-12-29, seen in the game: with the GamePad's picture alone in a 16:9 window the options drew nothing. The picture leaves
+  bars under a pixel high there, and the port's pages were drawn into the first bar (`gamepad_overlay_quad`, now the
+  picture itself). The arrows beside a value were white tiles: their shape is in the picture's alpha (`thin_arrow`).
 
 - The settings are listed with proposed verdicts in [settings-verdicts.md](../settings-verdicts.md), waiting for a
   decision together with the first menu design.

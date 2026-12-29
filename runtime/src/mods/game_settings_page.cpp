@@ -26,6 +26,7 @@
 #include "console_language.h"
 #include "game_layouts.h"
 #include "game_look.h"
+#include "game_prompt.h"
 #include "guest_hud.h"
 #include "options_art.h"
 #include "story_notebook_game.h"
@@ -35,7 +36,6 @@
 #include "input.h"
 #include "runtime.h"
 #include "screenshot.h"
-#include "gfx/display_modes.h"
 #include "mods/mods.h"
 #include "overlay/hostui.h"
 #include "tv_pointer.h"
@@ -185,7 +185,7 @@ Route g_route;
 // The screen the page is on: the item menu's; over anything else the TV, unless only the GamePad's picture is shown
 uint32_t page_screen() {
     if (!g_route.over()) return story_notebook::menu_screen(input::pro_controller());
-    return mods::one_screen_off_tv() || gfx::g_mode == gfx::kDrcGamePad ? 1 : 0;
+    return game_prompt::window_screen();
 }
 
 void publish(std::vector<Command> cmds, Cpu* c) {
@@ -353,6 +353,7 @@ void open_detail(const std::string& id) {
 }
 
 bool page_open() { return g_has_controller.load(std::memory_order_relaxed); }
+bool item_menu_open() { return read_menu().where == Route::Where::Menu; }
 bool on_tv() { return g_on_tv.load(std::memory_order_relaxed); }
 void toggle() { g_asked.store(true, std::memory_order_relaxed); }
 void close() { g_close.store(true, std::memory_order_relaxed); }
@@ -468,6 +469,9 @@ void pad(input::PadState& p, Cpu* c) {
 
     const bool other_page = story_notebook::page_open();
     const bool asked = g_asked.exchange(false, std::memory_order_relaxed) && !other_page;
+    // test aid: WWHD_TEST_SETTINGS_PAGE opens the options by itself once Link can be played
+    static bool opens_itself = getenv("WWHD_TEST_SETTINGS_PAGE") != nullptr;
+    if (opens_itself && m.where == Route::Where::Play && !ld8(kPlay + kPlayEventRun)) opens_itself = false, toggle();
     const Route::Do step = g_route.update({m.where, ld8(kPlay + kPlayEventRun) != 0, g_page.shown(), asked, dt});
     g_press_plus.store(step == Route::Do::PressPlus, std::memory_order_relaxed);
     switch (step) {

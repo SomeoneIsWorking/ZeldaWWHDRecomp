@@ -69,7 +69,7 @@ and loading that were on run at 4x, as they did.
 ## The item page's arrow
 
 The item menu's yellow arrow at the edge turns to the second page of items. The original does that by touch or by moving
-the cursor onto the arrow; here **ZR** turns to the second page and **ZL** back, from any item, and the arrow shows the button by
+the cursor onto the arrow; here **ZR** turns to the second page and **ZL** back, from any item while the item menu is open, and the arrow shows the button by
 its name on the controller in use. `runtime/src/mods/item_page_turn.cpp`: it runs after each step of the two pages' own
 state functions (`0268F790`, `02690AE4`) and makes the call the arrow makes (`0268EC54`).
 
@@ -87,8 +87,8 @@ it is for developers: `developerPages=1` in settings.ini or `WWHD_DEVELOPER_PAGE
   is up, then goes on to the Option state without a window, which gives the menu back. When no controller read comes for 30
   steps the game's own window opens instead.
 - `runtime/src/mods/options_art.h`: the boxes, composed from the window's pictures in the game's layout archives.
-- `game_settings_page_test` checks all of it without the game. `WWHD_TEST_SETTINGS_PAGE=<page>` opens on a page and
-  `WWHD_TEST_GAME_SETTINGS_SHOTS=1` takes a screenshot after each change.
+- `game_settings_page_test` checks all of it without the game. `WWHD_TEST_SETTINGS_PAGE=<page>` opens that page as soon as Link can be played;
+  `WWHD_TEST_GAME_SETTINGS_SHOTS=1` takes a screenshot after it opened and after each change.
 
 ## The settings below the rows
 

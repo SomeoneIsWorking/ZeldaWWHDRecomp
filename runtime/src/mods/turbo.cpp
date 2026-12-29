@@ -103,7 +103,6 @@ void trace_due_deletes(const char* when) {
 bool g_door_cut = false;  // a door asked for its cut during the logic step just run
 int g_door_action = -1;
 bool g_door_event = false;  // for traces: door event in progress
-uint64_t g_extra_door = 0, g_extra_scene = 0;
 
 // "pressed this frame" / "released this frame" words of the game's pad state (sead controller:
 // +0x124 held, +0x18 pressed, +0x1C released, +0x40 hold counter; measured with A presses), cleared
@@ -238,7 +237,6 @@ void after_execute(Cpu* c, uint32_t execute_fn) {
             if (kStep.creation) call(c, f_025DDCEC_orig, 0);  // fpcCt_Handler
             g_door_cut = false;
             if (kStep.execute) { interp::record_executed_step(); call(c, f_025DE788_orig, execute_fn); }
-            g_extra_door++;
             door = g_door_cut;  // continue only while the door event still runs
             g_door_cut = false;
         }
@@ -254,7 +252,6 @@ void after_execute(Cpu* c, uint32_t execute_fn) {
             uint32_t task = ovl_req ? ld32(ovl_req + kOvlpTask) : 0;
             if (task) call(c, f_025DF940, task);  // the overlap process: fade timers
             call(c, f_025D42C4_orig, 0);  // fapGm_After: scene / overlap request phases
-            g_extra_scene++;
         }
     }
     c->lr = lr;

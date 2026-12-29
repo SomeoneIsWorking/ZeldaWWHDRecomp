@@ -404,6 +404,7 @@ inline const std::unordered_map<std::string, Line>& table() {
         // the options page (player_menu.cpp)
         {"Options", {"Options", "Optionen", "Opzioni", "Opciones"}},
         {"Open", {"Ouvrir", "Öffnen", "Apri", "Abrir"}},
+        {"Hold {button} to skip", {"Maintenez {button} pour passer", "{button} halten zum Überspringen", "Tieni premuto {button} per saltare", "Mantén {button} para saltar"}},
         {"Close", {"Fermer", "Schließen", "Chiudi", "Cerrar"}},
         {"Picture", {"Image", "Bild", "Immagine", "Imagen"}},
         {"Sound and text", {"Son et texte", "Ton und Text", "Audio e testo", "Sonido y texto"}},

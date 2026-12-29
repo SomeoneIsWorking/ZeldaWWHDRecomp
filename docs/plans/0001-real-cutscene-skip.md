@@ -54,7 +54,8 @@ The user dislikes the skip as built in v1.2.0. This replaces the design above wh
 ## Progress
 
 - 2026-12-29: rebuilt as a hold on X with the music and the picture kept; the black screen, the blended frames, the
-  *Skipping* line, the notices and the silence are gone. What follows is about the skip before that, which ran the same
+  *Skipping* line, the notices and the silence are gone. Seen in the Hero's Shield scene: it runs along in sight, pages
+  turn by themselves, and Link stands with the shield afterwards. The hint is in the game's letters. What follows is about the skip before that, which ran the same
   extra steps, more of them per shown frame.
 
 The skip runs in the game ([cutscene-skip.md](../cutscene-skip.md)). Compared with watching on 2026-12-22 on the Ally

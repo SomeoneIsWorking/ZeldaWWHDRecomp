@@ -194,9 +194,9 @@ void set_grass_distance(int distance);
 // Horizon haze, the pale band low in the sky: 1 original, 0 removed (a deeper blue sky). Shared by both
 // renderers; below 1 the sky-cloud hook (cloud_proto.cpp) is active.
 float horizon_haze();
-// The sky dome's brightness, clouds aside: 1 original, 0 black. The original's bright sky feeds the bloom; the first
-// value is the one of the Cemu graphic pack "Contrasty", preset "Less sky bloom" (CC0). Vulkan.
-inline constexpr float kFirstSkyBrightness = 0.55f;
+// The sky dome's brightness, clouds aside: 1 original, 0 black. The original's bright sky feeds the bloom. The Cemu
+// graphic pack "Contrasty", preset "Less sky bloom" (CC0), has 0.55; the horizon's haze looks dirty there. Vulkan.
+inline constexpr float kFirstSkyBrightness = 0.7f;
 float sky_brightness();
 void set_sky_brightness(float brightness);
 inline bool sky_graded() { return horizon_haze() < 1.0f || sky_brightness() < 1.0f; }  // the port draws over the dome

@@ -405,6 +405,7 @@ void set_sheet(const std::string& name, std::shared_ptr<const guestmods::hud::Im
 void pad(input::PadState& p, Cpu* c);
 void mute(input::PadState& p);
 bool page_open();  // the page has the controller
+bool item_menu_open();  // the item menu stands still and has the controller (game thread)
 bool on_tv();      // and is drawn on the TV
 void toggle();     // any thread: the Settings shortcut opens the page over what is shown, or closes it
 void close();      // any thread

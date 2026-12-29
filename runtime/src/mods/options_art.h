@@ -153,7 +153,7 @@ inline constexpr float kQuarter = 1.5707963f;
 inline std::shared_ptr<Image> thin_arrow(const Art& art, int w, int h, bool right) {
     Canvas cv(w, h);
     turned(cv, art.arrow, 50, 76, right ? -96.0f / 90.0f * kQuarter : 84.0f / 90.0f * kQuarter, 0, 0,
-           [&](int x, int y, Texel t) { put(cv, x, y, {255, 255, 255}, t.l); });
+           [&](int x, int y, Texel t) { put(cv, x, y, {255, 255, 255}, t.a); });  // (its shape is its alpha, all of it is white)
     return cv.image();
 }
 

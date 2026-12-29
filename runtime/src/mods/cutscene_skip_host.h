@@ -7,7 +7,7 @@ namespace mods {
 bool cutscene_skip();  // the option (Settings > Mods)
 void set_cutscene_skip(bool on);
 bool cutscene_skipping();  // a scene is skipped along now (any thread)
-bool cutscene_skip_hint();  // the overlay names the button now (any thread)
+bool cutscene_skip_hint();  // the hint names the button now (cutscene_skip_hint.h) (any thread)
 // game thread, each pad read: the held button, and what the game gets meanwhile
 void cutscene_skip_pad(input::PadState& p, bool repeat);
 // game thread, start of each shown frame, and before each extra step of it

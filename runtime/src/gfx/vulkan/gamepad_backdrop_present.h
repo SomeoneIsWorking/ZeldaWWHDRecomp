@@ -24,4 +24,12 @@ void insert_backdrop_bars(Quads& quads, std::size_t picture, const Quads& bars) 
     if (picture > quads.size()) picture = quads.size();
     quads.insert(quads.begin() + std::ptrdiff_t(picture), bars.begin(), bars.end());
 }
+// The GamePad picture the overlay's GamePad drawings go on: never a bar, which shows a piece of the same picture.
+template<class Quads, class Image>
+auto gamepad_overlay_quad(const Quads& quads, Image* tv, Image* drc) -> const typename Quads::value_type* {
+    if (!tv || !drc || quads.empty() || quads.front().image != tv) return nullptr;
+    for (const auto& q : quads)
+        if (q.image == drc && !q.backdrop) return &q;
+    return nullptr;
+}
 }

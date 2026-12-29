@@ -13,8 +13,8 @@ crisper, more saturated picture. At 0% bloom is off.
 ## Sky brightness
 
 The sky dome's own brightness, without its clouds. The original's sky is so bright that it feeds the bloom over the whole
-picture. 100% is the original, 55% the default: the value of the Cemu graphic pack "Contrasty" with its preset "Less sky
-bloom" (CC0). `skyBrightness` in settings.ini, `WWHD_SKY_BRIGHTNESS=0..1`; Vulkan only. It is drawn with the horizon haze's
+picture. 100% is the original, 70% the default. The Cemu graphic pack "Contrasty" with its preset "Less sky bloom" (CC0) has 55%, where the
+haze over the sea turns olive and far islands are lost in it. `skyBrightness` in settings.ini, `WWHD_SKY_BRIGHTNESS=0..1`; Vulkan only. It is drawn with the horizon haze's
 pass (`runtime/src/gfx/vulkan/clouds.cpp` `sky_clouds_begin`), after the dome and before the clouds.
 
 ## Horizon haze

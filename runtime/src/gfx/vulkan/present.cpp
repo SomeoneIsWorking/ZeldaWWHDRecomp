@@ -26,6 +26,8 @@
 #include "overlay/guest_hud.h"
 #include "gfx/display_modes.h"
 #include "platform/dual_display.h"
+#include <cstring>
+#include <charconv>
 #include <algorithm>
 #include <array>
 #include <fstream>
@@ -202,8 +204,9 @@ struct ScreenResources {
 };
 struct PresentCapture {
  std::string path;
- uint64_t frame=0;
- bool enabled=false,done=false;
+ std::vector<uint64_t> frames;  // the ones still to take, in order
+ bool enabled=false,numbered=false;
+ uint64_t taken=0;
  Buffer buffer{};
  VkExtent2D extent{};
  VkFormat format=VK_FORMAT_UNDEFINED;
@@ -214,14 +217,15 @@ PresentCapture& present_capture() {
   const char* path=std::getenv("WWHD_PRESENT_CAPTURE_PATH");
   const char* frame=std::getenv("WWHD_PRESENT_CAPTURE_FRAME");
   if(!path||!*path||!frame||!*frame)return result;
-  uint64_t value=0;
-  for(const char* p=frame;*p;++p) {
-   if(*p<'0'||*p>'9')return result;
-   const uint64_t digit=uint64_t(*p-'0');
-   if(value>(UINT64_MAX-digit)/10)return result;
-   value=value*10+digit;
+  for(const char* p=frame;*p;) {  // one frame, or several with commas: each its own file, PATH-<frame>.png
+   const char* end=p+std::strlen(p);
+   uint64_t value=0;
+   const auto [next,error]=std::from_chars(p,end,value);
+   if(error!=std::errc{}||(next!=end&&*next!=','))return PresentCapture{};
+   result.frames.push_back(value);p=next==end?end:next+1;
   }
-  result.path=path;result.frame=value;result.enabled=true;return result;
+  result.numbered=result.frames.size()>1;
+  result.path=path;result.enabled=true;return result;
  }();
  return capture;
 }
@@ -480,11 +484,8 @@ void compose(VkImage image,VkImageView view,VkImageLayout& layout,VkExtent2D ext
  end_encoder();
  ImDrawData* gamepadOverlay=nullptr;
  // The GamePad scan may also be shown inside the TV composition (PIP or Off-TV).
- if(R.tv.scan&&R.drc.scan&&!quads.empty()&&quads.front().image==R.tv.scan.get())for(const auto& q:quads)
-  if(q.image==R.drc.scan.get()) {
-   gamepadOverlay=overlay::guesthud::gamepad_region(float(extent.width),float(extent.height),q.box.x,q.box.y,q.box.w,q.box.h,q.alpha);
-   break;
-  }
+ if(const ComposeQuad* q=gamepad_overlay_quad(quads,R.tv.scan.get(),R.drc.scan.get()))
+  gamepadOverlay=overlay::guesthud::gamepad_region(float(extent.width),float(extent.height),q->box.x,q->box.y,q->box.w,q->box.h,q->alpha);
  if(present_trim::no_overlay())gamepadOverlay=overlay=nullptr;  // (diagnostic, WWHD_VK_PRESENT_NO_OVERLAY)
  if(gamepadOverlay)overlay_prepare(gamepadOverlay);
  if(overlay)overlay_prepare(overlay);
@@ -1243,8 +1244,8 @@ void draw_mod_overlay(Surface& scan, VkExtent2D displayExtent) {
 bool present_capture_requested() { return present_capture().enabled; }
 void record_present_capture(Screen& screen,uint32_t imageIndex) {
  auto& capture=present_capture();
- if(!capture.enabled||capture.done||&screen!=&R.tv||R.frame<capture.frame)return;
- capture.done=true;
+ if(capture.frames.empty()||&screen!=&R.tv||R.frame<capture.frames.front())return;
+ capture.taken=capture.frames.front();capture.frames.erase(capture.frames.begin());
  auto found=resources.screens.find(&screen);
  if(found==resources.screens.end()||!found->second.captureTransfer) {
   std::fprintf(stderr,"[vulkan present] capture unavailable: swapchain lacks transfer-source support\n");return;
@@ -1289,9 +1290,11 @@ void finish_present_capture(Screen& screen) {
   const bool bgra=capture.format==VK_FORMAT_B8G8R8A8_UNORM||capture.format==VK_FORMAT_B8G8R8A8_SRGB;
   for(size_t i=0;i<count;++i){rgba[4*i]=raw[4*i+(bgra?2:0)];rgba[4*i+1]=raw[4*i+1];rgba[4*i+2]=raw[4*i+(bgra?0:2)];rgba[4*i+3]=255;}
   // Swap-image bytes are already display encoded; never apply capture gamma.
-  write_rgba_png(capture.path,capture.extent.width,capture.extent.height,rgba);
+  std::string path=capture.path;
+  if(capture.numbered)path.insert(path.size()-(path.ends_with(".png")?4:0),"-"+std::to_string(capture.taken));
+  write_rgba_png(path,capture.extent.width,capture.extent.height,rgba);
   std::fprintf(stderr,"[vulkan present] wrote actual swap image %s (%ux%u, frame %llu, FXAA %d, filter %d)\n",
-      capture.path.c_str(),capture.extent.width,capture.extent.height,(unsigned long long)R.frame,int(fxaa_enabled()),scale_filter());
+      path.c_str(),capture.extent.width,capture.extent.height,(unsigned long long)R.frame,int(fxaa_enabled()),scale_filter());
  }catch(const std::exception& error){std::fprintf(stderr,"[vulkan present] capture failed: %s\n",error.what());}
  defer_buffer(capture.buffer);capture.buffer={};
 }

@@ -124,12 +124,12 @@ Exec=wind-waker-hd
 Icon=wwhd
 Categories=Game;
 Terminal=false
-Actions=setup;
+@KEYS@Actions=setup;
 
 [Desktop Action setup]
 Name=Setup (repair, update, change the game)
 Exec=wind-waker-hd --setup
-""".replace("@NAME@", product.NAME)
+""".replace("@NAME@", product.NAME).replace("@KEYS@", product.DESKTOP)
 
 # AppStream's description of the program, for software centres and the AppImage catalog
 METAINFO_ID = "io.github.someoneisworking.windwakerhdrevamped"

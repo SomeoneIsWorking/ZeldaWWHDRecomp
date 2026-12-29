@@ -72,7 +72,7 @@ int main() {
     check_bars(16, 9, {-3, 2, 10, 14});
     check_bars(16, 9, {20, 20, 2, 2});
     for (const auto& r : bars(16, 9, {0, 0, -1, 9})) assert(r.w * r.h == 0);
-    struct Quad { void* image; Rect box; bool solid = false; };
+    struct Quad { void* image; Rect box; bool solid = false; int backdrop = 0; };
     int tv, drc;
     std::vector<Quad> quads{{&tv, {0, 0, 0, 0}}, {nullptr, {0, 4, 31, 18}, true},
                             {&drc, content}};
@@ -92,6 +92,9 @@ int main() {
         assert(ordered.size() == 5 && ordered[1].solid);
         assert(ordered[2].box.y == 0 && ordered[3].box.y == 22.2f);
         assert(ordered[4].image == &drc && ordered[4].box.h == content.h);
+        // The port's pages go on the picture, not into a bar (a 16:9 window has bars under a pixel high).
+        for (auto& q : ordered) q.backdrop = q.image == &drc && q.box.h != content.h ? 2 : 0;
+        assert(gfxvk::gamepad_overlay_quad(ordered, &tv, &drc) == &ordered[4]);
         // The frame precedes every bar: nothing solid is drawn after the first bar.
         for (std::size_t i = 2; i < ordered.size(); ++i) assert(!ordered[i].solid);
         // DRC window: the picture is the only quad; bars come first.

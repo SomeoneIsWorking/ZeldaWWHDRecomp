@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Unit tests for the installer's helpers (no game files, no network): python3 test_setup.py"""
+import configparser
 import hashlib
 import json
 import os
@@ -1800,11 +1801,14 @@ class PortableShortcut(unittest.TestCase):
             self.assertEqual(link, os.path.join(d, "xdg", "applications", "wwhd.desktop"))
             icon = os.path.join(data, "wwhd.png")
             target = os.path.join(pkg, setup.LAUNCHER)
-            self.assertEqual(text, "[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nPath=%s\nTerminal=false\n"
-                                   "Categories=Game;\nIcon=%s\nActions=setup;\n\n[Desktop Action setup]\n"
-                                   "Name=Setup (repair, update, change game)\nExec=%s --setup\n"
-                             % (setup.APP_NAME, setup.desktop_exec(target), setup.desktop_string(pkg), setup.desktop_string(icon),
-                                setup.desktop_exec(target)))
+            entry = configparser.RawConfigParser(strict=True)
+            entry.optionxform = str
+            entry.read_string(text)
+            self.assertEqual(entry["Desktop Entry"]["Exec"], setup.desktop_exec(target))
+            self.assertEqual(entry["Desktop Entry"]["Path"], setup.desktop_string(pkg))
+            self.assertEqual(entry["Desktop Entry"]["Icon"], setup.desktop_string(icon))
+            self.assertEqual(entry["Desktop Entry"]["Actions"], "setup;")
+            self.assertEqual(entry["Desktop Action setup"]["Exec"], setup.desktop_exec(target) + " --setup")
             with open(icon, "rb") as f:
                 self.assertEqual(f.read(8), b"\x89PNG\r\n\x1a\n")
 

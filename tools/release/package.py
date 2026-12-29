@@ -140,12 +140,12 @@ Comment=The Wind Waker HD (native PC port); the first start prepares the game fr
 Exec=sh -c 'cd "$(dirname "%k")" && exec ./wind-waker-hd'
 Terminal=false
 Categories=Game;
-Actions=setup;
+@KEYS@Actions=setup;
 
 [Desktop Action setup]
 Name=Setup (repair, update, change the game)
 Exec=sh -c 'cd "$(dirname "%k")" && exec ./wind-waker-hd --setup'
-""".replace("@NAME@", product.NAME)
+""".replace("@NAME@", product.NAME).replace("@KEYS@", product.DESKTOP)
 
 
 def add_setup_gui(pkg, platform, exe, version):
