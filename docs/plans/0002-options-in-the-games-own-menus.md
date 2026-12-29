@@ -82,6 +82,12 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
 - Every faster option takes an amount the player raises and lowers, instead of only on and off. Saved settings carry over to
   the matching amount.
 - Cutscene skip, the sword on X, A to confirm and B to go back stay as they are.
+- Passed on by the fedora coordinator the same day, for every port: menus offer what a PC game has (display, picture
+  quality, sound, controls, language, gameplay extras, saves). Emulator and engine internals (CPU modes, accuracy, sync,
+  caches, threads, rendering shortcuts, hacks) are not shown; the port picks the value, and developers use the settings
+  file or switches. A value a player had changed there returns to the port's choice, and the list of what went is reported.
+- Resolution has Auto as its default: it follows the window's real pixels while the game runs. With an upscaler on, the
+  game renders at the window's size divided by the factor of the chosen quality.
 
 ## Progress
 
