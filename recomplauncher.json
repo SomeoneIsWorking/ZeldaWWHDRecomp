@@ -77,7 +77,7 @@
   ],
   "saves": ["{data}/save", "{data}/user/settings.ini", "{data}/user/controls.json", "{data}/user/states"],
   "folders": {
-    "game": [{ "path": "{data}/game" }],
+    "game": [{ "path": "{data}/game", "if": "{data}/game/content" }],
     "logs": [{ "path": "{data}/captures" }],
     "mods": [{ "path": "{data}/user/ModManager/Mods" }]
   },

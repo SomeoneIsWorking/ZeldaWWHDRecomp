@@ -34,6 +34,10 @@ What changed in each update. Downloads and the same notes per release:
 - **Familiar names.** The options are called what PC games call them: Anti-aliasing, Aspect ratio, HUD, Text speed.
 - **The options in French, German, Italian and Spanish**, in the game's language.
 
+### Fixed
+- **RecompLauncher no longer offers to delete a disc image or archive the game reads.** Free Up Space still offers a
+  game folder that setup copied.
+
 ## v1.2.0
 
 ### New
