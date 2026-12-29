@@ -89,6 +89,20 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
 - Resolution has Auto as its default: it follows the window's real pixels while the game runs. With an upscaler on, the
   game renders at the window's size divided by the factor of the chosen quality.
 
+- Passed on by the fedora coordinator later the same day: of all the options the player uses the minimap and aiming by
+  gyro. Both have to be in the menu, easy to find, working in v1.3.0, and a saved value stays. The mod list and the randomizer may stay in
+  their window, and none of the removed options comes back.
+  - Found: no install holds a saved minimap setting. The minimap is not part of the port: it is the downloadable mod "HD
+    minimap" 0.2.7 (ZeldaWWHDMods, MPL-2.0, after the Cemu pack "Minimap HD" by Chironeyes, MIT), and it needs game code built
+    with mod support, which the Ally's install does not have.
+  - To build: the minimap as a part of the port (`runtime/src/mods/minimap.cpp`, from that mod's source with its notices), so
+    it needs no download and no rebuild. A row **Minimap** (Off, Small, Large) near the top of the Picture page. It steps
+    behind Link's own step (`hook_0240EBB0`) and is drawn beside `guestmods::draw_frame`; without the lease on the boat's
+    compasses it stands above them. Not drawn when the downloaded mod itself is on. The mod's source lies in
+    `env-assets/hd-minimap-src/`.
+  - To change: the Camera page's row "Aim by tilting" is to be called **Gyro aiming**. The saved source and the save file's own
+    gyroscope option are kept already.
+
 ## Progress
 
 - The new menu is written: a first page and the pages Picture, Controls, Change buttons, Faster Link, More and Mods
