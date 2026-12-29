@@ -81,6 +81,8 @@ Tests: `game_files` and `game_files_python` (ctest).
 
 - **One data folder.** With `RECOMPLAUNCHER_DATA` set, `data/` above is that folder, as in a portable release, whatever
   `portable.txt` says. An extracted game folder is copied into it, not used in place. `--data-dir` still wins.
+- **The player's copy.** A disc image or archive is read where it is, so the launcher must not offer to delete it:
+  `folders.game` counts only when `data/game` has `content/`, which a copied folder has.
 - **The setup step** is `wind-waker-hd --prepare --copy=PATH [--disc-key=FILE] [--common-key=FILE]`: no window and no
   questions. It prints `progress 0.40 text`, `progress 1 Already built` when this release was built from this copy, and
   `wrong-input game|disc-key reason` for a refused file. A new release builds again from `data/game`, whose `content.txt` names the copy.
