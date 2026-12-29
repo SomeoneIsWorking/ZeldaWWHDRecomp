@@ -95,11 +95,13 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
   - Found: no install holds a saved minimap setting. The minimap is not part of the port: it is the downloadable mod "HD
     minimap" 0.2.7 (ZeldaWWHDMods, MPL-2.0, after the Cemu pack "Minimap HD" by Chironeyes, MIT), and it needs game code built
     with mod support, which the Ally's install does not have.
-  - To build: the minimap as a part of the port (`runtime/src/mods/minimap.cpp`, from that mod's source with its notices), so
+  - To build: the minimap as a part of the port (`runtime/src/mods/minimap.cpp`, written anew from the game's own map data), so
     it needs no download and no rebuild. A row **Minimap** (Off, Small, Large) near the top of the Picture page. It steps
     behind Link's own step (`hook_0240EBB0`) and is drawn beside `guestmods::draw_frame`; without the lease on the boat's
     compasses it stands above them. Not drawn when the downloaded mod itself is on. The mod's source lies in
     `env-assets/hd-minimap-src/`.
+  - Licence limit: the mod's MPL files are never copied into the port's own files. Either the mod is pinned as a submodule
+    and built in, or the minimap is written anew; parts under MIT may be copied with attribution.
   - To change: the Camera page's row "Aim by tilting" is to be called **Gyro aiming**. The saved source and the save file's own
     gyroscope option are kept already.
 
