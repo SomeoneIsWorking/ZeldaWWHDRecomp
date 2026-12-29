@@ -99,7 +99,7 @@ public:
         // touch: a tap (released near where it began)
         if (in.touch && !touch_) down_x_ = in.x, down_y_ = in.y;
         if (in.touch) at_x_ = in.x, at_y_ = in.y;
-        const bool tap = !in.touch && touch_ && gsp::near(at_x_, at_y_, down_x_, down_y_, gsp::kTapSlop);
+        const bool tap = !in.touch && touch_ && gsp::within(at_x_, at_y_, down_x_, down_y_, gsp::kTapSlop);
         touch_ = in.touch;
         if (tap) {
             const float py = kWinY + kWinH - 60;

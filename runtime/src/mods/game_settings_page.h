@@ -81,7 +81,7 @@ struct Action {
 
 inline float ease_out(float t) { t = std::clamp(t, 0.0f, 1.0f); return 1 - (1 - t) * (1 - t) * (1 - t); }
 inline bool inside(float x, float y, float bx, float by, float bw, float bh) { return x >= bx && x < bx + bw && y >= by && y < by + bh; }
-inline bool near(float x, float y, float cx, float cy, float r) { return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r; }
+inline bool within(float x, float y, float cx, float cy, float r) { return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r; }
 
 class Page {
 public:
@@ -208,7 +208,7 @@ private:
     bool track_touch(const Input& in) {  // true: a tap (released near where it began)
         if (in.touch && !touch_) down_x_ = in.x, down_y_ = in.y;
         if (in.touch) in_x_ = in.x, in_y_ = in.y;
-        const bool tap = !in.touch && touch_ && near(in_x_, in_y_, down_x_, down_y_, kTapSlop);
+        const bool tap = !in.touch && touch_ && within(in_x_, in_y_, down_x_, down_y_, kTapSlop);
         touch_ = in.touch;
         return tap;
     }
