@@ -32,6 +32,15 @@ faster, even at its top rate, and speeds the music up. Cutscenes should be skipp
 
 Shown by comparing the state after a skip with the state after watching, on several different cutscenes.
 
+## Changed on 2026-12-29: hold X, as in Tomba! 2
+
+The user dislikes the skip as built in v1.2.0. This replaces the design above where they differ:
+
+- The scene is skipped along for as long as X (the Xbox pad's X) is held, as in the Tomba! 2 port, and goes on normally
+  when it is let go. No press that runs the whole scene.
+- The music is not cut: it keeps playing at its normal speed.
+- The screen does not go black, and the frames are not blurred into each other: the scene is simply seen running fast.
+
 ## Known about the existing fast forward
 
 - The Ally's setting is already the top one (`mod.fast-forward.rate=4`, `mute=0`).
