@@ -189,7 +189,7 @@ def check_base(setup, ctx):
         raise setup.SetupError("Randomized games need the regular port release, not the decomp version.")
     check_version(setup, ctx)
     if not setup.valid_game_folder(ctx.game_dir):
-        raise setup.SetupError("No installed game: run setup with your game first, then make a randomized game.")
+        raise setup.SetupError("No installed game: run setup with the game first, then make a randomized game.")
     if setup.game_folder_title(ctx.game_dir) == setup.RANDOMIZER_TITLE:
         raise setup.SetupError("The installed game is a randomized one (an output folder installed by an earlier setup). It "
                                "still plays, with its saves. To make or import randomized games, install the game as it "
@@ -197,7 +197,7 @@ def check_base(setup, ctx):
                                "folder again plays it with them.")
     build = setup.check_game_version(ctx.game_dir)
     if build.name not in ("USA", "EU", "JP"):
-        raise setup.SetupError("Randomized games can be made from the USA, European and Japanese releases (yours is the %s "
+        raise setup.SetupError("Randomized games can be made from the USA, European and Japanese releases (this is the %s "
                                "one)." % build.name)
     return build
 
@@ -400,7 +400,7 @@ def import_seed(setup, ctx, path, say=print):
     base = check_base(setup, ctx)
     if base.name != "USA":
         raise setup.SetupError("Seeds from the official TWWHD Randomizer are USA games. Install the USA game as it is to "
-                               "play them (yours is the %s one)." % ("European" if base.name == "EU" else base.name))
+                               "play them (this is the %s one)." % ("European" if base.name == "EU" else base.name))
     folder = setup.selected_game_folder(path) if path else None
     if not folder:
         raise setup.SetupError(IMPORT_FOLDER)

@@ -547,7 +547,7 @@ def prepare(game, template, executable, cache_root, package, renderer='vulkan',
         try:
             middle = (low + high) / 2
             written = warm(generation, ['metal'], low, middle, keep_going=False, sources=sources,
-                           title='Writing your game\'s shaders for the Metal shader library')
+                           title='Writing the game\'s shaders for the Metal shader library')
             if written.get('metal') != 'ready':
                 return False
             reporter.begin('Building the Metal shader library', middle, high)
@@ -766,7 +766,7 @@ def prepare(game, template, executable, cache_root, package, renderer='vulkan',
         migrate_legacy_caches(root)
         staging = create_generation(root)
         assembly = (ASSEMBLY_SHARE if len(renderers) == 1 else ASSEMBLY_SHARE_SEVERAL) if executable else 1.0
-        reporter.begin('Resolving shaders from your game files', 0.0, assembly)
+        reporter.begin('Resolving shaders from the game files', 0.0, assembly)
         assembled = template
         if extras:
             # the mods' stages: their render states join the release template's for this generation only
@@ -789,7 +789,7 @@ def prepare(game, template, executable, cache_root, package, renderer='vulkan',
                     import build_cache
                     build_cache.copy_tree(source / 'headstart.bin', staging / 'headstart.bin')
                     reused_headstart = True
-                    reporter.message('Your game\'s shaders are unchanged since the last preparation; '
+                    reporter.message('The game\'s shaders are unchanged since the last preparation; '
                                      'only the pipelines are compiled again')
                 except (ImportError, OSError):
                     reused_headstart = False

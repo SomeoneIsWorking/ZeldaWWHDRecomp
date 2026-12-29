@@ -1181,7 +1181,7 @@ void tab_graphics() {
     static const char* const names[] = {"1x  (1280x720)", "1.5x  (1920x1080)", "2x  (2560x1440)", "3x  (3840x2160)"};
     const bool window_size = hostui::res_scale_auto();
     float cur = window_size ? 0.0f : hostui::res_scale();
-    if (radio("Auto (the window's pixels)", window_size)) post_changed([] { hostui::set_res_scale(0); });
+    if (radio("Auto", window_size)) post_changed([] { hostui::set_res_scale(0); });
     for (int i = 0; i < 4; i++) {
         ImGui::SameLine();
         float s = scales[i];

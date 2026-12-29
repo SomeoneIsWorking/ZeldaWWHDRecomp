@@ -167,7 +167,7 @@ def transfer(journal, new_data, log=lambda text: None, after_entry=None):
                 with open(note, "w", encoding="utf-8") as f:
                     f.write("The game files, saves and settings of this Wind Waker HD release were moved to the newer "
                             "release in\n%s\nwhen it was updated (%s). This folder does not start the game any more; "
-                            "you can delete it.\n" % (os.path.dirname(new_data), time.strftime("%Y-%m-%d")))
+                            "it can be deleted.\n" % (os.path.dirname(new_data), time.strftime("%Y-%m-%d")))
             except OSError:
                 pass
     journal["complete"] = True

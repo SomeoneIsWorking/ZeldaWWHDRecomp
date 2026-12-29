@@ -119,7 +119,7 @@ def prepare(setup, args, output):
         elif args.copy:
             source, keys, info = picked_source(setup, args)
         else:
-            raise setup.SetupError("The game files are not here any more. Choose your copy of the game again.")
+            raise setup.SetupError("The game files are not here any more. Choose the game again.")
         new_state = setup.install(ctx, source, keys, info)
         new_state["picked_copy"] = picked
         setup.write_state(ctx.data_dir, new_state)

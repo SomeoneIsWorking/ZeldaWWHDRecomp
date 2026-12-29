@@ -27,8 +27,8 @@ inline bool dialog(bool open, motion::Settings& g, bool back) {
     ImGui::PushTextWrapPos(popup::wrap_pos(34));
     // a slider's width: 220 when the line has room for it and its label
     auto slider_width = [](const char* label) { ImGui::SetNextItemWidth(flow::item_width(220, label, ImGui::GetFontSize() * 6)); };
-    note("On the Wii U you aim in first person (bow, hookshot, boomerang, telescope, Picto Box, grappling hook) by "
-         "moving the GamePad. This works with the GamePad and the Pro Controller choice alike. For a controller, "
+    note("On the Wii U, aiming in first person (bow, hookshot, boomerang, telescope, Picto Box, grappling hook) "
+         "is done by moving the GamePad. This works with the GamePad and the Pro Controller choice alike. For a controller, "
          "Cemuhook or this device the game's own Options > Gyro switch still decides whether it uses the motion; "
          "the mouse works with it off too. The game ignores the motion while the right stick is pushed.");
     for (int i = 0; i < motion::kSourceCount; i++) {
@@ -46,7 +46,7 @@ inline bool dialog(bool open, motion::Settings& g, bool back) {
             flow::next(flow::check(motion::axis_label(a)));
             if (radio(motion::axis_label(a), g.tuning.axis == a)) g.tuning.axis = a;
         }
-        help("Player space: turning the controller left or right about the real vertical, however you hold it "
+        help("Player space: turning the controller left or right about the real vertical, however it is held "
              "(recommended). Yaw: turning it about its own vertical axis (as if it lay flat). Roll: tilting it to "
              "the side like a steering wheel. Tilting its top up or down always looks up or down.");
     }
@@ -63,7 +63,7 @@ inline bool dialog(bool open, motion::Settings& g, bool back) {
         g.tuning.sensitivity_x = g.tuning.sensitivity_y = motion::default_sensitivity(g.source);
     help("1.0 turns the view as far as moving a real Wii U GamePad by the same angle would (about twice the "
          "controller's turn). The default for a controller, 0.5, lets the view follow it about one to one; "
-         "with the device gyro the screen you hold is the GamePad, so its default is 1.0.");
+         "with the device gyro the handheld screen is the GamePad, so its default is 1.0.");
     if (g.source == motion::kMouse) {
         slider_width("Mouse: degrees per point");
         ImGui::SliderFloat("Mouse: degrees per point", &g.mouse_degrees, 0.01f, 1.0f, "%.3f", ImGuiSliderFlags_Logarithmic);
@@ -71,7 +71,7 @@ inline bool dialog(bool open, motion::Settings& g, bool back) {
              "Input's gyro to mouse, tune this and Steam's own sensitivity together.");
         note("While the game aims (first person, bow, hookshot, boomerang, grappling hook, telescope, Picto Box), "
              "the pointer is captured and the mouse turns the view, whether the game's Options > Gyro is on or off. "
-             "With the Mouse camera on (Settings > Camera) you need none of this: the mouse camera aims in first "
+             "With the Mouse camera on (Settings > Camera) none of this is needed: the mouse camera aims in first "
              "person itself, and this source waits. It is meant for Steam Input's gyro to mouse without the mouse "
              "camera.");
     }

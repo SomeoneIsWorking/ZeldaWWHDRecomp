@@ -30,7 +30,7 @@ enum Item { kItemDeadzone, kItemInvert, kItemInvertX, kItemRumble, kItemPhone, k
 struct Layout { ImVec2 min[kItemCount], max[kItemCount]; bool drawn[kItemCount] = {}; };
 
 constexpr const char* kHint =
-    "Raise if your stick can't reach full deflection, e.g. the Wind Waker baton's directions don't register.";
+    "Raise if the stick can't reach full deflection, e.g. the Wind Waker baton's directions don't register.";
 
 // Returns the Changed bits; `v` holds the new values.
 inline unsigned draw(Values& v, Layout* layout = nullptr) {
@@ -72,7 +72,7 @@ inline unsigned draw(Values& v, Layout* layout = nullptr) {
             ? "Invert camera left/right: the camera, first-person views, item aiming and the mouse camera turn the "
               "other way. The Wind Waker baton and other right-stick controls are not inverted."
             : "Invert camera left/right: Recompiled version only for now, this decomp build's camera does not apply it "
-              "yet. Your setting is kept.");
+              "yet. The setting is kept.");
     // issue #35: a way to keep the controller motors still (saved; WWHD_RUMBLE=0 starts with it off)
     flow::next(flow::check("Rumble"), gap);
     ImGui::BeginDisabled(!v.rumble_available);
@@ -90,7 +90,7 @@ inline unsigned draw(Values& v, Layout* layout = nullptr) {
                          "Controller\0Automatic\0Automatic, this device for a controller without rumble\0This device\0Both\0"))
             changed |= kPhone;
         mark(kItemPhone);
-        tip("Automatic (default): this device vibrates while you play by touch, the controller's motors otherwise. "
+        tip("Automatic (default): this device vibrates during touch play, the controller's motors otherwise. "
             "This device, Controller or Both pick the motors yourself. Rumble above and Android's vibration settings "
             "apply.");
     }

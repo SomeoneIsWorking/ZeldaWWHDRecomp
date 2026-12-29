@@ -98,12 +98,21 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
   - To build: the minimap as a part of the port (`runtime/src/mods/minimap.cpp`, written anew from the game's own map data), so
     it needs no download and no rebuild. A row **Minimap** (Off, Small, Large) near the top of the Picture page. It steps
     behind Link's own step (`hook_0240EBB0`) and is drawn beside `guestmods::draw_frame`; without the lease on the boat's
-    compasses it stands above them. Not drawn when the downloaded mod itself is on. The mod's source lies in
-    `env-assets/hd-minimap-src/`.
+    compasses it stands above them. Not drawn when the downloaded mod itself is on.
   - Licence limit: the mod's MPL files are never copied into the port's own files. Either the mod is pinned as a submodule
     and built in, or the minimap is written anew; parts under MIT may be copied with attribution.
-  - To change: the Camera page's row "Aim by tilting" is to be called **Gyro aiming**. The saved source and the save file's own
+  - Written, and seen on 2026-12-29 on Outset, on Windfall and in Dragon Roost Cavern: [minimap.md](../minimap.md), its row on Graphics (it starts on
+    Small) and the renamed Camera row.
+  - Changed: the Camera page's row "Aim by tilting" is called **Gyro aiming**. The saved source and the save file's own
     gyroscope option are kept already.
+
+- Passed on by the fedora coordinator the same day, from the user:
+  - The resolution's automatic choice reads **Auto** with nothing behind it, and the other names in the menu are the words PC
+    games use. The pages are now Graphics, Audio and language, and Speed; the rows are named after Anti-aliasing, Bloom,
+    Aspect ratio, HUD, Fullscreen, Invert camera, Save state and so on.
+  - Labels, help lines and messages do without "you" and "your": "Save the game first", "The chosen GPU". Questions games
+    usually ask ("What do you want to do?") keep it, and so does the game's own dialogue. What is left is in
+    [issue 0013](../issues/0013-help-lines-with-you.md).
 
 ## Progress
 

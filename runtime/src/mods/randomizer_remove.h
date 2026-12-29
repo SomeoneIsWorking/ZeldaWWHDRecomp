@@ -230,7 +230,7 @@ inline Result remove(const fs::path& install, const std::string& id, const std::
     Result r;
     auto refuse = [&](std::string why) { return r.error = std::move(why), r; };
     if (!randomizer_fallback::seed_id(id)) return refuse("That is not a randomized game's id.");
-    if (id == playing) return refuse("It is the game you play now.");
+    if (id == playing) return refuse("This is the game being played.");
     if (install.empty()) return refuse("The install folder is not known.");
     const BuildLock lock(install);
     if (!lock.held()) return refuse("Setup is working on the game code (or the install folder is read-only): try again when it is done.");

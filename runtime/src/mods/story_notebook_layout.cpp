@@ -332,7 +332,7 @@ View view_of(const nb::Page& page, const std::vector<nb::Row>& all) {
     v.down = top + kRows < rows.size();
     v.empty = rows.empty();
     v.empty1 = v.tab == 0 ? "No stories yet." : "No finished stories yet.";
-    v.empty2 = v.tab == 0 ? "When a story mod writes to you, its quests are kept here." : "";
+    v.empty2 = v.tab == 0 ? "Quests from story mods' letters are kept here." : "";
     v.track_plate = !rows.empty();
     return v;
 }

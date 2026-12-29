@@ -1633,8 +1633,8 @@ void do_portable_save(Cpu* c, int slot) {
     // only while the player controls Link (decision: no portable states mid-cutscene/dialogue; full states stay allowed)
     if (gameplay_ready(why, retry) && !player_has_control(c, why)) {
         LOG("[savestate] slot %d: portable state refused: %s", slot, why.c_str());
-        fail("Slot " + std::to_string(slot) + ": can't save during a cutscene or dialogue - try again when you have control of Link", why);
-        report_done(slot, false, "Can't save during a cutscene or dialogue (" + why + "): try again when you have control of Link.");
+        fail("Slot " + std::to_string(slot) + ": can't save during a cutscene or dialogue - try again once Link can move", why);
+        report_done(slot, false, "Can't save during a cutscene or dialogue (" + why + "): try again once Link can move.");
         return;
     }
     if (!capture_portable(c, s, why)) {

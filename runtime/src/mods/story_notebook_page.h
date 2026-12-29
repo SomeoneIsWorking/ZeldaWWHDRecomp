@@ -608,7 +608,7 @@ private:
         out.push_back(box("nb:panel", kListX - 22, kListY - 14, kListW + 34, kRowH * kRowsShown + 26));
         if (rows.empty() && tab_ == 0) {
             out.push_back(text(kListX + 20, kListY + 60, 30, kInkSoft, "No stories yet."));
-            out.push_back(text(kListX + 20, kListY + 104, 25, kInkSoft, "When a story mod writes to you, its quests are kept here."));
+            out.push_back(text(kListX + 20, kListY + 104, 25, kInkSoft, "Quests from story mods' letters are kept here."));
         } else if (rows.empty()) {
             out.push_back(text(kListX + 20, kListY + 60, 30, kInkSoft, "No finished stories yet."));
         }
@@ -731,7 +731,7 @@ private:
         } else {
             section("Next step", q.next.empty() ? std::string("(not written down yet)") : q.next, 2);
             if (r.status == Status::New) section("Where", where_text(r), 1);
-            else section("Where", q.has_place ? (q.where.empty() ? std::string("Marked on the sea chart when you show it there.") : q.where)
+            else section("Where", q.has_place ? (q.where.empty() ? std::string("Marked on the sea chart when shown there.") : q.where)
                                          : (q.where.empty() ? std::string("This step has no place on the chart.")
                                                             : q.where + " (this step has no place on the chart)"),
                     1);
@@ -788,7 +788,7 @@ private:
         const Geo g = geo();
         if (rows.empty()) {
             out.push_back(text(g.content.x + 40, g.content.y + 60, 30, kInkSoft, tab_ == 0 ? "No stories yet." : "No finished stories yet."));
-            if (tab_ == 0) out.push_back(text(g.content.x + 40, g.content.y + 104, 24, kInkSoft, "When a story mod writes to you, its quests are kept here."));
+            if (tab_ == 0) out.push_back(text(g.content.x + 40, g.content.y + 104, 24, kInkSoft, "Quests from story mods' letters are kept here."));
         }
         for (unsigned i = 0; i < kRowsShown && top_ + i < rows.size(); i++) {
             const Row& r = rows[top_ + i];

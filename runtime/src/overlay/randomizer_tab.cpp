@@ -282,7 +282,7 @@ void setting_row(const rando_settings::Row& row, const rando_model::Setting& s) 
     }
     if (!s.in_permalink) {
         ImGui::SameLine();
-        overlay::widgets::note("(yours: not in the permalink)");
+        overlay::widgets::note("(personal: not in the permalink)");
     }
     ImGui::PopID();
 }
@@ -462,13 +462,13 @@ void draw_new_game() {
         if (job.total) ImGui::ProgressBar(float(job.done) / float(job.total), ImVec2(-FLT_MIN, 0));
         else ImGui::ProgressBar(-1.0f * float(ImGui::GetTime()), ImVec2(-FLT_MIN, 0), "Working");
 #ifdef __ANDROID__
-        overlay::widgets::note("The phone's setup makes it in the background: you can keep playing. Its notification "
+        overlay::widgets::note("The phone's setup makes it in the background: play can go on. Its notification "
                                "shows the progress and can pause it. The first randomized game takes about as long as "
                                "the first setup.");
         if (ImGui::Button("Hide")) randomizer_job::dismiss();
 #else
-        overlay::widgets::note("Setup makes it in the background: you can keep playing. The first randomized game takes "
-                               "a few minutes, later ones less. Your game and its saves are not changed.");
+        overlay::widgets::note("Setup makes it in the background: play can go on. The first randomized game takes "
+                               "a few minutes, later ones less. The game and its saves are not changed.");
         if (ImGui::Button("Cancel")) randomizer_job::cancel();
 #endif
         return;
@@ -479,11 +479,11 @@ void draw_new_game() {
         else ImGui::TextWrapped("Randomized game %s is ready.", job.hash.empty() ? job.seed.c_str() : job.hash.c_str());
         if (const Seed* me = this_seed(); me && me->id == job.seed) {
             // (the same settings and seed again: setup found the game made before)
-            overlay::widgets::note("It is the game you play now.");
+            overlay::widgets::note("This is the game being played.");
             if (ImGui::Button("OK")) randomizer_job::dismiss();
             return;
         }
-        overlay::widgets::note("The next start plays it, with its own saves and save states. Your normal saves stay as "
+        overlay::widgets::note("The next start plays it, with its own saves and save states. The normal saves stay as "
                                "they are; this page can switch back to them.");
 #ifdef __ANDROID__
         ImGui::TextWrapped("Close the app and open it again to play it.");
@@ -591,8 +591,8 @@ void draw_new_game() {
     overlay::widgets::help("A seed made with the official TWWHD Randomizer 1.2.0 (USA): choose its output folder, the one "
                            "with code, content and meta.");
     if (const std::string m = message(); !m.empty()) overlay::widgets::note("%s", m.c_str());
-    overlay::widgets::note("%s Setup makes it from your installed game while you play, checks it and builds it; the "
-                           "next start plays it. Each randomized game has its own saves and save states; your normal save is never "
+    overlay::widgets::note("%s Setup makes it from the installed game during play, checks it and builds it; the "
+                           "next start plays it. Each randomized game has its own saves and save states; the normal save is never "
                            "touched.",
                            custom      ? "These settings and the seed name."
                            : permalink ? "The permalink's settings (all of them: the preset above is not used) and seed."
@@ -899,7 +899,7 @@ void draw_games(const Seed* me) {
             overlay::widgets::note("(playing now)");
         }
     } else if (normal_now) overlay::widgets::note("(playing now)");
-    else overlay::widgets::note(kPhone ? "(no build on the phone: start the setup with your game)" : "(not built: choose it in the setup window)");
+    else overlay::widgets::note(kPhone ? "(no build on the phone: start the setup with the game)" : "(not built: choose it in the setup window)");
     ImGui::PopID();
     std::vector<Seed> missing;
     for (const Seed& s : S.seeds) {
@@ -925,7 +925,7 @@ void draw_games(const Seed* me) {
             if (row_button("Copy its permalink")) copy_permalink(s);
         }
         if (fp.empty() || now) {
-            const char* what = now          ? "(playing now: it can't be removed while you play it)"
+            const char* what = now          ? "(playing now: it can't be removed now)"
                                : !s.files   ? "(its files are missing: remove it, or make or import it again)"
                                : next       ? "(the next start plays it)"
                                : !kPhone    ? "(not built: to play it, choose it in the setup window)"

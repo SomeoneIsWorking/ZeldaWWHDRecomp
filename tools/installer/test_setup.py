@@ -97,17 +97,17 @@ class ShaderPreparationProgress(unittest.TestCase):
         gui = Gui()
         with mock.patch.object(setup, "GUI", gui), mock.patch.object(setup.LOG, "write") as log:
             message = setup.shader_progress_callback(setup.Progress("Preparing shaders"))
-            message("Resolving shaders from your game files")
-            message("Resolving shaders from your game files: 3 of 818 game archives", fraction=0.1)
-            message("Resolving shaders from your game files: 9 of 818 game archives", fraction=0.2)
+            message("Resolving shaders from the game files")
+            message("Resolving shaders from the game files: 3 of 818 game archives", fraction=0.1)
+            message("Resolving shaders from the game files: 9 of 818 game archives", fraction=0.2)
             message("Compiling shaders and pipelines for this computer", fraction=0.35)
         bars = [(e["done"], e["total"], e["detail"]) for e in gui.events if e["event"] == "progress"]
-        self.assertEqual(bars[0], (0, 0, "Resolving shaders from your game files"))
-        self.assertEqual(bars[1], (100, 1000, "Resolving shaders from your game files: 3 of 818 (10%)"))
+        self.assertEqual(bars[0], (0, 0, "Resolving shaders from the game files"))
+        self.assertEqual(bars[1], (100, 1000, "Resolving shaders from the game files: 3 of 818 (10%)"))
         self.assertEqual(bars[-1][2], "Compiling shaders and pipelines for this computer (35%)")
         self.assertEqual(bars[-1][:2], (350, 1000))
         self.assertEqual([c.args[0] for c in log.call_args_list],
-                         ["Resolving shaders from your game files", "Compiling shaders and pipelines for this computer"])
+                         ["Resolving shaders from the game files", "Compiling shaders and pipelines for this computer"])
 
     def test_terminal_line_shows_percentage(self):
         import io
@@ -115,8 +115,8 @@ class ShaderPreparationProgress(unittest.TestCase):
         with mock.patch.object(setup, "GUI", None), mock.patch.object(setup.LOG, "write"), \
                 mock.patch.object(setup.sys, "stdout", out):
             message = setup.shader_progress_callback(setup.Progress("Preparing shaders"))
-            message("Resolving shaders from your game files: 400 of 818 game archives", fraction=0.42)
-        self.assertIn("42% Resolving shaders from your game files: 400 of 818 game archives", out.getvalue())
+            message("Resolving shaders from the game files: 400 of 818 game archives", fraction=0.42)
+        self.assertIn("42% Resolving shaders from the game files: 400 of 818 game archives", out.getvalue())
 
 
 class UnicodePathsFromTheWindow(unittest.TestCase):
@@ -793,7 +793,7 @@ class AppImagePortableHome(unittest.TestCase):
             os.makedirs(image + ".data")
             self.assertEqual(setup.legacy_appimage_data_notice(image),
                              "Found Wind Waker [HD].AppImage.data: this folder is no longer used. Move its contents to "
-                             "Wind Waker [HD].AppImage.home (see the changelog) to keep your saves and settings.")
+                             "Wind Waker [HD].AppImage.home (see the changelog) to keep the saves and settings.")
             env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_")}
             env["APPIMAGE"] = image
             with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(setup, "PORTABLE", False):
@@ -2824,7 +2824,7 @@ class DecompOption(unittest.TestCase):
             with self.assertRaises(setup.SetupError) as e:
                 self.fetch(os.path.join(d, "data"), pin, None, fail=offline)
             msg = str(e.exception)
-            self.assertTrue(msg.startswith("Couldn't download the decomp source \u2014 check your internet connection "
+            self.assertTrue(msg.startswith("Couldn't download the decomp source \u2014 check the internet connection "
                                            "and try again"), msg)
             self.assertFalse(os.path.exists(os.path.join(d, "data", "decomp-src")))
 

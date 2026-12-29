@@ -1106,7 +1106,7 @@ static void pump_child() {
                      " If it happens again, click \"Copy log\" and attach the log to a bug report.");
         else
             fail("The setup process ended before it was ready (" + code + "; its output is below).",
-                 "Its output usually says what is missing. You can also run the setup in a terminal: " SETUP_IN_TERMINAL
+                 "Its output usually says what is missing. The setup also runs in a terminal: " SETUP_IN_TERMINAL
                  " in the release folder. If that fails too, click \"Copy log\" and attach the log to a bug report.");
     }
 }
@@ -1192,13 +1192,13 @@ static void start_child();
 
 static void screen_clt() {
     page_header("Apple's Command Line Tools are needed");
-    ImGui::TextWrapped("Setup compiles the game on your Mac with Apple's free Command Line Tools (compiler and "
+    ImGui::TextWrapped("Setup compiles the game on this Mac with Apple's free Command Line Tools (compiler and "
                        "Python).%s", A.clt_problem.empty() ? " They are not installed yet." : "");
     ImGui::Spacing();
     if (!A.clt_problem.empty()) {
         ImGui::TextWrapped("%s", A.clt_problem.c_str());
         ImGui::Spacing();
-        ImGui::TextWrapped("It asks for your Mac password. Setup continues by itself afterwards.");
+        ImGui::TextWrapped("It asks for the Mac password. Setup continues by itself afterwards.");
     } else if (!A.clt_install_started) {
         ImGui::TextWrapped("Click the button: Apple's installer opens. Click \"Install\" there and accept the license; it "
                            "takes a few minutes. Setup continues by itself afterwards.");
@@ -1234,7 +1234,7 @@ static bool update_choice() {
                            A.pending_release.root.c_str());
         if (button("Finish the update", ImVec2(520, 0), true)) start_install("update");
         ImGui::SetItemDefaultFocus();  // the one primary action of the page (Quit and the footer stay neutral)
-        muted("Brings over the rest of your data and builds the game; what was done already is kept.");
+        muted("Brings over the rest of the data and builds the game; what was done already is kept.");
         return true;
     }
     if (A.chosen_release.root.empty() && !A.releases.empty()) A.chosen_release = A.releases[0];
@@ -1272,20 +1272,20 @@ static void screen_welcome() {
         return;
     }
     if (A.portable) {
-        ImGui::TextWrapped("The first start prepares the game once: it reads your own dump of the game and builds it for "
+        ImGui::TextWrapped("The first start prepares the game once: it reads a dump of the game and builds it for "
                            "this computer (about two minutes). Releases never contain game code, so this happens here, "
                            "once. After that, starting " WWHD_PRODUCT_NAME " starts the game directly.");
     } else {
-        ImGui::TextWrapped("This installer builds the game on your computer from your own dump of the game. The "
+        ImGui::TextWrapped("This installer builds the game on this computer from a dump of the game. The "
                            "download contains no game files, no game code and no keys.");
     }
     ImGui::Spacing();
-    ImGui::TextUnformatted("You need:");
+    ImGui::TextUnformatted("Needed:");
     ImGui::Bullet();
-    ImGui::TextWrapped("your Wind Waker HD (USA): a disc image (.wud/.wux), a Cemu archive (.wua), or an extracted "
+    ImGui::TextWrapped("Wind Waker HD (USA): a disc image (.wud/.wux), a Cemu archive (.wua), or an extracted "
                        "folder (code, content, meta);");
     ImGui::Bullet();
-    ImGui::TextWrapped("for a disc image, its disc key and the Wii U common key (from your console). A Cemu archive "
+    ImGui::TextWrapped("for a disc image, its disc key and the Wii U common key (dumped from the console). A Cemu archive "
                        "or an extracted folder needs no keys.");
     ImGui::Spacing();
     if (A.portable) {
@@ -1297,16 +1297,16 @@ static void screen_welcome() {
         ImGui::Bullet();
         ImGui::TextWrapped("while preparing, about 1 GB more (removed afterwards)%s.",
 #if defined(_WIN32) || (!defined(__APPLE__))
-                           ", plus the compiler download, which you can remove at the end"
+                           ", plus the compiler download, removable at the end"
 #else
                            ""
 #endif
         );
         ImGui::Spacing();
         muted("Everything stays in " + home_folder() + " (free: " + format_size(A.free_bytes) +
-              "). Nothing is written to your user folders unless you ask for a shortcut.");
+              "). Nothing is written to the user folders except a shortcut, if chosen.");
     } else {
-        muted("The game will be installed in " + A.data_dir + ". Your saves and settings there are never changed "
+        muted("The game will be installed in " + A.data_dir + ". The saves and settings there are never changed "
               "without asking.");
     }
     int b = footer({"Quit", "Continue"}, 1);
@@ -1316,7 +1316,7 @@ static void screen_welcome() {
 
 static void code_mods_choice() {
     checkbox("Prepare shaders now (recommended)", &A.prepare_shaders);
-    muted("You can skip this and rebuild the shader cache later in Graphics settings.");
+    muted("Can be skipped: the game then prepares shaders while it runs.");
     if (!A.prepare_shaders) ImGui::BeginDisabled();
     checkbox("Also prepare model shaders (experimental)", &A.model_sweep);
     if (!A.prepare_shaders) ImGui::EndDisabled();
@@ -1324,7 +1324,7 @@ static void code_mods_choice() {
     checkbox("Build with code-mod support", &A.code_mods);
     muted("For mods in the catalogue or Mods tab marked as code mods. Built-in mods, graphics packs and "
           "content mods do not need this. The game code gets a small check in every function, which can "
-          "cost some performance, and the build takes a bit longer. You can switch this later in "
+          "cost some performance, and the build takes a bit longer. It can be switched later in "
           "Settings > Mods; that requires another rebuild.");
     if (A.desktop_entry_offered) {
         checkbox("Add a menu entry", &A.desktop_entry);
@@ -1734,7 +1734,7 @@ static void screen_menu() {
     float w = 520;
     if (update) {
         if (button("Update to this release", ImVec2(w, 0), true)) start_install("installed");
-        muted("Rebuilds the game with this release. Your game files and saves are kept; no keys needed.");
+        muted("Rebuilds the game with this release. The game files and saves are kept; no keys needed.");
     }
     start_choice();
     if (button("Play", ImVec2(w, 0), !update)) A.after = "play";
@@ -1748,14 +1748,14 @@ static void screen_menu() {
 }
 
 static void screen_source() {
-    page_header("Choose your game",
+    page_header("Choose the game",
                 "A Wii U disc image, a Cemu archive or an extracted game folder. Randomized games go on the Randomizer page.");
     static const SDL_DialogFileFilter filters[] = {{"Wii U game (.wux, .wud, .wua)", "wux;wud;wua"},
                                                    {"Wii U disc image (.wux, .wud)", "wux;wud"},
                                                    {"Cemu Wii U archive (.wua)", "wua"},
                                                    {"All files", "*"}};
     if (!A.game_files_problem.empty())
-        ImGui::TextWrapped("%s. Put it back and start again, or choose your game file here.", A.game_files_problem.c_str());
+        ImGui::TextWrapped("%s. Put it back and start again, or choose the game file here.", A.game_files_problem.c_str());
     if (button("Choose game file...", ImVec2(320, 0), A.source_path.empty()))
         choose_file("source", filters, 4);
     ImGui::SameLine();
@@ -1816,14 +1816,14 @@ static void screen_keys() {
         ImGui::SetNextItemWidth(460);
         if (ImGui::InputTextWithHint("##disc_paste", "32 hex digits", A.disc_paste, sizeof A.disc_paste,
                                     ImGuiInputTextFlags_Password | ImGuiInputTextFlags_CharsNoBlank)) keys_changed();
-        muted("The key is hidden. It is kept in this game's own folder, where only you can read it: the game opens the disc image with it.");
+        muted("The key is hidden. It is kept in this game's own folder, readable only by this user account: the game opens the disc image with it.");
     }
     ImGui::EndChild();
     ImGui::Spacing();
 
     ImGui::BeginChild("common", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY);
     heading("Wii U common key", 20);
-    muted("16 bytes, the same on every Wii U console, dumped from your own console.");
+    muted("16 bytes, the same on every Wii U console, dumped from a console.");
     if (!A.common_key_found.empty() && A.common_key_file.empty() && A.common_mode == 0) {
         mark(2);
         ImGui::TextWrapped("Found: %s", A.common_key_found.c_str());
@@ -1844,7 +1844,7 @@ static void screen_keys() {
         if (ImGui::InputTextWithHint("##paste", "32 hex digits", A.paste, sizeof A.paste,
                                      ImGuiInputTextFlags_Password | ImGuiInputTextFlags_CharsNoBlank))
             keys_changed();
-        muted("The key is hidden. It is kept in this game's own folder, where only you can read it: the game opens the disc image with it.");
+        muted("The key is hidden. It is kept in this game's own folder, readable only by this user account: the game opens the disc image with it.");
     }
     ImGui::EndChild();
 
@@ -1873,8 +1873,8 @@ static double step_weight(const std::string& id) {
 }
 
 static void screen_installing() {
-    if (A.portable) page_header("Preparing the game", "One time, about two minutes. You can keep using your computer.");
-    else page_header("Installing", "This takes a few minutes. You can keep using your computer.");
+    if (A.portable) page_header("Preparing the game", "One time, about two minutes. The computer can be used meanwhile.");
+    else page_header("Installing", "This takes a few minutes. The computer can be used meanwhile.");
     if (!A.keys_msg.empty()) ImGui::TextWrapped("%s", A.keys_msg.c_str());
     double tw = 0, dw = 0;
     for (auto& s : A.steps) {
@@ -1960,7 +1960,7 @@ static void send_import(bool replace) {
 }
 
 static void screen_save() {
-    page_header("Your save (optional)", "Use a save you already have, or start a new game.");
+    page_header("Save (optional)", "Use an existing save, or start a new game.");
     static const SDL_DialogFileFilter gci[] = {{"GameCube save (.gci)", "gci"}, {"All files", "*"}};
     if (A.save_exists) colored(MUTED, "A save is already installed. Importing replaces it; the current save is backed up first.");
     int kind = A.save_kind;
@@ -2035,7 +2035,7 @@ static void screen_done() {
         muted("The game: Start menu and desktop shortcut \"" WWHD_PRODUCT_NAME "\".");
 #else
         muted(A.desktop_entry_offered && !A.desktop_entry ? "The game: " + A.data_dir + "/play.sh."
-                                                          : "The game: your applications menu, or " + A.data_dir + "/play.sh.");
+                                                          : "The game: the applications menu, or " + A.data_dir + "/play.sh.");
 #endif
         muted("Game files and saves: " + A.data_dir);
     }
@@ -2223,16 +2223,16 @@ static void fail_no_package(const PackageSearch& r) {
     if (r.err == EPERM || r.err == EACCES) {
         fail("macOS did not let " WWHD_PRODUCT_NAME " read its release folder " + folder + " (checking " + r.checked + ": " +
                  r.error + ").",
-             "If you answered \"Don't Allow\" when macOS asked about access to a folder (Downloads, Desktop, "
+             "If \"Don't Allow\" was chosen when macOS asked about access to a folder (Downloads, Desktop, "
              "Documents, an external drive), allow " WWHD_PRODUCT_NAME " in System Settings > Privacy & Security > Files and "
-             "Folders, or move the whole unzipped folder to another place (for example your home folder or a Games "
+             "Folders, or move the whole unzipped folder to another place (for example the home folder or a Games "
              "folder) and open the app from there.",
              folder);
         return;
     }
     fail(WWHD_PRODUCT_NAME " could not find its release files: " + r.checked + " is missing (" + r.error + ").",
-         "Keep \"" WWHD_PRODUCT_NAME ".app\" inside the unzipped release folder, next to tools/ and sdk/. If you "
-         "moved only the app (for example into Applications), move it back; to keep the game somewhere else, move "
+         "Keep \"" WWHD_PRODUCT_NAME ".app\" inside the unzipped release folder, next to tools/ and sdk/. If only "
+         "the app was moved (for example into Applications), move it back; to keep the game somewhere else, move "
          "the whole folder.",
          folder);
 #else
@@ -2299,10 +2299,10 @@ static bool check_writable(const std::string& data) {
     std::string err = SDL_GetError();
     const bool portable = pkg_is_portable(A.pkg);
     fail("The folder for the game, saves and settings cannot be written to: " + what + " failed (" + err + ").",
-         portable ? "Copy the whole unzipped folder to a place you can write to (for example your home folder or a "
+         portable ? "Copy the whole unzipped folder to a writable place (for example the home folder or a "
                    "Games folder; not a disk image, a read-only drive or another user's folder) and open " WWHD_PRODUCT_NAME " "
                    "from there."
-                  : "Setup keeps the game, saves and settings in " + data + ". Check that you can write there, or "
+                  : "Setup keeps the game, saves and settings in " + data + ". Check that it is writable, or "
                    "choose another place (start with --data-dir FOLDER), then open " WWHD_PRODUCT_NAME " again.",
          portable ? A.pkg : data);
     return false;
@@ -2746,7 +2746,7 @@ int main(int argc, char** argv) {
         }
         if (ImGui::BeginPopupModal("Stop setup?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             ImGui::TextUnformatted("Setup is still working. Stop it now?");
-            muted("You can run Setup again later; finished steps are kept.");
+            muted("Setup can be run again later; finished steps are kept.");
             if (button("Stop setup", ImVec2(180, 0), true)) {
                 A.child.stop(true);
                 A.exit_code = 1;

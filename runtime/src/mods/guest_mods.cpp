@@ -2479,7 +2479,7 @@ void mic_step() {
             hostui::post([mod_id,option,label] {
                 std::string error;
                 if(!mods::packages::configure(mod_id,option,mods::json::Value(false),error))LOG("[guestmods] %s.%s: %s",mod_id.c_str(),option.c_str(),error.c_str());
-                mods::packages::post_toast("\""+label+"\" is off again: the microphone was not allowed. You can allow it in the system settings and turn it on again.");
+                mods::packages::post_toast("\""+label+"\" is off again: the microphone was not allowed. Allow it in the system settings, then turn it on again.");
             });
         }
     }

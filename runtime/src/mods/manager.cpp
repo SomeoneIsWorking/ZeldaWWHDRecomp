@@ -98,11 +98,11 @@ const Entry catalogue[] = {
      "mod manager downloads from the mod catalogue and keeps installed while this is on.",
      "WWHD_STORY_SYSTEM", story_system, set_story_system, true},
     {"game-progress", "Game progress", "Game",
-     "How far your save file is: a percent and a checklist of what you have collected and what is still missing, and a "
+     "How far the save file is: a percent and a checklist of what is collected and what is still missing, and a "
      "map of where each thing is found. On the item menu's settings page (Game tab); optionally the percent on screen.",
      "WWHD_MOD_GAME_PROGRESS", game_progress::enabled, game_progress::set_enabled},
     {"achievements", "Achievements", "Game",
-     "99 goals, from the story to the Savage Labyrinth, read from your save data and earned for good, for all save games "
+     "99 goals, from the story to the Savage Labyrinth, read from the save data and earned for good, for all save games "
      "and for each one, with a pop-up of Link holding each one up. Cheats pause them unless Earn with cheats is on.",
      "WWHD_MOD_ACHIEVEMENTS", achievements::enabled, achievements::set_enabled},
     {"fast-scenes", "Fast scene changes", "Gameplay",

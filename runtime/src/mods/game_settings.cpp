@@ -238,7 +238,7 @@ void register_controls() {
     {
         Item it;
         it.id = "controls.face-buttons", it.tab = "controls", it.label = "Face buttons", it.kind = Kind::Choice;
-        it.help = "Xbox: A confirms, B goes back, X is the sword. Original: as on the Wii U. Automatic: by your controller.";
+        it.help = "Xbox: A confirms, B goes back, X is the sword. Original: as on the Wii U. Automatic: by the controller.";
         it.choices = {"Original", "By label", "Automatic", "Xbox"};
         it.get = [] {
             const M m = input_map::current();
@@ -390,7 +390,7 @@ void register_controls() {
     {
         Item it;
         it.id = "controls.rumble-on", it.tab = "controls", it.label = "Rumble on", it.kind = Kind::Choice;
-        it.help = "Automatic: this device while you play by touch, the controller's motors otherwise.";
+        it.help = "Automatic: this device during touch play, the controller's motors otherwise.";
         for (int m = 0; m < phone_rumble::kModeCount; m++) it.choices.push_back(phone_rumble::label(phone_rumble::Mode(m)));
         it.get = [] { return float(phone_rumble::choice.load()); };
         it.set = [](float v) {
@@ -693,7 +693,7 @@ void register_touch() {  // the Settings window's "Touch controls" (Android)
     auto flexible = [] { return touch_options::get().style == touch_style::Flexible; };
     auto swiping = [] { const O o = touch_options::get(); return o.style == touch_style::Flexible && o.right == touch_style::RightSwipe; };
     {
-        Item it = option("screen.touch-style", "Touch style", "Flexible: sticks appear where your thumbs land.", Kind::Choice,
+        Item it = option("screen.touch-style", "Touch style", "Flexible: the sticks appear where the thumbs land.", Kind::Choice,
                          [](const O& o) { return float(o.style); }, [](O& o, float v) { o.style = int(std::lround(v)); });
         it.choices = {"Classic", "Flexible"};
         add(std::move(it));
@@ -711,7 +711,7 @@ void register_touch() {  // the Settings window's "Touch controls" (Android)
         it.enabled = flexible;
         add(std::move(it));
     }
-    add(option("screen.touch-follow", "Left stick follows the thumb", "The stick comes along when your thumb slides past its edge.",
+    add(option("screen.touch-follow", "Left stick follows the thumb", "The stick comes along when the thumb slides past its edge.",
                Kind::Toggle, [](const O& o) { return o.follow ? 1.0f : 0.0f; }, [](O& o, float v) { o.follow = v >= 0.5f; }));
     {
         Item it = option("screen.touch-swipe-speed", "Swipe speed", "How far a swipe turns the camera.", Kind::Number,
@@ -735,7 +735,7 @@ void register_game() {
     {  // the save file's name for Link (player_name.h): the page is only open in play, with a file loaded
         Item it;
         it.id = "game.link-name", it.tab = "game", it.label = "Change Link's name", it.kind = Kind::Action;
-        it.help = "Gives your hero a new name on this save file, up to 16 characters. It's kept the next time you save.";
+        it.help = "A new name for Link in this save file, up to 16 characters. The next save in the game keeps it.";
         it.text = [] { return player_name::current(); };
         it.set = [](float) { player_name::ask(); };
         it.enabled = [] { return player_name::loaded(); };
@@ -780,7 +780,7 @@ void register_game() {
     // (short names and help lines of the page's own, translated in game_settings_text.h; the Settings window
     // keeps the catalogue's longer descriptions)
     static const struct { const char *id, *label, *help; } kGame[] = {
-        {"achievements", "Achievements", "Goals read from your save data, earned for good, with a pop-up (the row above)."},
+        {"achievements", "Achievements", "Goals read from the save data, earned for good, with a pop-up (the row above)."},
         {"game-progress", "Game progress", "A percent, a checklist and a map of what this save file has found (the row above)."},
         {"fast-scenes", "Fast scene changes", "Shorter waits when the game loads a new place."},
         {"fast-forward", "Fast forward scenes and talks", "Hold the fast forward button to speed up cutscenes and dialogue."},
@@ -1010,8 +1010,8 @@ void register_builtin() {
     {
         Item it;
         it.id = "camera.walk-direction", it.tab = "camera", it.label = "Walking direction", it.kind = Kind::Choice;
-        it.help = "Kept: Link walks on the way you pushed the stick while the camera turns.";
-        it.choices = {"As the game", "Kept while you turn", "Kept while held"};
+        it.help = "Kept: Link walks on the way the stick was pushed while the camera turns.";
+        it.choices = {"As the game", "Kept while turning", "Kept while held"};
         it.get = [] { return float(mods::steer_mode()); };
         it.set = [](float v) { mods::set_steer_mode(int(std::lround(v))); };
         add(std::move(it));
@@ -1019,7 +1019,7 @@ void register_builtin() {
     {
         Item it;
         it.id = "camera.swing", it.tab = "camera", it.label = "Camera swings behind Link", it.kind = Kind::Toggle;
-        it.help = "While he runs and you leave the camera alone, it turns to look over his shoulder.";
+        it.help = "While he runs and the camera is left alone, it turns to look over his shoulder.";
         it.get = [] { return mods::camera_swing() ? 1.0f : 0.0f; };
         it.set = [](float v) { mods::set_camera_swing(v >= 0.5f); };
         it.enabled = [] { return mods::steer_mode() != 0; };

@@ -23,7 +23,7 @@ inline std::vector<Item> pending(const std::vector<mods::packages::View>& packag
                                  const std::string& restore = {}) {
     std::vector<Item> out;
     if (!restore.empty())
-        out.push_back({"restore:" + restore, "Your saves will be restored from the backup of " + restore + " at the next start.",
+        out.push_back({"restore:" + restore, "The saves will be restored from the backup of " + restore + " at the next start.",
                        "save restore"});
     if (code.ready) {
         std::string name;

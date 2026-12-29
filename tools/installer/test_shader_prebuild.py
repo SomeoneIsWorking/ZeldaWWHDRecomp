@@ -387,12 +387,12 @@ class ShaderPrebuildProgressTests(unittest.TestCase):
         self.assertEqual(result['status'], 'ready')
         self.assertIn('--progress', calls[0])
         self.assertEqual(logged, ['shaderprep: log line', '[warm] translating'])
-        self.assertEqual(events[0], ('Resolving shaders from your game files', None))  # indeterminate at first
+        self.assertEqual(events[0], ('Resolving shaders from the game files', None))  # indeterminate at first
         fractions = [f for _, f in events if f is not None]
         self.assertEqual(fractions, sorted(fractions))
         self.assertAlmostEqual(fractions[-1], 1.0)
         share = prebuild.ASSEMBLY_SHARE
-        self.assertIn(('Resolving shaders from your game files: 2 of 3 game archives', share / 2), events)
+        self.assertIn(('Resolving shaders from the game files: 2 of 3 game archives', share / 2), events)
         self.assertIn(('Compiling shaders and pipelines for this computer', share), events)
         self.assertIn(('Compiling shaders and pipelines for this computer: 10 of 40 shaders and pipelines',
                        share + (1 - share) / 4), events)
@@ -407,7 +407,7 @@ class ShaderPrebuildProgressTests(unittest.TestCase):
         runner, _ = self.runner([['WWHD-PROGRESS 1 2 half', 'raw'], ['WWHD-PROGRESS 2 2 all']])
         prebuild.prepare(self.game, self.template, '/synthetic/exe', self.root / 'other-cache', self.package,
                          runner=runner, progress=messages.append)
-        self.assertEqual(messages, ['Resolving shaders from your game files', 'raw',
+        self.assertEqual(messages, ['Resolving shaders from the game files', 'raw',
                                     'Compiling shaders and pipelines for this computer'])
 
     def test_cancel_while_progress_arrives_skips(self):

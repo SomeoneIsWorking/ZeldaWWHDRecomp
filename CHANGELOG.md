@@ -14,19 +14,23 @@ What changed in each update. Downloads and the same notes per release:
 - **The options show with the GamePad picture alone**, in a 16:9 window too.
 - **Faster sliding.** Link slides down slopes and sidles along walls and narrow ledges faster.
 - **Every faster option is an amount.** Running, climbing, sliding, pushing, sailing, doors and loading go up and down in
-  steps, from Original to 3x or 4x. Settings you had stay as fast as they were.
+  steps, from Original to 3x or 4x, on the page **Speed**. Saved settings stay as fast as they were.
 - **Skip a cutscene by holding X.** The scene runs along fast for as long as X (Square, or the sword's key) is held and
   goes on normally when it is let go. The music plays on at its own speed, and the picture no longer goes black or blurs.
   It was a hold on Menu that ran the whole rest of the scene.
+- **A minimap.** The island or the dungeon floor Link is on, in a corner of the picture, drawn with the game's own GamePad
+  maps: doors, and with the compass the chests and the boss. **Graphics › Minimap**: Off, Small or Large. After the Cemu
+  graphic pack "Minimap HD" by Chironeyes.
 - **A button turns the item page.** ZR (RT, R2) goes to the second page and ZL (LT, L2) back, from anywhere on the page. The
   yellow arrow shows the button.
 - **Less glare from the sky.** The sky is darker and the glow around the sun weaker, after the Cemu graphic pack
-  "Contrasty" with "Less sky bloom" (which has the sky at 55%; it starts at 70% here). **Picture › Glow**, **Sky brightness** and **Sky haze** set them; 100% is the original.
-  A glow you had chosen stays.
-- **The picture follows the window.** **Picture › Resolution** starts on **Auto**, which draws exactly the pixels of the window
-  or screen; fixed sizes are there too. **Frame rate** and **Edge smoothing** are rows of their own.
+  "Contrasty" with "Less sky bloom" (which has the sky at 55%; it starts at 70% here). **Graphics › Bloom**, **Sky brightness** and **Sky haze** set them; 100% is the original.
+  A saved bloom amount stays.
+- **The picture follows the window.** **Graphics › Resolution** starts on **Auto**, which draws exactly the pixels of the window
+  or screen; fixed sizes are there too. **Frame rate** and **Anti-aliasing** are rows of their own.
 - **Fewer technical settings.** Options that no PC game would show, such as shader threads, caches, ambient occlusion modes
   and frame pacing, are chosen by this version. A value set by hand before is no longer used, but stays in the file.
+- **Familiar names.** The options are called what PC games call them: Anti-aliasing, Aspect ratio, HUD, Text speed.
 - **The options in French, German, Italian and Spanish**, in the game's language.
 
 ## v1.2.0

@@ -284,13 +284,13 @@ public:
             r.ok = r.created = true;
             r.name = name;
             r.message = "Restored saves from " + info->when() + " (" + info->description() + ")." +
-                        (before.created ? " Your previous saves were backed up first (" + before.name + ")." : "");
+                        (before.created ? " The previous saves were backed up first (" + before.name + ")." : "");
             log("[save-backup] restored " + name + (before.created ? "; previous saves in " + before.name : ""));
         } catch (const std::exception& e) {
             if (moved_away && !fs::exists(target)) fs::rename(replaced, target, ignored);
             if (!staged.empty()) remove_quietly(staged);
             r = {};
-            r.error = std::string("Restore failed; your saves were not changed: ") + e.what();
+            r.error = std::string("Restore failed; the saves were not changed: ") + e.what();
             log("[save-backup] " + r.error);
         }
         cache_valid_ = false;

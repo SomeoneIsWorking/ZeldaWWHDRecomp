@@ -223,16 +223,16 @@ inline ImVec4 status_colour(Status s) {
 }
 inline std::string kind_words(const std::string& kind) {
     if (kind == "guest") return "Code mod";
-    if (kind == "native") return "Program for your computer";
+    if (kind == "native") return "Program for this computer";
     if (kind == "cemu") return "Graphics pack";
     if (kind == "content") return "Replacement models, textures or text";
     if (kind == "player-model") return "GameCube player model, converted for HD Link";
     return "Settings preset";
 }
 inline constexpr const char* kRunsCode =
-    "Contains code that runs on your computer with the game's permissions. Install only mods from people you trust.";
+    "Contains code that runs on this computer with the game's permissions. Install only mods from trusted people.";
 inline constexpr const char* kExperimentalShort =
-    "Experimental: untested. It can break the game or damage your save. Your saves are backed up before it is switched on.";
+    "Experimental: untested. It can break the game or damage the save. The saves are backed up before it is switched on.";
 
 // ---------------------------------------------------------------- catalogue
 inline std::string catalogue_url() {
@@ -435,9 +435,9 @@ inline void notify(const std::string& text, bool centre = false, bool album = fa
 }
 inline std::string plain_failure(StepKind k) {
     switch (k) {
-    case StepKind::Download: return "The download failed. Check your internet connection and try again.";
+    case StepKind::Download: return "The download failed. Check the internet connection and try again.";
     case StepKind::Check: return "The downloaded mod didn't pass the check. Try again later.";
-    case StepKind::Backup: return "Your saves couldn't be backed up, so the mod stays off.";
+    case StepKind::Backup: return "The saves couldn't be backed up, so the mod stays off.";
     case StepKind::Prepare: return "Preparing the mod's files failed.";
     case StepKind::Support: return "Adding code-mod support failed.";
     case StepKind::Build: return "Building the code mod failed.";
@@ -589,7 +589,7 @@ inline void keep_off_steps(Flow& f, const mods::packages::View& v, double now) {
     sync_steps(f, v, now);
     for (const auto& st : setup_steps(f.id)) {
         if (st.satisfied || st.step.optional) continue;
-        if (st.step.type == "game_path") { f.fail("Choose your GameCube game first.", ""); return; }
+        if (st.step.type == "game_path") { f.fail("Choose the GameCube game first.", ""); return; }
         bool build = st.step.type == "build_guest_mod";
         if (build && needs_code_mod_support(f.id)) continue;  // built when it is switched on
         if (st.step.type == "run_tool" || build) {
@@ -710,7 +710,7 @@ inline void tick(const Host& h, bool menu_open) {
             }
             if (!acknowledge_experimental(f.id, error)) {
                 // the reason itself (disk full, ...), which also says the mod was not turned on
-                f.fail("Your saves couldn't be backed up: " + error, error);
+                f.fail("The saves couldn't be backed up: " + error, error);
                 return;
             }
         }
@@ -811,7 +811,7 @@ inline void progress_view(const Host& h, bool android) {
         if (f.restart_needed) {
             if (android) text("Close and reopen the app to switch it on.");
             else if (h.can_restart && h.can_restart()) {
-                text("Restart the game to switch it on. Progress since your last save is lost.");
+                text("Restart the game to switch it on. Progress since the last save is lost.");
                 if (button("Restart now##flow")) { auto code = mods::code::status(); if (h.restart) h.restart(code.ready); }
                 same_line_if_fits("Later");
                 if (button("Later##flow")) f.cancel();
@@ -840,7 +840,7 @@ inline void progress_view(const Host& h, bool android) {
     }
     if (f.phase == Phase::Working) {
         muted(elapsed_text(f.elapsed(now)) + " so far · " + duration_text(f.remaining(now)) + " left");
-        muted("You can close the menu and keep playing.");
+        muted("It continues with the menu closed.");
         if (button("Cancel##flow")) cancel_flow();
     } else if (f.phase == Phase::Failed) {
         colored(kBad, f.error);
@@ -885,12 +885,12 @@ inline void game_source_picker(const Host& h, const std::string& game) {
             if (button("Choose folder…##source")) choose(true);
         }
     } else if (h.file_picker) {
-        text("Choose your GameCube Wind Waker: a disc image (ISO or RVZ) or an extracted folder. It stays on your computer.");
+        text("Choose the GameCube Wind Waker: a disc image (ISO or RVZ) or an extracted folder. It stays on this computer.");
         if (button("Choose disc image…##source")) choose(false);
         same_line_if_fits("Choose folder…");
         if (button("Choose folder…##source")) choose(true);
     } else {
-        text("Some mods need your GameCube Wind Waker (a disc image or an extracted folder); it can't be chosen here: "
+        text("Some mods need the GameCube Wind Waker (a disc image or an extracted folder); it can't be chosen here: "
              "this system has no file chooser.");
     }
     std::lock_guard g(s.picker_mutex);
@@ -917,7 +917,7 @@ inline void review_popup(Host& h) {
     if (h.android && r.isolated_save_profile)
         colored(kWarn, "This mod uses separate saves. Android cannot import or export them yet. Uninstalling the app deletes them.");
     if (!r.source_game.empty()) {
-        ImGui::SeparatorText("Your GameCube game");
+        ImGui::SeparatorText("GameCube game");
         game_source_picker(h, r.source_game);
     }
     for (const auto& step : r.choices) {
@@ -948,7 +948,7 @@ inline void review_popup(Host& h) {
         text("This mod needs code-mod support. It is added once: the game code is rebuilt (about 5 minutes, it can cost "
              "a little performance) and the game restarts by itself.");
     else if (r.plan.restart) text("It starts working after a restart.");
-    if (r.plan.keep_off) text("It stays off. Switch it on when you want to use it.");
+    if (r.plan.keep_off) text("It stays off. It can be switched on later.");
     if (r.plan.switch_off) text("It is switched off for the update and on again afterwards.");
     ImGui::Spacing();
     Flow preview = Flow::make(r.id, r.name, r.plan);
@@ -965,7 +965,7 @@ inline void review_popup(Host& h) {
     same_line_if_fits("Cancel");
     bool cancel = button("Cancel##review", ImVec2(ImGui::GetFontSize() * 7, 0));
     ImGui::SetItemDefaultFocus();  // keyboard and controller start on Cancel
-    if (!ready) muted("Choose your GameCube game first.");
+    if (!ready) muted("Choose the GameCube game first.");
     else if (busy) muted("Wait until " + state().job.flow.name + " has finished.");
     // headless runs: a test that switches a mod on (WWHD_TEST_MOD_SETUP / _MOD_ENABLE / _CATALOGUE_INSTALL) accepts its review
     if (h.test && ready && !busy)
@@ -1092,7 +1092,7 @@ inline void player_model_row(const mods::packages::View& v, Row& r, std::string&
 inline void community_list(Host& h) {
     using namespace mods::packages;
     auto& s = state();
-    muted(h.mod_downloads ? kAreaCaptions[kCommunity] : "Mods you add to the mods folder (More > Mods folder).");
+    muted(h.mod_downloads ? kAreaCaptions[kCommunity] : "Mods added to the mods folder (More > Mods folder).");
     auto list = mods::packages::list();
     auto snap = s.loader.snapshot();
     static const char* test_install = h.test ? getenv("WWHD_TEST_CATALOGUE_INSTALL") : nullptr;
@@ -1171,7 +1171,7 @@ inline void community_list(Host& h) {
         }
         ImGui::EndTable();
     }
-    if (!shown && !hidden) muted("You have every mod in the list.");
+    if (!shown && !hidden) muted("Every mod in the list is installed.");
     if (hidden) muted(std::to_string(hidden) + (hidden == 1 ? " experimental mod is hidden." : " experimental mods are hidden."));
     if (ImGui::Checkbox("Show experimental mods", &s.show_experimental))
         hostui::post([on = s.show_experimental] { hostui::set("mod.showExperimental", on ? "1" : "0"); });
@@ -1286,7 +1286,7 @@ inline void remove_popup(Host& h) {
     for (const auto& v : mods::packages::list()) if (v.id == s.remove_id) name = v.name;
     ImGui::PushTextWrapPos(popup::wrap_pos(26));
     text("Remove " + name + "?");
-    text("This deletes the mod and the files it prepared (" + size_text(s.remove_bytes) + "). Your saves are not touched.");
+    text("This deletes the mod and the files it prepared (" + size_text(s.remove_bytes) + "). The saves are not touched.");
     ImGui::PopTextWrapPos();
     bool accept = button("Remove##confirm", ImVec2(ImGui::GetFontSize() * 6, 0));
     same_line_if_fits("Cancel");
@@ -1375,7 +1375,7 @@ inline void player_model_page(Host& h, const mods::packages::View& v) {
         ImGui::Indent();
         if (!v.author.empty()) muted("By " + v.author);
         muted(kind_words(v.kind));
-        muted("Converted on this device from the pack you imported; nothing is downloaded.");
+        muted("Converted on this device from the imported pack; nothing is downloaded.");
         ImGui::Unindent();
     }
 }
@@ -1455,15 +1455,15 @@ inline void package_page(Host& h, const mods::packages::View& v) {
         if (!v.author.empty()) muted("By " + v.author);
         muted(kind_words(v.kind));
         if (v.kind == "native" || v.kind == "guest" || !v.setup_tools.empty())
-            muted(v.native_confirmed ? "Contains code that runs on your computer. You allowed this version."
-                                     : "Contains code that runs on your computer. Switching it on asks you first.");
+            muted(v.native_confirmed ? "Contains code that runs on this computer. This version is allowed."
+                                     : "Contains code that runs on this computer. Switching it on asks first.");
         if (v.trust_rebuilds || v.can_trust_rebuilds) {  // developer mode for this mod (mods/packages.h)
             bool trust = v.trust_rebuilds;
             std::string error;  // (only offered when allowed)
             if (ImGui::Checkbox("Trust rebuilds (developer mode)##trust_rebuilds", &trust) &&
                 !mods::packages::trust_rebuilds(v.id, trust, error))
                 fprintf(stderr, "[mods] %s\n", error.c_str());
-            muted("When you rebuild this mod, it loads without asking you again. Turn this off when you are not working on it.");
+            muted("A rebuilt version of this mod loads without asking again. Only for a mod in development.");
         }
         if (entry) for (const auto& l : entry->licences) muted("Licence: " + l);
         for (const auto& d : v.dependencies) muted("Needs " + d);
@@ -1489,7 +1489,7 @@ inline void builtin_page(Host& h, const mods::manager::Entry& e) {
     if (e.restart_required) muted("Changes apply after a restart.");
     if (const char* o = getenv(e.startup_env)) muted(std::string(e.startup_env) + "=" + o + " overrides the saved choice at startup.");
     if (h.builtin_options) h.builtin_options(e.id);
-    muted("Built into the game. Your choices are saved in the current profile.");
+    muted("Built into the game. The choices are saved in the current profile.");
 }
 inline void installing_page(Host& h) {
     auto& f = state().job.flow;
@@ -1546,7 +1546,7 @@ inline void available_page(Host& h, const mods::catalogue::Entry& e, const fs::p
                     std::any_of(e.setup.begin(), e.setup.end(), [](const auto& st) { return st.type == "run_tool"; });
         if (code) muted(kRunsCode);
         if (std::any_of(e.setup.begin(), e.setup.end(), [](const auto& st) { return st.type == "game_path"; }))
-            muted("Uses files from your GameCube copy of the game.");
+            muted("Uses files from the GameCube game.");
         for (const auto& d : e.dependencies) muted("Needs " + d);
         ImGui::Unindent();
     }
@@ -1623,7 +1623,7 @@ inline void more(Host& h) {
         // Android's chooser has no folders (SDL answers a folder request with nothing)
         if (h.android) muted("A mod package (.wwhdmod or ZIP) or a replacement .pack file.");
         else muted("A mod package (.wwhdmod or ZIP), a mod folder, or a replacement .pack file.");
-        muted("A GameCube player model pack you have (a ZIP or folder with a Link.arc) is converted for HD Link; then "
+        muted("A GameCube player model pack (a ZIP or folder with a Link.arc) is converted for HD Link; then "
               "choose it for a save file on its page.");
         auto pick = [&h](bool folder) {
             if (!h.choose_mod_source) return;
@@ -1641,7 +1641,7 @@ inline void more(Host& h) {
     }
     if (h.file_picker && section("GameCube game for mods")) {  // (chosen with a file picker)
         ImGui::Indent();
-        muted("Some mods use files from the GameCube version of the game. They stay on your computer.");
+        muted("Some mods use files from the GameCube version of the game. They stay on this computer.");
         game_source_picker(h, "gc_wind_waker");
         auto src = game_source();
         if (!src.path.empty() && small_button("Forget it")) { std::string e; set_game_source("gc_wind_waker", "", e); }
@@ -1669,7 +1669,7 @@ inline void more(Host& h) {
         if (ImGui::Checkbox("Check for new mods automatically", &s.auto_check))
             hostui::post([on = s.auto_check] { hostui::set("mod.catalogue.auto", on ? "1" : "0"); });
         muted("Checking only downloads the public list of mods (no personal data, no game data). Mods are downloaded "
-              "only when you press Install or Update.");
+              "only on Install or Update.");
         ImGui::SetNextItemWidth(-FLT_MIN);
         text_entry::field("##catalogue_url", s.url_edit, sizeof s.url_edit);
         bool changed = std::string(s.url_edit) != s.catalogue_url;

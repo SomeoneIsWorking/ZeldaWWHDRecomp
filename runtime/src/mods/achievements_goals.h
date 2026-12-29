@@ -156,7 +156,7 @@ inline const Goal kAll[] = {
     {"deluxe_picto", kItems, 5, "Full Colour", kGet, 0x26, 0, [](const Read& s) { return s.u8(GP_ITEMS + 8) == 0x26; }, false, kCount},
     {"swift_sail", kItems, 10, "Full Speed Ahead", kGet, 0x77, 0, [](const Read& s) { return s.u8(GP_ITEMS + 1) == 0x77; }, false, kCount},
     {"bottles", kItems, 10, "Bottle Collector", "Have all four bottles.", 0, 0, [](const Read& s) { return s.item(14) && s.item(15) && s.item(16) && s.item(17); }, false, kCount},
-    {"magic", kItems, 5, "Twice the Magic", "Double your magic meter.", 0, 0, [](const Read& s) { return s.u8(GP_MAX_MAGIC) >= 32; }, false, kCount},
+    {"magic", kItems, 5, "Twice the Magic", "Double the magic meter.", 0, 0, [](const Read& s) { return s.u8(GP_MAX_MAGIC) >= 32; }, false, kCount},
     {"hearts", kItems, 10, "Big Hearted", "Have 20 hearts.", 0, 0, [](const Read& s) { return (s.u8(GP_MAX_LIFE) << 8 | s.u8(GP_MAX_LIFE + 1)) >= 80; }, false, kCount},
     {"wallet_1000", kItems, 5, "Pocket Money", kGet, 0xAB, 0, [](const Read& s) { return s.u8(GP_WALLET) >= 1; }, false, kCount},
     {"wallet_5000", kItems, 10, "Rolling in Rupees", kGet, 0xAC, 0, [](const Read& s) { return s.u8(GP_WALLET) >= 2; }, false, kCount},

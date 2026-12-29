@@ -34,6 +34,7 @@
 #include "console_language.h"
 #include "guest_addr.h"
 #include "manager.h"
+#include "minimap.h"
 #include "mods.h"
 #include "runtime.h"
 
@@ -161,24 +162,24 @@ void set_game_option(GameOption o, bool on) {
 void first_page() {
     opens("menu.controls", "The buttons and how targeting works.");
     opens("menu.camera", "How the camera and aiming move.");
-    opens("menu.picture", "How sharp and smooth the game looks, and its shape on the screen.");
-    opens("menu.sound", "Volume, language, messages and skipping cutscenes.");
+    opens("menu.picture", "Resolution, frame rate, minimap and picture quality.");
+    opens("menu.sound", "Volume, language, text speed and skipping cutscenes.");
     opens("menu.faster", "How fast Link runs, climbs, slides, pushes and sails, and how fast doors open.");
-    opens("menu.states", "Keep this very moment and come back to it.");
+    opens("menu.states", "Save this moment and load it again.");
     opens("mods", "Mods, their options and the randomizer.");
     opens("menu.more", "Progress, achievements, Link's name and quitting.");
 }
 void sound_page() {
     constexpr const char* kPage = "menu.sound";
     Item volume;
-    volume.id = "menu.volume", volume.tab = kPage, volume.label = "Sound volume", volume.kind = Kind::Number;
+    volume.id = "menu.volume", volume.tab = kPage, volume.label = "Volume", volume.kind = Kind::Number;
     volume.help = "How loud the game is.";
     volume.min = 0, volume.max = 1, volume.step = 0.1f;
     volume.get = [] { return audio::master_volume(); };
     volume.set = [](float v) { audio::set_master_volume(v); };
     volume.format = percent_text;
     game_settings::add(std::move(volume));
-    switched(kPage, "menu.text", "Messages", "Whether a message appears at once or letter by letter.", "At once", "Original",
+    switched(kPage, "menu.text", "Text speed", "Whether a message appears at once or letter by letter.", "Instant", "Original",
              {"instant-text", "no-text-pauses"});
     switched(kPage, "menu.skip", "Skip cutscenes", "Hold X, the button of the sword, to run through a cutscene. The music plays on.", "On", "Off", {"cutscene-skip"});
     if (const std::vector<int> languages = game_lang::available(); languages.size() > 1) {
@@ -194,13 +195,13 @@ void sound_page() {
 }
 void second_screen() {  // where the GamePad's picture goes, of the ways this device has
     static constexpr struct { int mode; const char* name; } kWays[] = {
-        {gfx::kDrcAuto, "When needed"}, {gfx::kDrcPip, "Always"}, {gfx::kDrcWindow, "Own window"}, {gfx::kDrcOff, "Never"}};
+        {gfx::kDrcAuto, "Auto"}, {gfx::kDrcPip, "Always"}, {gfx::kDrcWindow, "Separate window"}, {gfx::kDrcOff, "Never"}};
     std::vector<int> modes;
     std::vector<std::string> names;
     for (const auto& way : kWays)
         if (hostui::drc_mode_offered(way.mode)) modes.push_back(way.mode), names.emplace_back(way.name);
     if (modes.size() < 2) return;
-    row("menu.picture", "menu.second-screen", "GamePad picture", "The Wii U GamePad's screen: the items, the sea chart and the maps.", std::move(names),
+    row("menu.picture", "menu.second-screen", "GamePad screen", "The Wii U GamePad's screen: the items, the sea chart and the maps.", std::move(names),
         [modes] {
             const auto at = std::find(modes.begin(), modes.end(), hostui::drc_mode());
             return at == modes.end() ? 0 : int(at - modes.begin());
@@ -216,16 +217,18 @@ void picture_page() {
     row(kPage, "menu.resolution", "Resolution", "Auto draws exactly the pixels of the window or screen. A higher one needs a faster graphics chip.",
         {"Auto", "1280x720", "1920x1080", "2560x1440", "3840x2160"}, [] { return resolution_of(hostui::res_scale_auto(), hostui::res_scale()); },
         [](int v) { saved([v] { hostui::set_res_scale(kResolutions[v]); }); });
-    row(kPage, "menu.frame-rate", "Frame rate", "Original moves 30 times a second, as on the Wii U.",
-        {"Original (30)", "60", "90", "120", "240"}, [] { return interp::mode() == 1 ? frame_rate_of(interp::fps()) : 0; },
+    row(kPage, "menu.frame-rate", "Frame rate", "30 is the original.",
+        {"30", "60", "90", "120", "240"}, [] { return interp::mode() == 1 ? frame_rate_of(interp::fps()) : 0; },
         [](int v) {
             saved([v] {
                 if (v) interp::set_fps(kFrameRates[v]);
                 interp::set_mode(v ? 1 : 0);
             });
         });
-    renamed(kPage, "menu.edges", "graphics.fxaa", "Edge smoothing", "Softens the jagged edges of the picture.", {"On", "Off"}, {1, 0});
-    share(kPage, "menu.glow", "Glow", "The soft glow around the sun and other bright things. 100% is the original game.", render::bloom_strength, render::set_bloom_strength);
+    row(kPage, "menu.minimap", "Minimap", "The island or the dungeon floor Link is on, in a corner of the picture. A dungeon needs its map.",
+        {"Off", "Small", "Large"}, [] { return int(minimap::size()); }, [](int v) { minimap::set_size(minimap::Size(v)); }, minimap::available);
+    renamed(kPage, "menu.edges", "graphics.fxaa", "Anti-aliasing", "Softens the jagged edges of the picture.", {"On", "Off"}, {1, 0});
+    share(kPage, "menu.glow", "Bloom", "The glow around the sun and other bright things. 100% is the original game.", render::bloom_strength, render::set_bloom_strength);
     share(kPage, "menu.sky", "Sky brightness", "A darker sky glows less. 100% is the original game.", render::sky_brightness, render::set_sky_brightness);
     share(kPage, "menu.haze", "Sky haze", "The pale band low in the sky. 100% is the original game.", render::horizon_haze, render::set_horizon_haze);
 #ifdef WWHD_HDR_OUTPUT
@@ -242,8 +245,8 @@ void picture_page() {
                    hdr::selectable(hdr::kWindowsHost, hdr::displayEnabled.load(), hdr::formatSupported.load());
         });
 #endif
-    row(kPage, "menu.shape", "Picture shape", "Original keeps bars beside the picture on other screens.",
-        {"Fill the screen", "Original (16:9)"}, [] { return aspect::mode() == aspect::kOriginal ? 1 : 0; },
+    row(kPage, "menu.shape", "Aspect ratio", "Auto fills the screen. 16:9 is the original.",
+        {"Auto", "16:9"}, [] { return aspect::mode() == aspect::kOriginal ? 1 : 0; },
         [](int v) {
             const int mode = v == 1 ? aspect::kOriginal : aspect::kWindow;
             saved([mode] {
@@ -251,13 +254,13 @@ void picture_page() {
                 hostui::set("aspectMode", std::to_string(mode));
             });
         });
-    renamed(kPage, "menu.hud", "screen.minimal-hud", "Hearts and buttons", "Only when needed: they fade out while nothing changes.",
-            {"Always shown", "Only when needed"}, {0, 1});
-    row(kPage, "menu.buttons-shown", "Button names", "The names of the actions beside the buttons on the screen.", {"Shown", "Hidden"},
+    renamed(kPage, "menu.hud", "screen.minimal-hud", "HUD", "Auto-hide: hearts and buttons fade out while nothing changes.",
+            {"Always on", "Auto-hide"}, {0, 1});
+    row(kPage, "menu.buttons-shown", "Button hints", "The names of the actions beside the buttons on the screen.", {"Shown", "Hidden"},
         [] { return game_option(kButtonsHidden) ? 1 : 0; }, [](int v) { set_game_option(kButtonsHidden, v == 1); },
         [] { return game_options() != 0; });
 #ifndef __ANDROID__
-    row(kPage, "menu.fullscreen", "Full screen", "Whether the game fills the whole screen.", {"On", "Off"},
+    row(kPage, "menu.fullscreen", "Fullscreen", "Whether the game fills the whole screen.", {"On", "Off"},
         [] { return hostui::fullscreen() ? 0 : 1; }, [](int v) { hostui::set_fullscreen(v == 0); });
 #endif
     second_screen();
@@ -272,15 +275,15 @@ struct Use {
     int action;
 };
 constexpr Use kUses[] = {
-    {"act", "Act and talk", "Talk, open, grab and roll.", input_map::kA},
+    {"act", "Action", "Talk, open, grab and roll.", input_map::kA},
     {"sword", "Sword", "Swing the sword.", input_map::kB},
-    {"item-1", "First item", "The item on the first item button.", input_map::kX},
-    {"item-2", "Second item", "The item on the second item button.", input_map::kY},
-    {"item-3", "Third item", "The item on the third item button.", input_map::kR},
-    {"target", "Look at a target", "Keeps facing an enemy or a person.", input_map::kZL},
+    {"item-1", "Item 1", "The item on the first item button.", input_map::kX},
+    {"item-2", "Item 2", "The item on the second item button.", input_map::kY},
+    {"item-3", "Item 3", "The item on the third item button.", input_map::kR},
+    {"target", "Target", "Keeps facing an enemy or a person.", input_map::kZL},
     {"shield", "Shield and crouch", "Holds up the shield, or ducks.", input_map::kZR},
-    {"look", "Look around", "Looks through Link's eyes.", input_map::kStickRClick},
-    {"items", "Item screen", "Opens the items, the map and this menu.", input_map::kPlus},
+    {"look", "First-person view", "Looks through Link's eyes.", input_map::kStickRClick},
+    {"items", "Inventory", "Opens the items, the map and this menu.", input_map::kPlus},
 };
 void buttons_page() {
     using namespace input_map;
@@ -340,9 +343,9 @@ void keys_page() {  // A on a row, then the key
 void more_page() {
     constexpr const char* kPage = "menu.more";
     same(kPage, "menu.progress", "game.progress", "Progress", "What this save has found so far, and what is still missing.", true);
-    same(kPage, "menu.achievements", "game.achievements", "Achievements", "What you have earned in this game.", true);
+    same(kPage, "menu.achievements", "game.achievements", "Achievements", "The achievements earned so far.", true);
     same(kPage, "menu.link-name", "game.link-name", "Link's name", "A new name for this save, up to 16 letters. Save the game to keep it.", true);
-    switched(kPage, "menu.jump", "Jump button", "Link jumps when you press the button set for it.", "On", "Off", {"jump-anywhere"});
+    switched(kPage, "menu.jump", "Jump button", "Link jumps with the button set for it.", "On", "Off", {"jump-anywhere"});
     {
         using Clock = std::chrono::steady_clock;
         static std::atomic<Clock::rep> asked{0};
@@ -352,7 +355,7 @@ void more_page() {
         };
         Item it;
         it.id = "menu.quit", it.tab = kPage, it.label = "Quit the game", it.kind = Kind::Action;
-        it.help = "What you have not saved is lost.";
+        it.help = "Unsaved progress is lost.";
         it.text = [waiting] { return waiting() ? std::string("Quit?") : std::string(); };
         it.set = [waiting](float) {
             if (waiting()) return hostui::quit();
@@ -367,7 +370,7 @@ void controls_page() {
     renamed(kPage, "menu.buttons", "controls.face-buttons", "Button layout",
             "Xbox: A acts and confirms, B goes back, X is the sword. Original: as on the Wii U.", {"Automatic", "Xbox", "Original"},
             {2, 3, 0});
-    renamed(kPage, "menu.pictures", "controls.prompts", "Button pictures", "The buttons the game shows. Automatic follows your controller.",
+    renamed(kPage, "menu.pictures", "controls.prompts", "Button icons", "The button icons in the game. Automatic follows the controller.",
             {"Automatic", "Xbox", "PlayStation", "Nintendo"}, {int(P::kAuto), int(P::kXbox), int(P::kPlayStation), int(P::kNintendo)});
     row(kPage, "menu.targeting", "Targeting", "Hold: keep the button held to face a target. Switch: one press starts it, another ends it.",
         {"Hold", "Switch"}, [] { return game_option(kTargetType) ? 1 : 0; }, [](int v) { set_game_option(kTargetType, v == 1); },
@@ -375,7 +378,7 @@ void controls_page() {
     renamed(kPage, "menu.vibration", "controls.rumble", "Vibration", "The controller shakes with the action.", {"On", "Off"}, {1, 0});
 #ifdef __ANDROID__
     same(kPage, "menu.touch-buttons", "screen.touch-buttons", "Touch buttons", "Automatic hides the floating buttons while a controller is connected.", false);
-    same(kPage, "menu.touch-style", "screen.touch-style", "Touch style", "Flexible: sticks appear where your thumbs land.", false);
+    same(kPage, "menu.touch-style", "screen.touch-style", "Touch style", "Flexible: the sticks appear where the thumbs land.", false);
 #endif
     opens("menu.buttons-page", "Which button does what. A button in use elsewhere swaps places.", {}, kPage);
 #ifndef __ANDROID__
@@ -391,11 +394,11 @@ void camera_page() {
             game_settings::set_camera_speed(kCameraSpeeds[v]);
         });
     // the save file's own reversing counts too, until the row is changed: from then on it is the port's
-    const std::vector<std::string> ways = {"Normal", "Reversed"};
-    row(kPage, "menu.camera-y", "Up and down", "Reversed: the camera and aiming look the other way.", ways,
+    const std::vector<std::string> ways = {"Off", "On"};
+    row(kPage, "menu.camera-y", "Invert camera up/down", "The camera, first person and aiming turn the other way up and down.", ways,
         [] { return input_map::invert_camera_y() || game_option(kLookReversed) ? 1 : 0; },
         [](int v) { set_game_option(kLookReversed, false), game_settings::set_invert_camera_y(v == 1); });
-    row(kPage, "menu.camera-x", "Left and right", "Reversed: the camera and aiming turn the other way.", ways,
+    row(kPage, "menu.camera-x", "Invert camera left/right", "The camera, first person and aiming turn the other way left and right.", ways,
         [] { return input_map::invert_camera_x() != game_option(kCameraReversed) ? 1 : 0; },
         [](int v) { set_game_option(kCameraReversed, false), game_settings::set_invert_camera_x(v == 1); }, [] { return mods::invert_camera_x_available(); });
 #ifdef __ANDROID__
@@ -403,7 +406,7 @@ void camera_page() {
 #else
     constexpr int kTilt = motion::kController;
 #endif
-    row(kPage, "menu.tilt", "Aim by tilting", "Tilt the controller to aim the bow and the other items you look through.", {"On", "Off"},
+    row(kPage, "menu.tilt", "Gyro aiming", "Tilt the controller to aim the bow and other first-person items.", {"On", "Off"},
         [] { return motion::settings().source == motion::kOff || (game_options() && !game_option(kGyroscope)) ? 1 : 0; },
         [](int v) {
             motion::save(motion::with_source(motion::settings(), v == 0 ? kTilt : motion::kOff));
@@ -424,7 +427,7 @@ void faster_page() {
     amount(kPage, "menu.sliding", "Sliding", "Sliding down slopes, and sidling along walls and narrow ledges.", {{"sidle-speed", "sidle-speed.factor"}});
     amount(kPage, "menu.pushing", "Pushing", "Pushing and pulling blocks.", {{"push-speed", "push-speed.factor"}});
     amount(kPage, "menu.sailing", "Sailing", "How fast the boat goes under sail.", {{"sail-speed", "sail-speed.normal"}, {"sail-speed", "sail-speed.swift"}});
-    row(kPage, "menu.wind", "Sailing wind", "Follows the boat: the wind is always behind you.", {"Follows the boat", "Original"},
+    row(kPage, "menu.wind", "Sailing wind", "Follows the boat: the wind always blows from behind.", {"Follows the boat", "Original"},
         [] { return mods::auto_wind() ? 0 : 1; }, [](int v) { mods::manager::set_enabled("auto-wind", v == 0); });
     {
         const Item* mode = game_settings::find("quick-doors");  // Off, Faster, Walk through
@@ -437,9 +440,9 @@ void faster_page() {
                     set(v == 0 ? 0.0f : v == 4 ? 2.0f : 1.0f);
                 });
     }
-    amount(kPage, "menu.loading", "Loading places", "How fast the picture closes and opens again when Link enters a new place.",
+    amount(kPage, "menu.loading", "Area transitions", "How fast the picture closes and opens again when Link enters a new place.",
            {{"fast-scenes", "fast-scenes.times"}}, 1);
-    switched(kPage, "menu.quick-items", "Items in a fight", "Quick: one press readies and uses an item on a locked enemy.", "Quick", "Original",
+    switched(kPage, "menu.quick-items", "Quick items", "One press readies and uses an item on a targeted enemy.", "On", "Off",
              {"quick-use"});
 }
 std::atomic<int> g_slot{1};
@@ -463,12 +466,12 @@ void states_page() {
     slot.hint = [] {
         const ss::SlotInfo info = slot_now();
         const auto tr = [](const char* s) { return game_settings_text::tr(s, console_language()); };
-        return !info.used ? tr("Nothing is kept in this slot yet.") : info.compatible ? tr("Kept:") + " " + info.when : tr("Kept by another version. It cannot be loaded here.");
+        return !info.used ? tr("This slot is empty.") : info.compatible ? tr("Saved:") + " " + info.when : tr("Saved by another version. It cannot be loaded here.");
     };
     game_settings::add(std::move(slot));
-    button(kPage, "menu.state-save", "Keep this moment", "Goes back to the game and keeps it in this slot. The game's own save is not touched.",
+    button(kPage, "menu.state-save", "Save state", "Saves this moment in the slot. The game's own save is not touched.",
            [] { game_settings_page::close_menu_then([slot = g_slot.load()] { ss::request_save(slot); }); }, [] { return ss::in_gameplay(); });
-    button(kPage, "menu.state-load", "Go back to it", "Loads what this slot keeps. What you have not saved since is lost.",
+    button(kPage, "menu.state-load", "Load state", "Loads the slot. Progress not saved since is lost.",
            [] { game_settings_page::close_menu_then([slot = g_slot.load()] { ss::request_load(slot); }); },
            [] {
                const ss::SlotInfo info = slot_now();
@@ -476,7 +479,7 @@ void states_page() {
            });
 }
 void mods_page() {  // the installed mods' own options follow (game_settings.cpp register_mod_options)
-    button("mods", "menu.mods-window", "Choose mods", "Get mods, switch them on or off and change them all.", [] { overlay::open_tab("mods"); });
+    button("mods", "menu.mods-window", "Manage mods", "Install mods, switch them on or off and change their options.", [] { overlay::open_tab("mods"); });
     if (overlay::has_tab("randomizer"))
         button("mods", "menu.randomizer", "Randomizer", "Mixes up where the game's treasures are, for a new game.", [] { overlay::open_tab("randomizer"); });
 }

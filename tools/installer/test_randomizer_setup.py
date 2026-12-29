@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Randomized game folders: setup routing (Choose your game sends them to the Randomizer page), metadata checks,
+"""Randomized game folders: setup routing (Choose the game sends them to the Randomizer page), metadata checks,
 child hash pinning, and installs made the old way (the output folder installed as the game)."""
 import hashlib
 from io import StringIO

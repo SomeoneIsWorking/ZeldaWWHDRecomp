@@ -455,7 +455,7 @@ def note_open_file_limit():
 
 OPEN_FILES_HINT = ("\n\nThe linker ran out of open files (the system's open-file limit is %s). Raise it and run setup "
                    "again: in a terminal, `ulimit -n 65536` (if that is refused: `ulimit -Hn` shows the most allowed, "
-                   "or raise it with your system's settings, e.g. DefaultLimitNOFILE in /etc/systemd/user.conf), then "
+                   "or raise it in the system's settings, e.g. DefaultLimitNOFILE in /etc/systemd/user.conf), then "
                    "start setup from that terminal.")
 OPEN_FILES_ERROR = re.compile(r"ProcessFdQuotaExceeded|SystemFdQuotaExceeded|Too many open files|EMFILE")
 
@@ -839,7 +839,7 @@ def download_error(url, e):
         why = "%s." % text.rstrip(".")
     name = os.path.basename(url.split("?")[0])
     return DownloadFailed("download failed: %s\nRun setup again (it resumes where it stopped). If it keeps failing, "
-                      "download %s in your browser, put %s in the Wind Waker HD folder and run setup again."
+                      "download %s in a browser, put %s in the Wind Waker HD folder and run setup again."
                       % (why, url, name))
 
 
@@ -1117,7 +1117,7 @@ def ensure_xcode_clt(ui):
         return
     if os.path.exists(os.path.join(CLT_DIR, "usr", "bin", "clang")):
         raise SetupError("Apple's Command Line Tools are installed, but macOS can't use them. Open Terminal and run: "
-                         "sudo xcode-select --switch " + CLT_DIR + "  (or, if you use Xcode: sudo xcodebuild -license "
+                         "sudo xcode-select --switch " + CLT_DIR + "  (or, with Xcode: sudo xcodebuild -license "
                          "accept), then run setup again")
     if not ui.interactive:
         raise SetupError("Apple's Command Line Tools are not installed (run: xcode-select --install)")
@@ -1175,7 +1175,7 @@ def toolchain_unpack_error(e, stage, tc, data_dir, arc):
         ("download %s and unpack it yourself" % tc["url"])
     return SetupError(
         "the compiler could not be %s (%s).\n%s\nWhat to do:\n"
-        "- Add the data folder (%s) to your antivirus program's exclusions, or wait until its scan has finished, "
+        "- Add the data folder (%s) to the antivirus program's exclusions, or wait until its scan has finished, "
         "then run setup again.\n"
         "%s"
         "- The exact error is in the setup log (%s).\n"
@@ -1542,7 +1542,7 @@ def not_a_game_folder(path):
         return "This folder does not contain an extracted game (code, content and meta)."
     missing = missing_game_files(best)
     return ("This extracted game is not complete: %s %s missing in %s. The extraction or copy probably did not finish: "
-            "extract your game again, or choose your disc image or Cemu archive instead." % (
+            "extract the game again, or choose the disc image or Cemu archive instead." % (
                 " and ".join(missing) if len(missing) < 3 else ", ".join(missing[:-1]) + " and " + missing[-1],
                 "is" if len(missing) == 1 else "are", best))
 
@@ -1946,7 +1946,7 @@ def recompile(game_dir, gen_dir, hooks=False, cache_root=None):
     if decomp:
         build = game_builds.identify(rpx)
         if build is not None and not build.canonical:
-            raise SetupError("this is the decomp build of the port, which works with the USA game only (yours is the %s "
+            raise SetupError("this is the decomp build of the port, which works with the USA game only (this is the %s "
                              "build); use the regular release" % build.name)
     extra = (["--mod-hooks"] if hooks else []) + (["--decomp-hooks", decomp] if decomp else []) + \
         (["--randomizer", "--expected-rpx-sha256", build.sha256] if randomized else [])
@@ -2555,7 +2555,7 @@ def mac_app(app_path, exe_src, data_dir, version, runtime_files=()):
   <key>CFBundleVersion</key><string>%s</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSMicrophoneUsageDescription</key><string>Only when you turn on a code mod's singing option: the sound is analysed for its pitch while you play and never stored or sent.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Used only by a code mod's singing option: the sound is analysed for its pitch during play and never stored or sent.</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>%s
 </dict></plist>
 """
@@ -2860,7 +2860,7 @@ MAC_SHORTCUT_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSMicrophoneUsageDescription</key><string>Only when you turn on a code mod's singing option: the sound is analysed for its pitch while you play and never stored or sent.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Used only by a code mod's singing option: the sound is analysed for its pitch during play and never stored or sent.</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
 </dict></plist>
 """
@@ -3048,7 +3048,7 @@ def legacy_appimage_data_notice(image=None):
         return ""
     name = os.path.basename(image)
     return ("Found %s.data: this folder is no longer used. Move its contents to %s.home (see the changelog) "
-            "to keep your saves and settings." % (name, name))
+            "to keep the saves and settings." % (name, name))
 
 
 def legacy_config_dirs():
@@ -3122,7 +3122,7 @@ def maybe_import_save(ui, data_dir):
     if not ui.interactive:
         return
     if have_save(data_dir):
-        say("  Your existing save in %s is kept." % user)
+        say("  The existing save in %s is kept." % user)
         return
     options = ["no, start with a new save",
                "a Wind Waker HD save (a folder with cking.sav, e.g. from Cemu or a Wii U)",
@@ -3145,7 +3145,7 @@ def maybe_import_save(ui, data_dir):
             import_save("gc", ui.pick_path("Choose the GameCube save (.gci)",
                                            filetypes=[("GameCube save (*.gci)", "*.gci")]), data_dir)
     except SetupError as e:
-        say("  Save not imported: %s (you can copy it to %s later)" % (e, user))
+        say("  Save not imported: %s (it can be copied to %s later)" % (e, user))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -3160,7 +3160,7 @@ def load_manifest():
         m = json.load(f)
     plat = {"darwin": "macos", "win32": "windows"}.get(sys.platform, "linux")
     if not m["platform"].startswith(plat):
-        raise SetupError("this release is for %s; download the one for your system" % m["platform"])
+        raise SetupError("this release is for %s; download the one for this system" % m["platform"])
     arch = m["platform"].split("-", 1)[1] if "-" in m["platform"] else ""
     if IS_LINUX and arch and normalize_arch(arch) != host_arch():
         raise SetupError("this release is for %s, but this computer is %s: download the %s release instead"
@@ -3269,11 +3269,11 @@ STEP_TITLES = {
     "archive": "Checking the Cemu archive",
     "folder": "Checking the game folder",
     "compiler": "Getting the compiler",
-    "extract": "Reading the game's program from your file",
+    "extract": "Reading the game's program from the file",
     "copy": "Copying the game files",
     "translate": "Translating the game code to C",
     "compile": "Compiling the game code (the longest step: several minutes)",
-    "transfer": "Bringing over your game files, saves, settings and caches",
+    "transfer": "Bringing over the game files, saves, settings and caches",
     "app": "Building the game",
     "shaders": "Preparing shaders",
     "decomp": "Building the decomp version (the longest step)",
@@ -3397,7 +3397,7 @@ def model_sweep_wanted(ctx, ui=None):
 
 
 DESKTOP_ENTRY_TEXT = (
-    "Linux: a Wind Waker HD entry in your applications menu (~/.local/share/applications/wwhd.desktop). "
+    "Linux: a Wind Waker HD entry in the applications menu (~/.local/share/applications/wwhd.desktop). "
     "The AppImage starts the game itself, so there it is off by default.")
 
 
@@ -3429,7 +3429,7 @@ def desktop_entry_wanted(ctx, ui=None):
 CODE_MODS_TEXT = (
     "For mods in the catalogue or Mods tab marked as code mods. Built-in mods, graphics packs and "
     "content mods do not need this. The game code gets a small check in every function, which can "
-    "cost some performance, and the build takes a bit longer. You can switch this later in "
+    "cost some performance, and the build takes a bit longer. It can be switched later in "
     "Settings > Mods; that requires another rebuild.")
 
 
@@ -3601,7 +3601,7 @@ def install(ctx, source, keys=None, info=None, ui=None, check_keys=None, update_
         if update_from:
             ctx.game_dir = update_from["game_dir"]  # built from the earlier release's game files, where they are
         if not valid_game_folder(ctx.game_dir):
-            raise SetupError("no installed game files in %s; run setup with your disc image" % ctx.game_dir)
+            raise SetupError("no installed game files in %s; run setup with the disc image" % ctx.game_dir)
         tid = game_folder_title(ctx.game_dir)
         if tid:
             check_title(tid)
@@ -3736,7 +3736,7 @@ def install(ctx, source, keys=None, info=None, ui=None, check_keys=None, update_
         elif IS_LINUX:
             state["launcher"] = linux_launchers(data_dir, exe, want_desktop_entry)
             state["desktop_entry"] = want_desktop_entry  # remembered: updates and repairs keep the choice
-            say("  Launcher: %s%s" % (state["launcher"], " (also in your applications menu)" if want_desktop_entry else ""))
+            say("  Launcher: %s%s" % (state["launcher"], " (also in the applications menu)" if want_desktop_entry else ""))
         else:
             windows_shortcuts(data_dir, exe)
             say("  Shortcuts: Start menu and desktop (\"%s\")" % APP_NAME)
@@ -3860,7 +3860,7 @@ def write_portable_marker(exe_dir, data_dir):
     os.makedirs(exe_dir, exist_ok=True)
     with open(os.path.join(exe_dir, "portable.txt"), "w") as f:
         f.write("Portable mode: this game keeps its settings, controls, save states and shader caches in\n"
-                "../user (next to this folder) instead of your user folders. Delete this file to use those.\n")
+                "../user (next to this folder) instead of the user folders. Delete this file to use those.\n")
     os.makedirs(os.path.join(data_dir, "user"), exist_ok=True)
 
 
@@ -4050,7 +4050,7 @@ def main():
     ap.add_argument("--debug-info", action="store_true",
                     help="developers: compile the game code with debug information (also WWHD_SETUP_DEBUG_INFO=1)")
     ap.add_argument("--language-source", metavar="PATH",
-                    help="experimental: take the language files (text, fonts, 2D layouts) of your European or "
+                    help="experimental: take the language files (text, fonts, 2D layouts) of a European or "
                          "Japanese game (.wux/.wud, .wua or extracted folder) into the installation; the game is "
                          "still built from the USA game")
     ap.add_argument("--language-disc-key", metavar="FILE", help="the disc key of the --language-source disc image "
@@ -4141,7 +4141,7 @@ def run_randomizer(args, ctx):
 def randomizer_steps(args, ctx, progress, check_cancel, status_file, cancel_file):
     import randomizer_seeds
     if not ctx.installed():
-        raise SetupError("No installed game: run setup with your game first")
+        raise SetupError("No installed game: run setup with the game first")
     hooks = (code_mods.hooks_option(args.code_mods) if args.code_mods is not None
              else bool(ctx.state().get("code_mods")))
     if args.delete_seed:
@@ -4212,14 +4212,14 @@ def run(args, ui):
         say("")
         say(hint)
         say("")
-    say("This release contains no game files. Setup builds the game from your own dump of the game.")
+    say("This release contains no game files. Setup builds the game from a dump of the game.")
     say("Install folder: %s" % data_dir)
     state = ctx.state()
     installed = ctx.installed()
     problem = game_files.problem(game_dir)
     if problem:
         say("")
-        say("%s. Put it back, or choose your game file again." % problem)
+        say("%s. Put it back, or choose the game file again." % problem)
     if getattr(args, "decomp", None) and not decomp_offered(ctx.manifest):
         raise SetupError("this release has no decomp version parts (docs/decomp-build.md)")
     if getattr(args, "start_decomp", None) is not None:
@@ -4274,13 +4274,13 @@ def run(args, ui):
             raise SetupError(RANDOMIZED_SOURCE_TERMINAL)  # (before any question or download)
     elif args.repair or decomp_change:
         if not valid_game_folder(game_dir):
-            raise SetupError("no installed game files to repair from; run setup with your disc image")
+            raise SetupError("no installed game files to repair from; run setup with the disc image")
         source = ("installed", game_dir)
     elif installed and ui.interactive:
         say("")
         if state.get("version") != version:
             say("Installed: %s. This release: %s." % (state.get("version"), version))
-            i = ui.choose("What do you want to do?", ["update to %s (keeps your game files and saves)" % version,
+            i = ui.choose("What do you want to do?", ["update to %s (keeps the game files and saves)" % version,
                                                       "play the installed version", "quit"])
             if i == 1:
                 launch(state, data_dir)
@@ -4292,14 +4292,14 @@ def run(args, ui):
             i = ui.choose("The game is installed (%s). What do you want to do?" % version,
                           ["play", "repair (rebuild the game code; keeps game files and saves)",
                            "reinstall from a disc image, Cemu archive or game folder",
-                           "add the languages of your European or Japanese game (experimental)", "quit"])
+                           "add the languages of a European or Japanese game (experimental)", "quit"])
             if i == 0:
                 launch(state, data_dir)
                 return 0
             if i == 4:
                 return 0
             if i == 3:
-                p = ui.pick_path("Choose your European or Japanese Wind Waker HD (.wux/.wud disc image, .wua Cemu "
+                p = ui.pick_path("Choose the European or Japanese Wind Waker HD (.wux/.wud disc image, .wua Cemu "
                                  "archive or extracted folder)")
                 run_language_source(args, ui, data_dir, p)
                 return 0
@@ -4321,8 +4321,8 @@ def run(args, ui):
                                                  "a Cemu Wii U archive (.wua; no keys needed)",
                                                  "an already extracted game folder (with code, content and meta folders)"])
             if i in (0, 1):
-                p = ui.pick_path("Choose your Wind Waker HD disc image (.wux or .wud)" if i == 0 else
-                                 "Choose your Wind Waker HD Cemu archive (.wua)",
+                p = ui.pick_path("Choose the Wind Waker HD disc image (.wux or .wud)" if i == 0 else
+                                 "Choose the Wind Waker HD Cemu archive (.wua)",
                                  filetypes=[("Wii U disc image (*.wux;*.wud)", "*.wux;*.wud")] if i == 0 else
                                  [("Cemu Wii U archive (*.wua)", "*.wua")])
                 # the file decides: a .wua chosen as a disc image is still an archive
@@ -4342,11 +4342,11 @@ def run(args, ui):
 
     state = install(ctx, source, ui=ui, check_keys=lambda image: get_disc_keys(image, ui, args), update_from=update_from)
     if update_from:
-        say("  Updated from %s: your game files, saves, settings, mods and caches are here now." % update_from["root"])
+        say("  Updated from %s: the game files, saves, settings, mods and caches are here now." % update_from["root"])
         if update_from["mode"] == "move":
-            say("  The earlier release in %s does not start the game any more; you can delete that folder." % update_from["root"])
+            say("  The earlier release in %s does not start the game any more; that folder can be deleted." % update_from["root"])
         else:
-            say("  The earlier release in %s still works on its own copy; you can delete it when you no longer need it."
+            say("  The earlier release in %s still works on its own copy; it can be deleted when no longer needed."
                 % update_from["root"])
         return after_install(ctx, args, ui, state, source)
     return after_install(ctx, args, ui, state, source)
@@ -4393,9 +4393,9 @@ def earlier_release(ctx, folder, allow_move=False):
     return info
 
 
-UPDATE_CLONE_TEXT = ("Your game files, saves, settings, controls, mods, randomized games, shader caches and the "
+UPDATE_CLONE_TEXT = ("The game files, saves, settings, controls, mods, randomized games, shader caches and the "
                      "compiler are copied here as clones (no extra space). The earlier release keeps working.")
-UPDATE_MOVE_TEXT = ("Your game files, saves, settings, controls, mods, randomized games, shader caches and the "
+UPDATE_MOVE_TEXT = ("The game files, saves, settings, controls, mods, randomized games, shader caches and the "
                     "compiler are moved here (this drive cannot clone them). The earlier release in %s will NOT start "
                     "the game afterwards; its game binary is kept here as bin.previous.")
 
@@ -4426,8 +4426,8 @@ def after_install(ctx, args, ui, state, source):
         maybe_import_save(ui, data_dir)
         write_code_mods_setting(data_dir, state["code_mods"])
     if PORTABLE and ui.interactive and source[0] != "gen":
-        if not args.shortcuts and ui.yesno("Add a shortcut to %s?" % {"darwin": "your Applications folder", "win32": "the Start menu"}
-                                           .get(sys.platform, "your applications menu"), False):
+        if not args.shortcuts and ui.yesno("Add a shortcut to %s?" % {"darwin": "the Applications folder", "win32": "the Start menu"}
+                                           .get(sys.platform, "the applications menu"), False):
             state["shortcut"] = create_shortcut(data_dir, ctx.game_dir)
             write_state(data_dir, state)
         tdir = toolchain_dir(data_dir)
@@ -4498,7 +4498,7 @@ def find_common_key(image):
 
 KEY_MESSAGES = {
     "disc_key_bad": "No valid disc key was supplied. Paste 32 hex digits or choose a key file / Cemu keys.txt.",
-    "disc_key_is_common": "You entered the Wii U common key as the disc key. The disc key is a different key that belongs to your disc dump (Cemu keeps it in keys.txt).",
+    "disc_key_is_common": "The Wii U common key was entered as the disc key. The disc key is a different key that belongs to the disc dump (Cemu keeps it in keys.txt).",
     "disc_key_wrong": "The disc key does not match this disc image. It must be the key dumped together with this disc.",
     "common_key_bad": "That is not a Wii U common key: it must be 16 raw bytes or 32 hex digits.",
     "common_key_wrong": "The Wii U common key is not correct (it is the same 16 bytes on every Wii U).",

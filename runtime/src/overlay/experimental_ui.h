@@ -56,7 +56,7 @@ inline bool backups_section(bool back) {
         ImGui::TextDisabled("Save backups are unavailable: the save folder is unknown.");
         return false;
     }
-    ImGui::TextDisabled("Enabling an experimental mod backs up your saves first. The newest %zu automatic backups are "
+    ImGui::TextDisabled("Enabling an experimental mod backs up the saves first. The newest %zu automatic backups are "
                         "kept; backups made with Back up now are never deleted.", kKeepAutomatic);
     ImGui::TextDisabled("Backups folder: %s", s.root().string().c_str());
     if (ImGui::Button("Back up now")) {
@@ -71,7 +71,7 @@ inline bool backups_section(bool back) {
         std::string what = staged;
         for (const auto& info : list) if (info.name == staged) what = info.when() + " (" + info.description() + ")";
         ImGui::TextColored(kBadgeColour, "Restore staged: %s. It is applied at the next start, before the game loads "
-                           "your saves.", what.c_str());
+                           "the saves.", what.c_str());
         if (ImGui::Button("Cancel restore")) {
             std::string error;
             backups.message = s.cancel_restore(error) ? "Restore cancelled." : error;
@@ -115,10 +115,10 @@ inline bool backups_section(bool back) {
         std::string what = backups.restore_choice;
         for (const auto& info : list) if (info.name == backups.restore_choice) what = info.when() + " (" + info.description() + ")";
         ImGui::PushTextWrapPos(popup::wrap_pos(30));
-        ImGui::TextWrapped("Restore your saves from the backup of %s?", what.c_str());
+        ImGui::TextWrapped("Restore the saves from the backup of %s?", what.c_str());
         ImGui::TextWrapped("The game has its save files open while it runs, so the restore happens at the next start, "
-                           "before the game loads any save. Anything you save until then is replaced.");
-        ImGui::TextWrapped("Your current saves are backed up first (\"Before a restore\"), so you can undo this.");
+                           "before the game loads any save. Anything saved until then is replaced.");
+        ImGui::TextWrapped("The current saves are backed up first (\"Before a restore\"), so this can be undone.");
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
         bool accept = ImGui::Button("Restore at next start");

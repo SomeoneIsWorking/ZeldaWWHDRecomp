@@ -436,7 +436,7 @@ struct CatalogueLine {
 inline CatalogueLine catalogue_line(bool have_list, bool checking, bool failed, bool automatic) {
     if (checking) return {have_list ? "Checking for new mods…" : "Loading the mod list…", false};
     if (failed && have_list) return {"Couldn't check for new mods — showing the last list.", true};
-    if (failed) return {"Couldn't load the mod list. Check your internet connection.", true};
+    if (failed) return {"Couldn't load the mod list. Check the internet connection.", true};
     if (!have_list) return {automatic ? "Loading the mod list…" : "Press Refresh to see the available mods.", !automatic};
     return {};
 }

@@ -10,9 +10,9 @@ namespace player_menu {
 inline constexpr const char* kFirst = "menu";
 struct PageName { const char *id, *title; };
 inline constexpr PageName kPages[] = {
-    {kFirst, "Options"}, {"menu.controls", "Controls"}, {"menu.camera", "Camera"}, {"menu.picture", "Picture"},
-    {"menu.sound", "Sound and text"}, {"menu.faster", "Faster Link"}, {"menu.states", "Save states"}, {"mods", "Mods"},
-    {"menu.more", "More"}, {"menu.buttons-page", "Change buttons"}, {"menu.keys-page", "Change keys"},
+    {kFirst, "Options"}, {"menu.controls", "Controls"}, {"menu.camera", "Camera"}, {"menu.picture", "Graphics"},
+    {"menu.sound", "Audio and language"}, {"menu.faster", "Speed"}, {"menu.states", "Save states"}, {"mods", "Mods"},
+    {"menu.more", "More"}, {"menu.buttons-page", "Controller buttons"}, {"menu.keys-page", "Keyboard"},
 };
 inline const char* title(const std::string& page) {
     for (const PageName& p : kPages)

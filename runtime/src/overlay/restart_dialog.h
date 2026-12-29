@@ -20,7 +20,7 @@ inline Answer dialog(Notice& notice, bool open, bool can_restart, bool controlle
     }
     ImGui::PushTextWrapPos(popup::wrap_pos(28));
     for (const auto& item : notice.fresh()) ImGui::TextWrapped("%s", item.text.c_str());
-    if (can_restart) ImGui::TextDisabled("Progress since your last save is lost.");
+    if (can_restart) ImGui::TextDisabled("Progress since the last save is lost.");
     else ImGui::TextWrapped("Restart the game to apply.");
     ImGui::PopTextWrapPos();
     ImGui::Spacing();

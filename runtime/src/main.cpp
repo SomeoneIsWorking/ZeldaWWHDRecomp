@@ -790,7 +790,7 @@ int main(int argc, char** argv) {
             const std::string message = "The files of randomized game " + seed + " do not match its prepared game code "
                                         "(another seed was made or installed in their place). Run setup again (hold "
                                         "Shift while starting " WWHD_PRODUCT_NAME "): under Randomized games choose Play this "
-                                        "(or Prepare and play this) for the game you want; a seed from the official "
+                                        "(or Prepare and play this) for the wanted game; a seed from the official "
                                         "randomizer: Import seed... with its complete output folder.";
 #endif
             LOG("[randomizer] %s", message.c_str());

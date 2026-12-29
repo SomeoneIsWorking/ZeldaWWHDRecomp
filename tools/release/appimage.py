@@ -111,7 +111,7 @@ APPRUN = """#!/bin/sh
 # folder "<this file>.data" of its own, which is no longer read (no paths come from it).
 if [ -n "$APPIMAGE" ] && [ -d "$APPIMAGE.data" ]; then
   n=$(basename "$APPIMAGE")
-  echo "Found $n.data: this folder is no longer used. Move its contents to $n.home (see the changelog) to keep your saves and settings." >&2
+  echo "Found $n.data: this folder is no longer used. Move its contents to $n.home (see the changelog) to keep the saves and settings." >&2
 fi
 exec "$(dirname "$0")/wind-waker-hd" "$@"
 """

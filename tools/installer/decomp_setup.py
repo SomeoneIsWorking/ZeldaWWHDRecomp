@@ -51,7 +51,7 @@ import decomp_platform  # noqa: E402
 PY = [sys.executable, "-X", "utf8"]
 
 # setup's one choice (setup.py GAME_VERSIONS): the two versions, one line each, then what the decomp version costs
-RECOMP_TEXT = ("The original game code from your copy, translated and compiled for this computer: the recommended way "
+RECOMP_TEXT = ("The original game code from the chosen copy, translated and compiled for this computer: the recommended way "
                "to play, and the fastest setup.")
 DECOMP_TEXT = (
     "Rebuilt from the public decompilation's source (ZeldaWWHDDecomp/wwhd): the decompiled game functions run as "
@@ -64,7 +64,7 @@ ARCHIVE_URL = "https://github.com/ZeldaWWHDDecomp/wwhd/archive/%s.tar.gz"  # % t
 # the parts of the decompilation the decomp version is built from (tools/release/package.py hashes the same)
 # (all of tools/verify: fast mode's declaration table runs its decl_lint.py with the modules it uses)
 SOURCE_PATHS = ["wwhd_src", "tools/verify", "LICENSE", "README.md"]
-FETCH_FAILED = "Couldn't download the decomp source \u2014 check your internet connection and try again"
+FETCH_FAILED = "Couldn't download the decomp source \u2014 check the internet connection and try again"
 # (a certificate failure is no connection problem: Android's store unreadable, a proxy's own certificate, a wrong clock)
 FETCH_CERTIFICATE = ("Couldn't download the decomp source \u2014 the secure connection to GitHub could not be verified "
                      "(certificate check failed; is the date and time on this device right?)")
@@ -440,7 +440,7 @@ def build_once(s, ctx, tc, jobs, mode="fast", code_mods=False, keep_work=False, 
     rpx = os.path.join(ctx.game_dir, "code", "cking.rpx")
     build_id = s.game_builds.identify(rpx)
     if build_id is not None and not build_id.canonical:
-        raise s.SetupError("the decomp version works with the USA game only (yours is the %s build)" % build_id.name)
+        raise s.SetupError("the decomp version works with the USA game only (this is the %s build)" % build_id.name)
     lp = getattr(s, "longpath", lambda p: p)
     problem = decomp_platform.windows_path_problem(data_dir, package=getattr(s, "PKG", None))
     if problem:  # (setup.py's install checks this before its first step too)
@@ -471,7 +471,7 @@ def build_once(s, ctx, tc, jobs, mode="fast", code_mods=False, keep_work=False, 
 
     # 1. function list, glue and units: gen.py, reading the game for the model data and the source glue
     t0 = time.time()
-    s.say("  Preparing the decompiled source (decomp %s) with your game..." % (rev[:7] or "?"))
+    s.say("  Preparing the decompiled source (decomp %s) with the game..." % (rev[:7] or "?"))
     s.run_logged([*PY, os.path.join(s.PKG, "tools", "decomp_build", "gen.py"), src,
                   out, "--game", rpx, "--jobs", str(jobs), "--game-build", "--hook-shard", str(HOOK_SHARD)]
                  + (FAST_GEN_ARGS if fast else []) + gen_guest,  # (units: -DGABI_GAME_BUILD, as cmake/Decomp.cmake)
@@ -502,7 +502,7 @@ def build_once(s, ctx, tc, jobs, mode="fast", code_mods=False, keep_work=False, 
     if fast and again:  # (the first pass's table: the same translation)
         rules += ["--decl", os.path.join(data_dir, "decomp-cache", "decl-%d" % bool(code_mods), "handoff.tsv")]
     elif fast:
-        s.say("  Checking the decompiled calls against your game (declaration table)...")
+        s.say("  Checking the decompiled calls against the game (declaration table)...")
         # kept in DATA/decomp-cache (one per code-mod choice: the translation differs): decl_table.py reuses it while
         # the decompilation, the translation and the game are unchanged (a repair, an update with the same pin)
         decl = os.path.join(data_dir, "decomp-cache", "decl-%d" % bool(code_mods))

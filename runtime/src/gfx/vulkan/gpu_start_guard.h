@@ -31,9 +31,9 @@ inline constexpr const char* kFailedKey = "vkDeviceFailed";
 inline constexpr const char* kRelaunchEnv = "WWHD_VK_DEVICE_FAILED";
 inline constexpr const char* kTestLossEnv = "WWHD_TEST_GPU_SURFACE_LOSS";
 inline constexpr const char* kNotice =
-    "Your chosen GPU couldn't show the picture, so the game is using the automatic choice again.";
+    "The chosen GPU couldn't show the picture, so the game is using the automatic choice again.";
 inline constexpr const char* kNoticeUnfinished =
-    "Your chosen GPU didn't show a picture at the last start, so the game is using the automatic choice again.";
+    "The chosen GPU didn't show a picture at the last start, so the game is using the automatic choice again.";
 
 struct StartInput {
     std::string saved;           // vkDevice ("": automatic)

@@ -22,22 +22,22 @@ too, so every setting is in one place.
 | Back a page | B | Tap **Back** |
 | Close | +, or B on the first page | Tap **Close** |
 
-The buttons follow **Button layout** and their pictures follow **Button pictures**. Changes apply at once and are saved.
+The buttons follow **Button layout** and their pictures follow **Button icons**. Changes apply at once and are saved.
 
 ## The pages
 
 | Page | Rows |
 |---|---|
 | Options | the eight pages below, as buttons |
-| Controls | Button layout, Button pictures, Targeting, Vibration, Change buttons, Change keys; on Android the touch buttons |
-| Change buttons | one row per use (act, sword, the three items, target, shield, look, item screen); a button in use elsewhere swaps places |
-| Change keys | walking and the same uses on the keyboard: A on a row, then the new key; Esc keeps the old one |
-| Camera | Camera speed, Up and down, Left and right, Aim by tilting (with a controller that can), Mouse speed (once the mouse turned the camera) |
-| Picture | Resolution, Frame rate, Edge smoothing, Glow, Sky brightness, Sky haze, HDR (on a system that offers it), Picture shape, Hearts and buttons, Button names, Full screen, GamePad picture |
-| Sound and text | Sound volume, Messages, Skip cutscenes, Language |
-| Faster Link | Running and swimming, Climbing, Sliding, Pushing, Sailing, Sailing wind, Doors, Loading places, Items in a fight |
-| Save states | the slot, Keep this moment, Go back to it |
-| Mods | Choose mods, Randomizer, and the options installed mods put here |
+| Controls | Button layout, Button icons, Targeting, Vibration, Controller buttons, Keyboard; on Android the touch buttons |
+| Controller buttons | one row per use (action, sword, the three items, target, shield, first-person view, inventory); a button in use elsewhere swaps places |
+| Keyboard | walking and the same uses on the keyboard: A on a row, then the new key; Esc keeps the old one |
+| Camera | Camera speed, Invert camera up/down, Invert camera left/right, Gyro aiming (with a controller that can), Mouse speed (once the mouse turned the camera) |
+| Graphics | Resolution, Frame rate, Minimap, Anti-aliasing, Bloom, Sky brightness, Sky haze, HDR (on a system that offers it), Aspect ratio, HUD, Button hints, Fullscreen, GamePad screen |
+| Audio and language | Volume, Text speed, Skip cutscenes, Language |
+| Speed | Running and swimming, Climbing, Sliding, Pushing, Sailing, Sailing wind, Doors, Area transitions, Quick items |
+| Save states | the slot, Save state, Load state |
+| Mods | Manage mods, Randomizer, and the options installed mods put here |
 | More | Progress, Achievements, Link's name, Jump button, Quit the game |
 
 A row stands for the settings below it; a value the row has no word for keeps working and shows as the nearest choice.
@@ -48,7 +48,7 @@ where and why: [settings-verdicts.md](settings-verdicts.md).
 (`runtime/src/gfx/auto_resolution.h`). Settings that only a developer needs are not on these pages and a value saved for
 one is not in effect unless `developerPages=1`; the list is `kPortsOwn` in `runtime/src/player_settings.h`.
 
-### Faster Link
+### Speed
 
 Every speed is an amount: **Original**, then in steps of a quarter up to 3x (running 4x). Doors and loading go in whole
 steps to 4x, and doors can also open by themselves as Link walks up (**Walk through**).
@@ -61,7 +61,7 @@ steps to 4x, and doors can also open by themselves as Link walks up (**Walk thro
 | Pushing | pushing and pulling blocks | `mod.push-speed.factor` |
 | Sailing | both sails | `mod.sail-speed.normal`, `.swift` |
 | Doors | the scenes of doors | `mod.quick-doors.times`, `.mode` |
-| Loading places | the picture closing and opening again | `mod.fast-scenes.times` |
+| Area transitions | the picture closing and opening again | `mod.fast-scenes.times` |
 
 A row at Original switches its mods off. Settings from before the amounts carry over: a speed keeps its value, and doors
 and loading that were on run at 4x, as they did.
@@ -75,7 +75,7 @@ state functions (`0268F790`, `02690AE4`) and makes the call the arrow makes (`02
 
 ## The window with the mods
 
-**Choose mods** and **Randomizer** open a window over the game with those two tabs; B or Esc goes back. Every other tab of
+**Manage mods** and **Randomizer** open a window over the game with those two tabs; B or Esc goes back. Every other tab of
 it is for developers: `developerPages=1` in settings.ini or `WWHD_DEVELOPER_PAGES=1`.
 
 ## How it works

@@ -26,7 +26,7 @@ int main() {
     fs::remove(image + ".data");
     fs::create_directories(image + ".data");
     const std::string want = "Found Wind Waker [HD].AppImage.data: this folder is no longer used. Move its contents "
-                             "to Wind Waker [HD].AppImage.home (see the changelog) to keep your saves and settings.";
+                             "to Wind Waker [HD].AppImage.home (see the changelog) to keep the saves and settings.";
     assert(appimage::legacy_data_notice(image.c_str()) == want);
     fs::remove_all(dir);
 #endif

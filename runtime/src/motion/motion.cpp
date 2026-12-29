@@ -180,7 +180,7 @@ const char* source_id(int s) {
 }
 const char* source_label(int s) {
     static const char* labels[] = {"Off", "Controller gyro", "Cemuhook (DSU)", "Mouse aiming (also Steam Input gyro to mouse)", "Device gyro (phone/tablet)",
-                                   "Automatic (the controller's, this device's while you play by touch)"};
+                                   "Automatic (the controller's, this device's during touch play)"};
     return s >= 0 && s < kSourceCount ? labels[s] : "Off";
 }
 int source_from_id(const std::string& id) {

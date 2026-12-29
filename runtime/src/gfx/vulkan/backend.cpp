@@ -2793,7 +2793,7 @@ static void fall_back_to_automatic_gpu(const std::string& why) {
     const char* hidden = getenv("WWHD_HIDDEN_WINDOWS");
     if (!hidden || !*hidden || !strcmp(hidden, "0"))
       SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, WWHD_PRODUCT_NAME,
-                               "Your chosen GPU couldn't show the picture. The game now uses the automatic "
+                               "The chosen GPU couldn't show the picture. The game now uses the automatic "
                                "choice again: please start it again.", nullptr);
 #endif
     hostui::quit();

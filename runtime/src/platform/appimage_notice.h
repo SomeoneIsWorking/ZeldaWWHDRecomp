@@ -22,7 +22,7 @@ inline std::string legacy_data_notice(const char* image) {
     const size_t slash = name.find_last_of('/');
     if (slash != std::string::npos) name = name.substr(slash + 1);
     return "Found " + name + ".data: this folder is no longer used. Move its contents to " + name +
-           ".home (see the changelog) to keep your saves and settings.";
+           ".home (see the changelog) to keep the saves and settings.";
 #endif
 }
 }  // namespace appimage

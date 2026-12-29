@@ -1,4 +1,5 @@
 #include "mods/map_hud.h"
+#include "mods/minimap.h"
 #include "mods/game_progress_host.h"
 #include "mods/player_models.h"
 #include "mods/achievements_host.h"
@@ -3221,6 +3222,7 @@ extern "C" void hook_025DE788(Cpu* c) {
     link_appearance::logic_service(c, !interp::g_hold_frame);  // the colour page's close camera (mods/link_appearance.h)
     if(!interp::g_hold_frame)guestmods::maphud::finish_logic();
     guestmods::draw_frame(c,interp::executed_steps());
+    if (!interp::g_hold_frame) minimap::logic_step(c);
     g_in_execute = false;
 }
 // (true 60, frame-level work on the frame's first step, on by default (WWHD_T60_SCENE_FIRST=0: off): the decomp's fpcM_Management calls the three process handlers on

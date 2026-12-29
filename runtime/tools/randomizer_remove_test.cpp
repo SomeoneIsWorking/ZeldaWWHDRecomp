@@ -313,7 +313,7 @@ int main() {
         assert(worker.start(install, {{kA, "Game A"}, {kB, "Game B"}, {kC, "Game C"}}, kB));
         while (!worker.take(s)) std::this_thread::sleep_for(std::chrono::milliseconds(1));
         assert(s.removed.size() == 2 && s.errors.size() == 1 && s.files == 10 && !worker.status().running && !worker.take(s));
-        assert(rr::message(s) == "2 randomized games were removed. Their saves and save states stay.\nNot removed: Game B: It is the game you play now.");
+        assert(rr::message(s) == "2 randomized games were removed. Their saves and save states stay.\nNot removed: Game B: This is the game being played.");
         assert(!listed(install, kA) && listed(install, kB) && !listed(install, kC));
         assert(worker.start(install, {{kB, "Game B"}}, ""));
         while (!worker.take(s)) std::this_thread::sleep_for(std::chrono::milliseconds(1));

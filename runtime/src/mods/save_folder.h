@@ -573,14 +573,14 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
     // never made again here: the game would start a new, empty save that a cloud app could later
     // prefer over the real one
     while (!fs::is_directory(target, ec)) {
-        const std::string text = "Your save folder can't be found:\n" + target.string() +
+        const std::string text = "The save folder can't be found:\n" + target.string() +
                                  "\n\nIf it is in a cloud folder or on a removable drive, check that the cloud app is running and "
                                  "signed in, or that the drive is connected.";
         const int pick = question(WWHD_PRODUCT_NAME ": save folder", text, {"Try again", "Use the default save folder this time", "Quit"});
         if (pick == 0) continue;
         if (pick == 1) {
             say(target.string() + " is missing: using the default save folder for this session");
-            s.notice = "Your save folder " + target.string() + " couldn't be found, so the default save folder is used for this session.";
+            s.notice = "The save folder " + target.string() + " couldn't be found, so the default save folder is used for this session.";
             out.save_dir = def;
             s.folder = def;
             s.active = false;
@@ -594,7 +594,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
     // (cking.sav, its unfinished write or a cloud copy of it all count as the save)
     while (choice->had_save && !fs::exists(user / "cking.sav", ec) && !fs::exists(part_of(user / "cking.sav"), ec) &&
            conflict_copies(target).empty()) {
-        const std::string text = "Your save is missing from " + user.string() +
+        const std::string text = "The save is missing from " + user.string() +
                                  ".\n\nIf it is in a cloud folder, the cloud app may still be downloading it, or it may have been "
                                  "moved. Starting without it begins a new game in this folder.";
         const int pick = question(WWHD_PRODUCT_NAME ": save folder", text, {"Try again", "Start without a save", "Quit"});
@@ -615,7 +615,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
     for (;;) {
         std::string error;
         if (read_check(user / "cking.sav", &error) != Readable::Failed) break;
-        const std::string text = "Your save in " + target.string() + " can't be read (" + error + ").\n\n"
+        const std::string text = "The save in " + target.string() + " can't be read (" + error + ").\n\n"
                                  "If it is in a cloud folder, check that the cloud app is running and signed in, "
                                  "and that the file is available on this computer.";
         const int pick = question(WWHD_PRODUCT_NAME ": save folder", text, {"Try again", "Quit"});
@@ -635,7 +635,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
         std::string backup_error;
         if (!backup(target, s.backups, "cloud-conflict", log, backup_error)) {
             // nothing is replaced or removed without a backup
-            s.notice = "Your save folder has more than one copy of your save, but it could not be backed up (" + backup_error +
+            s.notice = "The save folder has more than one copy of the save, but it could not be backed up (" + backup_error +
                        "), so nothing was changed. cking.sav is in use; the other copies are still in " + user.string() + ".";
             say(s.notice);
             question(WWHD_PRODUCT_NAME ": two saves", s.notice, {"OK"});
@@ -663,7 +663,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
                 if (host::replace_file((user / fs::path(names[0])).string(), (user / "cking.sav").string()))
                     say(names[0] + " became cking.sav (the only copy of the save)");
             } else if (names.size() > 1) {
-                std::string text = "Your save folder has more than one copy of your save:\n\n";
+                std::string text = "The save folder has more than one copy of the save:\n\n";
                 std::vector<std::string> buttons;
                 for (const auto& n : names) {
                     const char* what = n == "cking.sav.wwhd-part" ? " (a save that could not be finished)" : "";
@@ -695,7 +695,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
                                     ": it stays as cking.sav.wwhd-part, and the next save writes into it (it is in save-backups)");
                         }
                     }
-                    s.notice = "Your save folder has more than one copy of your save. Nothing was removed; you'll be asked again at the next start.";
+                    s.notice = "The save folder has more than one copy of the save. Nothing was removed; the question comes again at the next start.";
                     say(s.notice);
                 } else {
                     const std::string chosen = names[size_t(pick)];
@@ -709,7 +709,7 @@ inline Startup startup(const fs::path& default_dir, const fs::path& config_dir, 
                     if (used) {
                         for (const auto& n : names)  // the ones offered, all in the backup
                             if (n != "cking.sav") fs::remove(user / fs::path(n), ec);
-                        s.notice = "Your save folder had more than one copy of your save; " + chosen + " is in use. All copies are in save-backups.";
+                        s.notice = "The save folder had more than one copy of the save; " + chosen + " is in use. All copies are in save-backups.";
                     } else {
                         s.notice = chosen + " could not be used, so nothing was changed: cking.sav is in use and the other copies are still in " +
                                    user.string() + ".";
@@ -770,14 +770,14 @@ inline bool safe_writes() { return state().active; }
 inline void write_not_finished(const fs::path& save) {
     auto& s = state();
     std::lock_guard guard(s.mu);
-    s.notice = "Your last save could not be finished in " + save.parent_path().string() +
+    s.notice = "The last save could not be finished in " + save.parent_path().string() +
                " (another program, such as the cloud app, had it open). It is kept next to it and offered at the next start.";
 }
 
 inline void write_failed(const fs::path& save) {
     auto& s = state();
     std::lock_guard guard(s.mu);
-    s.notice = "Your last save could not be written to " + save.parent_path().string() +
+    s.notice = "The last save could not be written to " + save.parent_path().string() +
                " (the disk may be full). The previous save is unchanged; free some space and save again.";
 }
 
@@ -891,7 +891,7 @@ inline bool choose(const std::string& folder) {
     if (next != current) c.copy_from = current.string();
     else if (auto old = read_choice(choice_file(s.config_dir))) c.had_save = old->had_save;
     if (!write_choice(choice_file(s.config_dir), c)) return s.notice = "The new save folder could not be remembered.", false;
-    s.notice = next != picked ? (!s.seed_namespace.empty() ? "This seed's save goes in " : s.policy.namespace_key.empty() ? "That folder already holds other files, so your save goes in " : "This mod keeps a separate save in ") + next.string() + "." : std::string();
+    s.notice = next != picked ? (!s.seed_namespace.empty() ? "This seed's save goes in " : s.policy.namespace_key.empty() ? "That folder already holds other files, so the save goes in " : "This mod keeps a separate save in ") + next.string() + "." : std::string();
     return true;
 }
 }  // namespace save_folder

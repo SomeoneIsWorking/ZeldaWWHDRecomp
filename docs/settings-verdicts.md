@@ -14,11 +14,11 @@ decided yet.
 |---|---|---|
 | Internal resolution | Keep | Resolution: Auto (the window's pixels) and fixed sizes |
 | Frame rate | Keep | Frame rate |
-| Aspect ratio | Keep | Picture shape: Fill the screen, Original 16:9 |
+| Aspect ratio | Keep | Aspect ratio: Auto, 16:9 |
 | Dynamic resolution | Auto | the port's own value |
 | Grass draw distance | Auto | the port's own value |
 | Anisotropic filtering | Auto | the port's own value |
-| Edge smoothing (FXAA) | Keep | Edge smoothing |
+| Edge smoothing (FXAA) | Keep | Anti-aliasing |
 | Sharper text | Auto | on |
 | Ambient occlusion | Auto | the port's own value |
 | Full-size occlusion depth | Auto | the port's own value |
@@ -42,7 +42,7 @@ decided yet.
 | Record graphics on a second thread | Auto | |
 | Smooth frame pacing | Auto | |
 | Gameplay field of view | Out | |
-| Bloom strength | Keep | Glow |
+| Bloom strength | Keep | Bloom |
 | Horizon haze | Keep | Sky haze, beside Sky brightness |
 | Clouds | Out | the original ones |
 | Cloud shadows | Out | |
@@ -67,7 +67,7 @@ decided yet.
 | Setting | Verdict | Becomes |
 |---|---|---|
 | Full screen | Keep | desktop windows only; a handheld is always full screen |
-| Hearts, rupees, magic and buttons fade (Minimal HUD) | Keep | Hearts and buttons: Always shown, Only when needed |
+| Hearts, rupees, magic and buttons fade (Minimal HUD) | Keep | HUD: Always on, Auto-hide |
 | GamePad screen (view) | Auto | one screen on a handheld or TV |
 | One screen (handheld) | Auto | on |
 | Fill GamePad bars with background | Auto | on |
@@ -89,7 +89,7 @@ decided yet.
 
 | Setting | Verdict | Becomes |
 |---|---|---|
-| Master volume, mute | Keep | Sound volume, on the first page |
+| Master volume, mute | Keep | Volume, on the first page |
 | Speakers (stereo, surround) | Auto | read from the device |
 | GamePad sounds through main speakers | Auto | on with one screen |
 | GamePad sounds volume | Out | |
@@ -100,17 +100,17 @@ decided yet.
 
 | Setting | Verdict | Becomes |
 |---|---|---|
-| Button prompts | Keep | Button pictures: Automatic, Xbox, PlayStation, Nintendo |
+| Button prompts | Keep | Button icons: Automatic, Xbox, PlayStation, Nintendo |
 | Face-button layout | Keep | A and B: As printed, Swapped |
-| Bindings | Keep | Change buttons, Change keys |
-| Invert camera up/down | Keep | Camera up and down: Normal, Reversed |
-| Invert camera left/right | Keep | Camera left and right: Normal, Reversed |
+| Bindings | Keep | Controller buttons, Keyboard |
+| Invert camera up/down | Keep | Invert camera up/down: On, Off |
+| Invert camera left/right | Keep | Invert camera left/right: On, Off |
 | Camera speed | Keep | Camera speed: Slow, Normal, Fast |
 | Rumble | Keep | Vibration |
-| Gyro aiming | Keep | Aim by tilting; only with a controller that can |
+| Gyro aiming | Keep | Gyro aiming; only with a controller that can |
 | Mouse sensitivity | Keep | Mouse speed; only once a mouse is used |
-| Shoulder names | Auto | follows Button pictures |
-| Face button colours, coloured button text | Auto | follows Button pictures |
+| Shoulder names | Auto | follows Button icons |
+| Face button colours, coloured button text | Auto | follows Button icons |
 | GameCube layout | Auto | with a GameCube controller |
 | Wii U GamePad or Pro Controller | Auto | |
 | Skip controller selection | Auto | on |
@@ -136,7 +136,7 @@ decided yet.
 | Home / Guide button | Out | |
 | File select Quit button, Settings page in the pause menu | Out | always there |
 | iPhone as the GamePad, paired phones | Out | |
-| Restore earlier bindings, controller details | Out | Change buttons has one Reset |
+| Restore earlier bindings, controller details | Out | Controller buttons has one Reset |
 | Shortcuts tab (every shortcut) | Out | |
 
 ## Gameplay
@@ -144,7 +144,7 @@ decided yet.
 | Setting | Verdict | Becomes |
 |---|---|---|
 | Skip cutscenes (plan 0001) | Keep | Skip cutscenes |
-| Instant text, no pauses in texts | Keep | Text: At once, Original |
+| Instant text, no pauses in texts | Keep | Text speed: Instant, Original |
 | Quick doors, fast scene changes | Keep | Doors and loading: Quick, Original |
 | Automatic wind | Keep | Sailing wind: Follows the boat, Original |
 | Fix original game bugs | Auto | on |

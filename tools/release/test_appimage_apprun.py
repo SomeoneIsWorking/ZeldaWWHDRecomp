@@ -47,7 +47,7 @@ def run(env_extra, make=()):
 def hint(image):
     name = os.path.basename(image)
     return ("Found %s.data: this folder is no longer used. Move its contents to %s.home (see the changelog) "
-            "to keep your saves and settings." % (name, name))
+            "to keep the saves and settings." % (name, name))
 
 
 def main():
@@ -71,7 +71,7 @@ def main():
     assert out == "home=/home/player data= config= cache= args=--setup", out
     assert err == hint(image), (err, hint(image))
     assert hint(image) == "Found Wind Waker [HD].AppImage.data: this folder is no longer used. Move its contents " \
-                          "to Wind Waker [HD].AppImage.home (see the changelog) to keep your saves and settings."
+                          "to Wind Waker [HD].AppImage.home (see the changelog) to keep the saves and settings."
 
     # what the runtime does for "<image>.home" / "<image>.config": AppRun hands it on as it is
     # (spaces and brackets in the path)

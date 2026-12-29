@@ -481,7 +481,7 @@ std::vector<std::string> newly_experimental(const std::string& id){
 }
 void require_experimental_ack(const std::string& id){
     for(const auto& current:newly_experimental(id))
-        require(experimental_acknowledged(current),records.at(current).manifest.name+" is experimental: confirm the warning first (it backs up your saves)");
+        require(experimental_acknowledged(current),records.at(current).manifest.name+" is experimental: confirm the warning first (it backs up the saves)");
 }
 std::string setup_identity_unlocked(const std::string& id) {
     Value snapshot;std::set<std::string> seen;
@@ -493,7 +493,7 @@ std::string setup_identity_unlocked(const std::string& id) {
         for(const auto& dep:m.dependencies)if(!dep.id.starts_with("builtin:"))visit(dep.id);
     };visit(id);return json::dump(snapshot);
 }
-const char* kUnconfirmed="Not loaded: it contains native code you have not confirmed. Enable it again to review.";
+const char* kUnconfirmed="Not loaded: it contains unconfirmed native code. Enable it again to review.";
 Value config(const Manifest& m){Value out;out.type=Value::Object;for(const auto& o:m.options){const auto& saved=profile().get("config").get(m.id).get(o.id);out[o.id]=valid_option(o,saved)?saved:o.default_value;}return out;}
 void save(){if(!ready)return;fs::create_directories(root);auto tmp=root/"profiles.json.tmp";std::ofstream f(tmp,std::ios::binary|std::ios::trunc);f<<json::dump(database)<<'\n';f.close();require(bool(f)&&host::replace_file(tmp.string(),(root/"profiles.json").string()),"Cannot save mod profiles");}
 void save_letterbox_options(Value& options) {
@@ -1367,7 +1367,7 @@ bool set_game_source(const std::string& game,const std::string& path,std::string
         try{save();}catch(...){database=previous;throw;}
         dirty=true;
         // choosing the game for the first time (in a mod's review) switches nothing off: no notice then
-        if(undone)notices.push_back("Your GameCube game changed. Mods that use it were switched off and need to be set up again (switch them on). A restart unloads them.");
+        if(undone)notices.push_back("The GameCube game changed. Mods that use it were switched off and need to be set up again (switch them on). A restart unloads them.");
     });
 }
 bool run_setup_tool(const std::string& id,const std::string& step_id,std::string& error,std::string& last_output) {
@@ -1611,7 +1611,7 @@ void mark_from_catalogue(const std::string& id){std::string ignored;operation(ig
 });}
 bool trust_rebuilds(const std::string& id,bool on,std::string& error){return operation(error,[&]{
     auto it=records.find(id);require(it!=records.end(),"Mod not found");const auto& m=it->second.manifest;
-    require(!on||(rebuild_trust_possible(m)&&database.get("native_trust").get(id).string()==trust_fingerprint(m)),"Only a guest mod installed locally, without setup tools, whose current files you confirmed can trust its rebuilds");
+    require(!on||(rebuild_trust_possible(m)&&database.get("native_trust").get(id).string()==trust_fingerprint(m)),"Only a guest mod installed locally, without setup tools, whose current files are confirmed can trust its rebuilds");
     auto previous=database;
     if(on){Value t;t.type=Value::Object;t.object["capabilities"]=capability_key(m);database["trust_rebuilds"][id]=t;}
     else database["trust_rebuilds"].object.erase(id);

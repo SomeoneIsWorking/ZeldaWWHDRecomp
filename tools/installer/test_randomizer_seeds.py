@@ -452,7 +452,7 @@ class GuiProtocol(Base):
 
 class Import(Base):
     """Import seed...: a seed made with the official TWWHD Randomizer (randomizer_seeds.import_seed), the one route for
-    such seeds (setup's Choose your game refuses them, test_randomizer_setup.py)"""
+    such seeds (setup's Choose the game refuses them, test_randomizer_setup.py)"""
 
     def test_import_keeps_changed_files_checked_on_the_copy(self):
         out = self.official()

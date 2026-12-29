@@ -422,11 +422,11 @@ inline bool displace_dialog(Displacing& d, input_map::Mapping& view, bool back) 
         choice("Move to L1", Displace::kMoveToL1,
                "The item button goes to L1 with its item; L1 then no longer turns the GamePad page.");
         choice("Move to d-pad down", Displace::kMoveToDDown,
-               "The item button goes to d-pad down while you play; in menus d-pad down stays d-pad down.");
+               "The item button goes to d-pad down in play; in menus d-pad down stays d-pad down.");
     } else {
         const int to = users.size() == 1 ? move_target(view, users[0]) : kPadNone;
         const std::string label = std::string("Move") + (to != kPadNone ? std::string(" (to ") + pad_short_label(to) + ")" : "");
-        choice(label.c_str(), Displace::kMove, "It goes to a button the game doesn't use while you play (L1, else d-pad down).");
+        choice(label.c_str(), Displace::kMove, "It goes to a button the game doesn't use in play (L1, else d-pad down).");
     }
     choice("Take off", Displace::kTakeOff, item ? "That item can't be used from the controller; the other two can."
                                                 : "No controller button presses it any more.");

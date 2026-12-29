@@ -414,7 +414,7 @@ int main(int argc,char** argv) {
         if(f.phase==ui::Phase::Working)saw_progress=true;
         if(f.phase==ui::Phase::Failed&&backup_fails) {
             // the reason (no "confirm the warning first"): the review was the confirmation
-            assert(f.error.starts_with("Your saves couldn't be backed up")&&f.error.find("confirm")==std::string::npos);
+            assert(f.error.starts_with("The saves couldn't be backed up")&&f.error.find("confirm")==std::string::npos);
             assert(!view(id).enabled&&pending_setup_runs().empty());
             if(backup_nospace) {
                 assert(f.error.find("Not enough free disk space for a save backup")!=std::string::npos);
