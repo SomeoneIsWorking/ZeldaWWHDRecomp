@@ -114,6 +114,16 @@ std::string g_redirect_to;
 
 const char* name(int language) { return language >= 0 && language < kLanguages ? kNames[language] : "?"; }
 
+const char* own_name(int language) {
+    switch (language) {
+        case 2: return "Français";
+        case 3: return "Deutsch";
+        case 4: return "Italiano";
+        case 5: return "Español";
+        default: return name(language);  // the western fonts have no Japanese letters
+    }
+}
+
 const char* region_code(int region) {
     return region == kJapan ? "jp" : region == kUsa ? "us" : region == kEurope ? "eu" : "";
 }
@@ -130,6 +140,13 @@ int region_from_code(const std::string& code) {
 
 const std::vector<int>& available() { return found().languages; }
 const std::string& region() { return found().region; }
+std::string installed_pack(int language) {
+    for (const KnownPack& p : kPacks) {
+        const auto& files = found().files;
+        if (p.code == language && std::find(files.begin(), files.end(), lower(pack_file(p))) != files.end()) return pack_file(p);
+    }
+    return {};
+}
 
 bool is_available(int language) {
     const auto& a = available();

@@ -472,6 +472,11 @@ void note_open(const std::string& guest_path, const std::string& host_path) {
     g_pack_path = host_path, g_pack.clear(), g_pack_read = false, g_archives.clear();
 }
 
+std::string pack_path() {
+    std::lock_guard lock(g_mu);
+    return g_pack_path;
+}
+
 bool texture(const std::string& spec, Image& out, std::string& error) {
     std::string layout, item, material;
     uint32_t factor = 1;

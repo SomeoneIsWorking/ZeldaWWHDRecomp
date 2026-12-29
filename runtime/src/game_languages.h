@@ -25,6 +25,7 @@ namespace game_lang {
 // 8 nl, 9 pt, 10 ru, 11 zh-TW
 constexpr int kLanguages = 12;
 const char* name(int language);  // "English", ...; "?" out of range
+const char* own_name(int language);  // as its speakers write it ("Français"), for a list to choose from
 
 // Wii U region bits, as the game keeps them in its system setting (+0x10)
 enum Region : int { kNoRegion = 0, kJapan = 1, kUsa = 2, kEurope = 4 };
@@ -45,6 +46,8 @@ struct Pack {
 // found (no game files: then nothing is restricted). Looked up once (one directory listing), any thread.
 const std::vector<int>& available();
 bool is_available(int language);  // true when available() is empty
+// The installed game's pack of a language ("permanent_2d_UsFrench.pack"), "" when it has none
+std::string installed_pack(int language);
 // "USA", "Europe", "Japan" (joined with " / " if packs of several regions are present), or ""
 const std::string& region();
 // The language the game gets for `language`: itself when available, else English when available,

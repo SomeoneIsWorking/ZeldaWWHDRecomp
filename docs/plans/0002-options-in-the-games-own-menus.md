@@ -101,14 +101,14 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
     compasses it stands above them. Not drawn when the downloaded mod itself is on.
   - Licence limit: the mod's MPL files are never copied into the port's own files. Either the mod is pinned as a submodule
     and built in, or the minimap is written anew; parts under MIT may be copied with attribution.
-  - Written, and seen on 2026-12-29 on Outset, on Windfall and in Dragon Roost Cavern: [minimap.md](../minimap.md), its row on Graphics (it starts on
+  - Written, and seen on 2026-12-29 on Outset, on Windfall and in Dragon Roost Cavern: [minimap.md](../minimap.md), its row on Interface (it starts on
     Small) and the renamed Camera row.
   - Changed: the Camera page's row "Aim by tilting" is called **Gyro aiming**. The saved source and the save file's own
     gyroscope option are kept already.
 
 - Passed on by the fedora coordinator the same day, from the user:
   - The resolution's automatic choice reads **Auto** with nothing behind it, and the other names in the menu are the words PC
-    games use. The pages are now Graphics, Audio and language, and Speed; the rows are named after Anti-aliasing, Bloom,
+    games use. The pages are now Graphics, Interface, Audio and language, and Speed; the rows are named after Anti-aliasing, Bloom,
     Aspect ratio, HUD, Fullscreen, Invert camera, Save state and so on.
   - Labels, help lines and messages do without "you" and "your": "Save the game first", "The chosen GPU". Questions games
     usually ask ("What do you want to do?") keep it, and so does the game's own dialogue. What is left is in

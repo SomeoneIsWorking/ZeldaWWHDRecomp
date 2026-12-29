@@ -7,6 +7,7 @@
 #include <set>
 
 #include "guest_addr.h"
+#include "live_language.h"
 #include "runtime.h"
 
 // The weak stand-ins only link a build whose hooks file leaves the hooks out (tools/recomp/hooks_message_fallback.txt);
@@ -109,5 +110,7 @@ extern "C" void hook_0273A2E8(Cpu* c) {
         c->r[3] = g_buffer;
         return;
     }
+    const uint32_t msbt = c->r[3], index = c->r[4];
     f_0273A2E8_orig(c);
+    c->r[3] = live_language::text(c->r[3], msbt, index);
 }

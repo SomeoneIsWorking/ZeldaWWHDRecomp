@@ -28,12 +28,13 @@ The buttons follow **Button layout** and their pictures follow **Button icons**.
 
 | Page | Rows |
 |---|---|
-| Options | the eight pages below, as buttons |
+| Options | the nine pages below, as buttons |
 | Controls | Button layout, Button icons, Targeting, Vibration, Controller buttons, Keyboard; on Android the touch buttons |
 | Controller buttons | one row per use (action, sword, the three items, target, shield, first-person view, inventory); a button in use elsewhere swaps places |
 | Keyboard | walking and the same uses on the keyboard: A on a row, then the new key; Esc keeps the old one |
 | Camera | Camera speed, Invert camera up/down, Invert camera left/right, Gyro aiming (with a controller that can), Mouse speed (once the mouse turned the camera) |
-| Graphics | Resolution, Frame rate, Minimap, Anti-aliasing, Bloom, Sky brightness, Sky haze, HDR (on a system that offers it), Aspect ratio, HUD, Button hints, Fullscreen, GamePad screen |
+| Graphics | Resolution, Frame rate, Anti-aliasing, Bloom, Sky brightness, Sky haze, HDR (on a system that offers it), Aspect ratio, Fullscreen |
+| Interface | Minimap, HUD, Button hints, GamePad screen |
 | Audio and language | Volume, Text speed, Skip cutscenes, Language |
 | Speed | Running and swimming, Climbing, Sliding, Pushing, Sailing, Sailing wind, Doors, Area transitions, Quick items |
 | Save states | the slot, Save state, Load state |

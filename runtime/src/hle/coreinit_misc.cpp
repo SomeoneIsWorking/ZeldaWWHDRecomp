@@ -5,6 +5,7 @@
 #include "../crashrec.h"
 #include "../game_languages.h"
 #include "../console_language.h"
+#include <atomic>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -109,7 +110,8 @@ static void report(const std::string& s) {
 // WWHD_LANGUAGE_REGION=eu|jp (else the saved "language_region") takes the language from a language
 // source of that region (game_lang::source_packs(), docs/language-packs.md) when it has that
 // language; language_region.cpp then tells the game that region.
-uint32_t console_language() {
+namespace {
+uint32_t language_at_start() {
     static const uint32_t lang = [] {
         const char* why = "WWHD_LANGUAGE";
         std::string saved;
@@ -160,6 +162,13 @@ uint32_t console_language() {
     }();
     return lang;
 }
+std::atomic<int> g_language_in_play{-1};
+}  // namespace
+uint32_t console_language() {
+    const int in_play = g_language_in_play.load(std::memory_order_relaxed);
+    return in_play >= 0 ? uint32_t(in_play) : language_at_start();
+}
+void set_console_language(uint32_t language) { g_language_in_play = int(language); }
 
 HLE(coreinit, OSReport) {
     GuestArgs a;

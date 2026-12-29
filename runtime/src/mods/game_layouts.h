@@ -67,6 +67,7 @@ bool split_spec(const std::string& spec, std::string& layout, std::string& item,
 // ---- the port ----
 // The game opened a file (fs.cpp): remember the host path of its 2D language pack.
 void note_open(const std::string& guest_path, const std::string& host_path);
+std::string pack_path();  // "" before the game opened its pack
 // "<Layout>/<texture>[#<material>][@<2-4>]" as RGBA (at most 2048 x 2048; "@N" enlarges it N times with
 // upscale()). False with a short reason.
 bool texture(const std::string& spec, Image& out, std::string& error);

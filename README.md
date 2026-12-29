@@ -486,7 +486,7 @@ overlay, mute, volume, Switch first-person aiming (Controls › Camera's First-p
 short notice; L3 suits it), Show HUD (brings the faded HUD back for 5 seconds; D-pad Down suits it) and
 Quit Game actions start unbound. Defaults otherwise stay unchanged.
 
-**Minimal HUD** (**HUD** on the options' Graphics page, and on macOS
+**Minimal HUD** (**HUD** on the options' Interface page, and on macOS
 Graphics → Screen (HUD); #453) fades the hearts, rupees, magic meter and button icons while nothing
 changes, for a clean picture and against burn-in on OLED screens. Each fade can also be turned on alone:
 *Hearts only in combat*, *Rupees only when they change*, *Magic only while used* and *Buttons only when

@@ -101,6 +101,21 @@ folder).
 * The name prompt reads its allowed characters from the active pack's `CKingMsg` font
   (`overlay/game_font.cpp`).
 
+### Changing it in play
+
+The **Language** row of the options changes the language while the game runs (`runtime/src/mods/live_language.cpp`).
+The packs of one disc differ only in their message files, so the game keeps the pack it loaded, with its fonts and
+layouts, and each text it looks up in a loaded message file (0x0273A2E8) is answered from the chosen language's file, by
+label (`message_file.h`, `message_file_test`). A loaded file is told from the others by its labels and the places of its
+texts. *Instant text* and *No pauses in texts* are applied to these texts too. The setting object's language and the
+save's options byte follow.
+
+Text boxes keep their message (`hdTextPane_c`, the message at +0x23C). Those that hold one are remembered from
+`setLabel` (0x02704384) until their destructor (0x020022E4), and are set again when the language changes, from their
+first letter (0x025F6ECC). The game over and boat race screens cut their text into letters that move one by one
+(`hdWindow_load`, 0x026F4174), one animation each; they change when the screen is made again, with the next area. A language
+source's fonts and layouts can differ, so such a language still starts with the game.
+
 ## Results with the European game
 
 Tested with the European disc (00050000-10143600, v0; `setup.py --language-source` with the `.wux`

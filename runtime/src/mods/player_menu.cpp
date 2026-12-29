@@ -34,6 +34,7 @@
 #include "console_language.h"
 #include "guest_addr.h"
 #include "manager.h"
+#include "live_language.h"
 #include "minimap.h"
 #include "mods.h"
 #include "runtime.h"
@@ -47,14 +48,14 @@ std::string percent_text(float v) { return std::to_string(int(std::lround(v * 10
 int index_of(float v, size_t count) { return std::clamp(int(std::lround(v)), 0, int(count) - 1); }
 
 void row(const char* page, const char* id, const char* label, const char* help, std::vector<std::string> choices,
-         std::function<int()> get, std::function<void(int)> set, std::function<bool()> shown = {}, bool next_start = false) {
+         std::function<int()> get, std::function<void(int)> set, std::function<bool()> shown = {}) {
     Item it;
     it.id = id, it.tab = page, it.label = label, it.help = help, it.kind = Kind::Choice;
     const size_t count = choices.size();
     it.choices = std::move(choices);
     it.get = [get = std::move(get)] { return float(get()); };
     it.set = [set = std::move(set), count](float v) { set(index_of(v, count)); };
-    it.shown = std::move(shown), it.next_start = next_start;
+    it.shown = std::move(shown);
     game_settings::add(std::move(it));
 }
 void opens(const char* page, const char* help, std::function<bool()> shown = {}, const char* from = kFirst) {
@@ -162,7 +163,8 @@ void set_game_option(GameOption o, bool on) {
 void first_page() {
     opens("menu.controls", "The buttons and how targeting works.");
     opens("menu.camera", "How the camera and aiming move.");
-    opens("menu.picture", "Resolution, frame rate, minimap and picture quality.");
+    opens("menu.picture", "Resolution, frame rate and picture quality.");
+    opens("menu.interface", "The minimap, the hearts and buttons, and the GamePad screen.");
     opens("menu.sound", "Volume, language, text speed and skipping cutscenes.");
     opens("menu.faster", "How fast Link runs, climbs, slides, pushes and sails, and how fast doors open.");
     opens("menu.states", "Save this moment and load it again.");
@@ -184,13 +186,16 @@ void sound_page() {
     switched(kPage, "menu.skip", "Skip cutscenes", "Hold X, the button of the sword, to run through a cutscene. The music plays on.", "On", "Off", {"cutscene-skip"});
     if (const std::vector<int> languages = game_lang::available(); languages.size() > 1) {
         std::vector<std::string> names;
-        for (int l : languages) names.emplace_back(game_lang::name(l));
+        for (int l : languages) names.emplace_back(game_lang::own_name(l));
         row(kPage, "menu.language", "Language", "The language of the game.", std::move(names),
             [languages] {
-                const auto at = std::find(languages.begin(), languages.end(), saved_language::language());
+                const auto at = std::find(languages.begin(), languages.end(), int(console_language()));
                 return at == languages.end() ? 0 : int(at - languages.begin());
             },
-            [languages](int v) { saved_language::save(languages[size_t(v)], game_lang::kNoRegion); }, {}, true);
+            [languages](int v) {
+                saved_language::save(languages[size_t(v)], game_lang::kNoRegion);
+                live_language::choose(languages[size_t(v)]);
+            });
     }
 }
 void second_screen() {  // where the GamePad's picture goes, of the ways this device has
@@ -201,7 +206,7 @@ void second_screen() {  // where the GamePad's picture goes, of the ways this de
     for (const auto& way : kWays)
         if (hostui::drc_mode_offered(way.mode)) modes.push_back(way.mode), names.emplace_back(way.name);
     if (modes.size() < 2) return;
-    row("menu.picture", "menu.second-screen", "GamePad screen", "The Wii U GamePad's screen: the items, the sea chart and the maps.", std::move(names),
+    row("menu.interface", "menu.second-screen", "GamePad screen", "The Wii U GamePad's screen: the items, the sea chart and the maps.", std::move(names),
         [modes] {
             const auto at = std::find(modes.begin(), modes.end(), hostui::drc_mode());
             return at == modes.end() ? 0 : int(at - modes.begin());
@@ -225,15 +230,13 @@ void picture_page() {
                 interp::set_mode(v ? 1 : 0);
             });
         });
-    row(kPage, "menu.minimap", "Minimap", "The island or the dungeon floor Link is on, in a corner of the picture. A dungeon needs its map.",
-        {"Off", "Small", "Large"}, [] { return int(minimap::size()); }, [](int v) { minimap::set_size(minimap::Size(v)); }, minimap::available);
     renamed(kPage, "menu.edges", "graphics.fxaa", "Anti-aliasing", "Softens the jagged edges of the picture.", {"On", "Off"}, {1, 0});
     share(kPage, "menu.glow", "Bloom", "The glow around the sun and other bright things. 100% is the original game.", render::bloom_strength, render::set_bloom_strength);
     share(kPage, "menu.sky", "Sky brightness", "A darker sky glows less. 100% is the original game.", render::sky_brightness, render::set_sky_brightness);
     share(kPage, "menu.haze", "Sky haze", "The pale band low in the sky. 100% is the original game.", render::horizon_haze, render::set_horizon_haze);
 #ifdef WWHD_HDR_OUTPUT
     row(kPage, "menu.hdr", "HDR", "Brighter lights on a screen with HDR switched on.", {"On", "Off"},
-        [] { return hdr::enabled.load() || (hdr::waylandAfterRestart.load() && hdr::fellBackToSdr.load()) ? 0 : 1; },
+        [] { return hdr::enabled.load() ? 0 : 1; },
         [](int v) {
             hostui::post([v] {
                 hdr::enabled = v == 0, hdr::fellBackToSdr = false;
@@ -241,7 +244,7 @@ void picture_page() {
             });
         },
         [] {
-            return hdr::enabled.load() || hdr::waylandAfterRestart.load() ||
+            return hdr::enabled.load() ||
                    hdr::selectable(hdr::kWindowsHost, hdr::displayEnabled.load(), hdr::formatSupported.load());
         });
 #endif
@@ -254,15 +257,20 @@ void picture_page() {
                 hostui::set("aspectMode", std::to_string(mode));
             });
         });
+#ifndef __ANDROID__
+    row(kPage, "menu.fullscreen", "Fullscreen", "Whether the game fills the whole screen.", {"On", "Off"},
+        [] { return hostui::fullscreen() ? 0 : 1; }, [](int v) { hostui::set_fullscreen(v == 0); });
+#endif
+}
+void interface_page() {  // what is drawn over the game
+    constexpr const char* kPage = "menu.interface";
+    row(kPage, "menu.minimap", "Minimap", "The island or the dungeon floor Link is on, in a corner of the picture. A dungeon needs its map.",
+        {"Off", "Small", "Large"}, [] { return int(minimap::size()); }, [](int v) { minimap::set_size(minimap::Size(v)); }, minimap::available);
     renamed(kPage, "menu.hud", "screen.minimal-hud", "HUD", "Auto-hide: hearts and buttons fade out while nothing changes.",
             {"Always on", "Auto-hide"}, {0, 1});
     row(kPage, "menu.buttons-shown", "Button hints", "The names of the actions beside the buttons on the screen.", {"Shown", "Hidden"},
         [] { return game_option(kButtonsHidden) ? 1 : 0; }, [](int v) { set_game_option(kButtonsHidden, v == 1); },
         [] { return game_options() != 0; });
-#ifndef __ANDROID__
-    row(kPage, "menu.fullscreen", "Fullscreen", "Whether the game fills the whole screen.", {"On", "Off"},
-        [] { return hostui::fullscreen() ? 0 : 1; }, [](int v) { hostui::set_fullscreen(v == 0); });
-#endif
     second_screen();
 }
 int own_profile(const input_map::Mapping& m) {  // the set of bindings the controller in use plays with
@@ -494,6 +502,7 @@ void register_items() {
 #endif
     camera_page();
     picture_page();
+    interface_page();
     sound_page();
     faster_page();
     states_page();

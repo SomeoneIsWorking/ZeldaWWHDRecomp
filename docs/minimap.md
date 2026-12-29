@@ -1,6 +1,6 @@
 # The minimap
 
-A map in the left bottom corner of the picture: the island Link is at, or the dungeon floor he is on. **Graphics ›
+A map in the left bottom corner of the picture: the island Link is at, or the dungeon floor he is on. **Interface ›
 Minimap** sets it: Off, Small (the start value) or Large. `minimap=0..2` in settings.ini, `WWHD_MINIMAP=0..2` for tests.
 
 | Where | What it shows |

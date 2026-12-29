@@ -1,0 +1,5 @@
+# The game's language changed while it runs (runtime/src/mods/live_language.cpp)
+# builds: USA, EU, JP
+02704384  # hdTextPane_c::setLabel(box, work, grow): the text boxes that hold a message
+020022E4  # the text box's base destructor: a box that ends
+026F4174  # hdWindow_load: a text cut into letters that move one by one

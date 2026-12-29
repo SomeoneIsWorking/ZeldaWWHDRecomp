@@ -35,6 +35,7 @@
 #include "../mods/text_merge.h"
 #include "../mods/mod_stages_files.h"
 #include "../game_languages.h"
+#include "language_pack.h"
 #include "../randomizer_identity.h"
 #include <filesystem>
 #include "../rtl_text.h"
@@ -350,6 +351,8 @@ int32_t open_dir(const std::string& gpath, uint32_t out_handle) {
 }
 
 }  // namespace
+
+std::string hle_fs::language_pack(const std::string& file) { return read_path("/vol/content/Common/Pack/" + file); }
 
 // ---------------------------------------------------------------- FS
 HLE(coreinit, FSInit) {}

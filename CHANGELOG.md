@@ -8,7 +8,7 @@ What changed in each update. Downloads and the same notes per release:
 
 ### New
 - **The options are the game's own Options menu.** Options in the item menu opens them, in that window's look and with the
-  controller's button pictures: eight pages, each setting once, the game's own options (targeting, camera, gyroscope,
+  controller's button pictures: nine pages, each setting once, the game's own options (targeting, camera, gyroscope,
   button names) among them. Save states are there too. Esc, F1, Home or holding Select opens the same page. The separate
   settings window is gone; only the mod list and the randomizer still open in it, from the **Mods** page.
 - **The options show with the GamePad picture alone**, in a 16:9 window too.
@@ -19,7 +19,7 @@ What changed in each update. Downloads and the same notes per release:
   goes on normally when it is let go. The music plays on at its own speed, and the picture no longer goes black or blurs.
   It was a hold on Menu that ran the whole rest of the scene.
 - **A minimap.** The island or the dungeon floor Link is on, in a corner of the picture, drawn with the game's own GamePad
-  maps: doors, and with the compass the chests and the boss. **Graphics › Minimap**: Off, Small or Large. After the Cemu
+  maps: doors, and with the compass the chests and the boss. **Interface › Minimap**: Off, Small or Large. After the Cemu
   graphic pack "Minimap HD" by Chironeyes.
 - **A button turns the item page.** ZR (RT, R2) goes to the second page and ZL (LT, L2) back, from anywhere on the page. The
   yellow arrow shows the button.
@@ -30,6 +30,7 @@ What changed in each update. Downloads and the same notes per release:
   or screen; fixed sizes are there too. **Frame rate** and **Anti-aliasing** are rows of their own.
 - **Fewer technical settings.** Options that no PC game would show, such as shader threads, caches, ambient occlusion modes
   and frame pacing, are chosen by this version. A value set by hand before is no longer used, but stays in the file.
+- **The language changes at once**, without a restart: **Audio and language › Language**.
 - **Familiar names.** The options are called what PC games call them: Anti-aliasing, Aspect ratio, HUD, Text speed.
 - **The options in French, German, Italian and Spanish**, in the game's language.
 
