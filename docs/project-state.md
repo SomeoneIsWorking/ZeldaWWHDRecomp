@@ -1,7 +1,7 @@
 # State
 
-Current focus: none open; what the player reports next. ZeldaWWHDRecomp v0.6.3 (2026-12-29) is not merged: it adds online co-op, volume
-sliders, more anti-aliasing and a second settings layout, and conflicts in 33 files; the user decides.
+Current focus: separate volume sliders (plan 0011). The rest of ZeldaWWHDRecomp v0.6.3 (2026-12-29) stays out; online co-op is
+not wanted in this game at all (user, 2026-12-30).
 
 | ID | What a player gets | State | Evidence or gap | Goals |
 |---|---|---|---|---|
