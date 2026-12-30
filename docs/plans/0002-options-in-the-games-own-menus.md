@@ -115,7 +115,7 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
     [issue 0013](../issues/0013-help-lines-with-you.md).
   - Every option works at once, with no note about a restart and no restart made by the port. Two rows did not: Language now
     changes in play ([language-packs.md](../language-packs.md)), and HDR is offered only where it can be switched on at
-    once (not in an X11 window under a Wayland desktop). Left: options of installed mods can still wait for the next start.
+    once (not in an X11 window under a Wayland desktop). A mod whose own option is read at its start still takes it at the next one, and only such an option says so.
 - Said by the user the same day (Fedora): the minimap does not belong on the Graphics page. What is drawn over the game gets a
   page of its own, **Interface**: Minimap, HUD, Button hints, GamePad screen. Graphics keeps what changes the picture.
 
@@ -155,5 +155,8 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
 - Open: the item screen labels B's slot X, because B is *Back* there. It is what works on that screen, but the item is
   used with B afterwards.
 
-Seen 2026-12-22 while testing the cutscene skip, to replace with the rest of the wording: the TV's pause screen says
-"Look at the Wii U GamePad.", and the skip's hint says "Hold + to skip" with an Xbox pad.
+Messages that send the player to the Wii U GamePad or ask for a touch (telescope, Hero's Charm, dungeon map, two of Sturgeon's
+lessons, the sea chart, the treasure charts, the pause screen) are reworded as the game looks them up
+(`runtime/src/mods/screen_words.h`), in the words of the US disc: English, French, Spanish. Left: German and Italian and any
+European line that reads otherwise (no such disc here), and Sturgeon's third lesson, which is about playing on the GamePad. "+"
+in a message is a button picture and follows the pad; the skip's hint is the X hold.

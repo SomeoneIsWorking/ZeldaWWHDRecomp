@@ -96,7 +96,7 @@ def main():
 
     KINDS = {"folder": "Extracted game folder", "archive": "Cemu archive (.wua)",
              "image": "Disc image (.wud / .wux) with keys"}
-    CHOOSE = ("Choose your game", "Choose a different game")
+    CHOOSE = ("Choose the game", "Choose a different game")
     RESTORE = "Allow access to the chosen game again"
     DISC, COMMON = "Choose the disc key file", "Choose the common key file"
 

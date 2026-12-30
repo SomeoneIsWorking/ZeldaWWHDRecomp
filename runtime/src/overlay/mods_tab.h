@@ -1188,7 +1188,7 @@ inline void option_controls(const mods::packages::View& v, bool locked) {
     for (const auto& st : mods::packages::setup_steps(v.id)) if (!st.step.option.empty()) setup_options.insert(st.step.option);
     bool any = false;
     for (const auto& o : v.options) {
-        auto os = option_state(setup_options.contains(o.id), locked, v.restart_required);
+        auto os = option_state(setup_options.contains(o.id), locked, v.restart_required && !o.live);
         if (!os.shown) continue;
         if (!any) { ImGui::SeparatorText("Options"); any = true; }
         ImGui::PushID(o.id.c_str());

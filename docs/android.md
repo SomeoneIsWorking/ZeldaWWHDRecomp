@@ -150,7 +150,7 @@ your saves and settings (the Android device prepares the game again when an upda
 
 1. Install the APK. If you already have a version you built on your PC, export your save first
    (long-press the app icon), then uninstall it: the two are signed differently.
-2. Open the app, tap **Choose your game** and pick what you have:
+2. Open the app, tap **Choose the game** and pick what you have:
    - **Extracted game folder**: put the game in a folder of its own, for example `Download/WindWakerHD`,
      and choose that folder (the one that contains `code`, `content` and `meta`). The folder picker opens in
      Download. Android doesn't allow choosing Download itself, the top of the internal storage or

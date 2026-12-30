@@ -329,7 +329,7 @@ public class SetupActivity extends Activity {
                 String message;
                 try {
                     message = AndroidGame.playNormal(this) ? "The game as it is starts next time."
-                        : "The game as it is has no build yet: start the setup with your game.";
+                        : "The game as it is has no build yet: start the setup with the game.";
                 }
                 catch (Exception failure) { message = "The game as it is needs setup again: " + failure.getMessage(); }
                 String shown = message;
@@ -488,7 +488,7 @@ public class SetupActivity extends Activity {
         overridePendingTransition(0, 0);
     }
 
-    /** "Choose your game": a folder, a Cemu .wua archive or a .wud/.wux disc image. */
+    /** "Choose the game": a folder, a Cemu .wua archive or a .wud/.wux disc image. */
     private void chooseKind() {
         new android.app.AlertDialog.Builder(this).setTitle(R.string.setup_choose)
             .setItems(new CharSequence[] {getString(R.string.setup_kind_folder), getString(R.string.setup_kind_wua),
@@ -563,7 +563,7 @@ public class SetupActivity extends Activity {
                 getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 SetupImport.selectKey(this, current, request == DISC ? "disc" : "common", uri);
                 if (new File(current, "job.json").isFile())
-                    actionMessage = "Replacement key file selected. Tap Start / resume to read it and retry. Your dump copy is retained.";
+                    actionMessage = "Replacement key file selected. Tap Start / resume to read it and retry. The dump copy is retained.";
             } else if (request == FOLDER) checkFolder(uri);
             else if (request == SEED) importSeed(uri);
             else if (request == ARCHIVE || request == IMAGE) {
@@ -681,7 +681,7 @@ public class SetupActivity extends Activity {
         return grants.contains(source.optString(key + "_uri"));
     }
 
-    private static final String CHECKPOINTS = "Setup keeps a private copy of your input. Leave room for that copy, extracted files, compiled output and at least 1 GiB working reserve. Selected key files are read only. Earlier private key copies are retained until setup completes. Choosing a different game deletes the private copy of the earlier choice; the game you can already play is kept.\n\nYou can close this screen while setup runs. Import resumes from verified complete files; an interrupted file copy or extraction restarts. Python and compiler resource preparation pause during unpacking and restart the incomplete stage. Checksum validation and translation respond to pause requests; an interrupted translation restarts. Compilation and linking also respond to pause requests. An interrupted command restarts; verified objects are kept. Saves stay in their current folder.\n\nThe optional PC route still uses the game folder copied over USB.";
+    private static final String CHECKPOINTS = "Setup keeps a private copy of the chosen game. Leave room for that copy, extracted files, compiled output and at least 1 GiB working reserve. Selected key files are read only. Earlier private key copies are retained until setup completes. Choosing a different game deletes the private copy of the earlier choice; the game that already plays is kept.\n\nThis screen can be closed while setup runs. Import resumes from verified complete files; an interrupted file copy or extraction restarts. Python and compiler resource preparation pause during unpacking and restart the incomplete stage. Checksum validation and translation respond to pause requests; an interrupted translation restarts. Compilation and linking also respond to pause requests. An interrupted command restarts; verified objects are kept. Saves stay in their current folder.\n\nThe optional PC route still uses the game folder copied over USB.";
 
     /** The top of the screen: one plain sentence, a detail line and the bar. */
     private void plainPhase(File job, JSONObject host, String state, boolean needsKeys, boolean canStart) throws Exception {
@@ -884,7 +884,7 @@ public class SetupActivity extends Activity {
                     text = "This APK supports the PC build route. Android device setup needs an APK containing Python and the compiler.";
                     if (play.isEnabled()) offerShortcut();
                 }
-                else if (job == null) text = "Choose your game dump to set up on this Android device.";
+                else if (job == null) text = "Choose a game dump to set up on this Android device.";
                 else {
                     File host = new File(job, "host.json");
                     JSONObject value = host.isFile() ? SetupStore.read(host) : new JSONObject().put("state", "ready to start");
@@ -909,7 +909,7 @@ public class SetupActivity extends Activity {
                     if (cooled)
                         text += "\nTap Continue to go on. Setup pauses again if the Android device gets too warm.";
                     else if ("heat".equals(reason))
-                        text += "\nSetup waits for you. If the Android device does not feel hot, tap Continue anyway. Setup then ignores heat until this run ends; Android's critical heat level still pauses it.";
+                        text += "\nSetup is waiting. If the Android device does not feel hot, tap Continue anyway. Setup then ignores heat until this run ends; Android's critical heat level still pauses it.";
                     else if (SetupPolicy.overridable(reason))
                         text += "\nTap Continue anyway to run on battery until this run ends.";
                     continueAction = !SetupPolicy.overridable(reason) ? null :
@@ -938,7 +938,7 @@ public class SetupActivity extends Activity {
                                 event.optInt("total"), event.optLong("eta_seconds", -1));
                         if (compiling != null) text += "\n" + compiling;
                         else if (event != null && event.optString("stage").equals("shaders") && event.has("fraction"))
-                            text += "\nReading shaders from your game files: " + Math.round(100 * event.optDouble("fraction")) + "%\n" + event.optString("detail");
+                            text += "\nReading shaders from the game files: " + Math.round(100 * event.optDouble("fraction")) + "%\n" + event.optString("detail");
                         else if (event != null) text += "\n" + event.optString("stage", "setup") + ": " + event.optString("state");
                     }
                 }

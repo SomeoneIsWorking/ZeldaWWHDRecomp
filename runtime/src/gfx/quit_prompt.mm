@@ -49,7 +49,7 @@ void save_failed(const std::string& why) {
     LOG("[quit] save state not written (%s)", why.c_str());
     NSAlert* a = [NSAlert new];
     a.messageText = @"The save state could not be written.";
-    a.informativeText = [NSString stringWithFormat:@"%s\n\nQuit anyway? Progress since your last in-game save is lost.", why.c_str()];
+    a.informativeText = [NSString stringWithFormat:@"%s\n\nQuit anyway? Progress since the last in-game save is lost.", why.c_str()];
     a.alertStyle = NSAlertStyleWarning;
     [a addButtonWithTitle:@"Quit"];
     [a addButtonWithTitle:@"Cancel"];

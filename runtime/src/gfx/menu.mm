@@ -226,7 +226,7 @@ static void choose_renderer(render::Api a) {
     if (getenv("WWHD_NO_HOST_INPUT")) return;  // test runs: no dialogs
     NSAlert* alert = [NSAlert new];
     alert.messageText = [NSString stringWithFormat:@"The game will use %s after a restart.", render::api_name(a)];
-    alert.informativeText = @"Restart now? Progress since your last save (in-game save or save state) is lost.";
+    alert.informativeText = @"Restart now? Progress since the last save (in-game save or save state) is lost.";
     [alert addButtonWithTitle:@"Restart Now"];
     [alert addButtonWithTitle:@"Later"];
     [alert beginSheetModalForWindow:g_tv completionHandler:^(NSModalResponse r) {
@@ -759,7 +759,7 @@ void install_menu(NSWindow* tv) {
     toggle(gp, @"    Fill the bags (spoils and bait)", ^BOOL { return NO; }, ^(BOOL) { mods::request_cheat(mods::kCheatBags); },
            @"Spoils bag and bait bag (if missing), every kind of spoils x99, empty bait slots filled");
     toggle(gp, @"    All Nintendo Gallery figurines", ^BOOL { return NO; }, ^(BOOL) { mods::request_cheat(mods::kCheatFigurines); },
-           @"Every figurine Carlov makes, in the gallery and in his count (once you are a member: Carlov took a picto). Carlov then leaves his workshop, as in the game's ending; this can't be undone");
+           @"Every figurine Carlov makes, in the gallery and in his count (for members only: Carlov took a picto). Carlov then leaves his workshop, as in the game's ending; this can't be undone");
     for (auto [title, which] : {std::pair{@"    Infinite health", mods::kInfHealth}, {@"    Infinite magic", mods::kInfMagic},
                                 {@"    Infinite arrows and bombs", mods::kInfAmmo}, {@"    Infinite rupees", mods::kInfRupees},
                                 {@"    Infinite bait and spoils", mods::kInfBags}, {@"    Infinite swimming", mods::kInfBreath}}) {

@@ -1067,7 +1067,7 @@ static NSTextField* label(NSString* s) {
                                                                   trackingMode:NSSegmentSwitchTrackingSelectOne
                                                                         target:self
                                                                         action:@selector(whichChanged:)];
-    which.toolTip = @"Which Wii U controller the keyboard and your controllers act as (same as the Input menu). "
+    which.toolTip = @"Which Wii U controller the keyboard and the controllers act as (same as the Input menu). "
                     @"Both use the same mapping.";
     self.which = which;
     NSButton* skip = [NSButton checkboxWithTitle:@"Skip controller selection" target:self action:@selector(skipControllerChanged:)];
@@ -1141,7 +1141,7 @@ static NSTextField* label(NSString* s) {
     const bool invxOk = mods::invert_camera_x_available();
     invx.enabled = invxOk;
     invxNote.hidden = invxOk;
-    if (!invxOk) invx.toolTip = @"Recompiled version only for now: this decomp build's camera does not apply it yet. Your setting is kept.";
+    if (!invxOk) invx.toolTip = @"Recompiled version only for now: this decomp build's camera does not apply it yet. The setting is kept.";
     NSStackView* invxs = [NSStackView stackViewWithViews:@[invx, invxNote]];
     invxs.orientation = NSUserInterfaceLayoutOrientationVertical;
     invxs.alignment = NSLayoutAttributeLeading;
@@ -1169,7 +1169,7 @@ static NSTextField* label(NSString* s) {
     self.rightRange = rr;
     self.leftRangeValue = lrv;
     self.rightRangeValue = rrv;
-    NSTextField* rh = label(@"Raise if your stick can't reach full deflection, e.g. the Wind Waker baton's directions don't register.");
+    NSTextField* rh = label(@"Raise if the stick can't reach full deflection, e.g. the Wind Waker baton's directions don't register.");
     rh.font = [NSFont systemFontOfSize:11];
     rh.textColor = NSColor.secondaryLabelColor;
     rh.lineBreakMode = NSLineBreakByTruncatingTail;
@@ -1186,7 +1186,7 @@ static NSTextField* label(NSString* s) {
     pp.action = @selector(promptsChanged:);
     pp.toolTip = @"Keyboard / mouse displays the first bound key or mouse button (M1-M5, Wh+/Wh-; None if unbound). How the game's button icons look, with any face-button setting. Xbox and PlayStation show the bound face button; GameCube uses the classic coloured face look. By position on Xbox: roll is B, sword is A. "
                  @"Nintendo is for pads with A printed on the right and B at the bottom; if the button printed A does what the game shows on B, switch Face buttons between by position and by label. "
-                 @"Automatic follows what you play with: Keyboard / mouse after a bound key or mouse button, else the connected pad; recognized GameCube adapters use the GameCube look. By label keeps its "
+                 @"Automatic follows the device in use: Keyboard / mouse after a bound key or mouse button, else the connected pad; recognized GameCube adapters use the GameCube look. By label keeps its "
                  @"existing Xbox fallback. Original keeps the game's look. Custom bindings need four "
                  @"distinct face buttons; otherwise the original icons are used. A face button taken by Jump anywhere, "
                  @"the moon jump or Slow walk keeps the look; the moved action's prompt names the button that now "
@@ -1698,7 +1698,7 @@ static bool modifier_down(uint16_t code, NSEventModifierFlags f, bool* known) {
         [self setStatus:[NSString stringWithFormat:@"%@ → %@", ns(action_label(a)), name] level:0];
     else
         [self setStatus:[NSString stringWithFormat:@"“%@” is also bound to %@ — that key now presses both. "
-                                                   @"Clear one of them if that’s not what you want.", name, action_list(others)]
+                                                   @"Clear one of them if that is not wanted.", name, action_list(others)]
                   level:1];
     LOG("[controls] %s key %d = %s", action_id(a), slot, key_id(code).c_str());
 }

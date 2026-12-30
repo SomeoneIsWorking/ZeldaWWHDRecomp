@@ -83,9 +83,9 @@ public final class RandomizedGames {
         if (!id(id)) plan.refusal = "That is not a randomized game's id.";
         else if (r.setupBusy) plan.refusal = "Setup is running: wait for it, or pause it in the setup screen.";
         else if (id.equals(r.active) && !r.normalReady)
-            plan.refusal = "It is the game the next start plays, and the game as it is has no build to play instead: start the setup with your game.";
+            plan.refusal = "It is the game the next start plays, and the game as it is has no build to play instead: start the setup with the game.";
         else if (id.equals(r.jobSeed) && r.otherJob == null)
-            plan.refusal = "The phone's setup would make it again with its next update, and has no other setup to go back to: start the setup with your game.";
+            plan.refusal = "The phone's setup would make it again with its next update, and has no other setup to go back to: start the setup with the game.";
         if (plan.refusal != null) return plan;
         plan.playNormal = id.equals(r.active);
         plan.forgetPrevious = id.equals(r.previous);

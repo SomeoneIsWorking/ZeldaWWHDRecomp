@@ -5,7 +5,7 @@ Current focus: S003, options in the game's own menu (plan 0002).
 | ID | What a player gets | State | Evidence or gap | Goals |
 |---|---|---|---|---|
 | S001 | Holding X runs a cutscene along fast, with its music, and it ends where watching would | partial | plan 0001; the hold was seen through the Hero's Shield scene (1004 steps in under three seconds) without sound; its music is not heard yet; not seen: a plain yes/no question, conducting inside an event | G002 |
-| S002 | Xbox buttons in play and in the pictures | partial | plan 0002; not seen: carrying, Medli and Makar; some text still names "+" and the Wii U GamePad | G001 |
+| S002 | Xbox buttons in play and in the pictures | partial | plan 0002; not seen: carrying, Medli and Makar; messages that named the Wii U GamePad are reworded in English, French and Spanish, German and Italian are not | G001 |
 | S003 | Options in the game's own Options menu | partial | plan 0002; published in v1.3.0; its pages were looked at in the running game; the language changes while the game runs (seen from English to French; "GAME OVER" follows with the next area); the minimap was seen on two islands and in Dragon Roost Cavern; the mod list and the randomizer still open in a window of their own; not seen by the player yet | G001 |
 | S004 | Faster doors, climbing, sliding, pushing, running and sailing, each by an amount | partial | plan 0002; sliding down a slope is proven in `traversal_runtime_test`, not seen in play | G002 |
 | S005 | No GamePad placeholder on the TV screen | verified | issue 0003 | G001 |
