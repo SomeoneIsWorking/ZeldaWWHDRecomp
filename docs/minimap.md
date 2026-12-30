@@ -12,8 +12,8 @@ Minimap** sets it: Off, Small (the start value) or Large. `minimap=0..2` in sett
 | Menus, talks, cutscenes, first person, the telescope, conducting, the Picto Box | hidden |
 
 Aboard the boat it stands above the boat's compasses. Forsaken Fortress is drawn as on the first visit, turned, as the
-GamePad does. Outside it, the island's map is shown. It is not drawn while the window shows the GamePad's own picture, or
-when the downloadable mod "HD minimap" is on, which draws the same map with more to set.
+GamePad does. Outside it, the island's map is shown. With One screen it is drawn too (looked at on Outset, 2026-12-30). It is not
+drawn while another view shows only the GamePad's picture, or when the downloadable mod "HD minimap" is on, which draws the same map with more to set.
 
 ## How it works
 
