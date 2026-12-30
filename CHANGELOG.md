@@ -4,6 +4,13 @@ What changed in each update. Downloads and the same notes per release:
 [Releases](https://github.com/SomeoneIsWorking/ZeldaWWHDRecomp/releases). The sections up to v0.6.2 are the releases of
 [ZeldaWWHDRecomp](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp), which v1.0.0 is built on.
 
+## v1.3.2
+
+### New
+- **Volume for music, sound effects, voices and ambience.** Four rows under **Audio and language › Volume**, from 0 to 100%.
+  They change the sound at once and are remembered; Volume still sets the whole. By Luke Anthony (lukeanthony007), from
+  ZeldaWWHDRecomp v0.6.3.
+
 ## v1.3.1
 
 ### Changed

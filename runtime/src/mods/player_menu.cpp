@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "../aspect.h"
+#include "../audio_mix.h"
 #include "../audio_out.h"
 #include "../gfx/display_modes.h"
 #include "../gfx/hdr.h"
@@ -181,6 +182,20 @@ void sound_page() {
     volume.set = [](float v) { audio::set_master_volume(v); };
     volume.format = percent_text;
     game_settings::add(std::move(volume));
+    static constexpr struct { audio::Sound kind; const char *id, *label, *help; } kSounds[] = {
+        {audio::Sound::kMusic, "menu.music", "Music", "The music of the islands, dungeons, battles and cutscenes."},
+        {audio::Sound::kEffects, "menu.effects", "Sound effects", "Link's actions, enemies, items and menus."},
+        {audio::Sound::kVoices, "menu.voices", "Voices", "The voices of Link, the characters and the creatures."},
+        {audio::Sound::kAmbience, "menu.ambience", "Ambience", "The sea, wind, rain, rivers and lava."}};
+    for (const auto& sound : kSounds) {
+        Item it;
+        it.id = sound.id, it.tab = kPage, it.label = sound.label, it.help = sound.help, it.kind = Kind::Number;
+        it.min = 0, it.max = 1, it.step = 0.1f;
+        it.get = [kind = sound.kind] { return audio::sound_volume(kind); };
+        it.set = [kind = sound.kind](float v) { audio::set_sound_volume(kind, v); };
+        it.format = percent_text;
+        game_settings::add(std::move(it));
+    }
     switched(kPage, "menu.text", "Text speed", "Whether a message appears at once or letter by letter.", "Instant", "Original",
              {"instant-text", "no-text-pauses"});
     switched(kPage, "menu.skip", "Skip cutscenes", "Hold X, the button of the sword, to run through a cutscene. The music plays on.", "On", "Off", {"cutscene-skip"});

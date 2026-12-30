@@ -1,4 +1,4 @@
-// Music, Sound effects, Voices and Ambience volumes (Settings > Audio), applied inside the game's own sound
+// Music, Sound effects, Voices and Ambience volumes (Options, Audio and language), applied inside the game's own sound
 // engines on top of its own volumes, before Master volume (hooks_audio_mix.cpp).
 #pragma once
 #include <cstdint>

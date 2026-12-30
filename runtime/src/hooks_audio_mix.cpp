@@ -1,4 +1,4 @@
-// Music, Sound effects, Voices and Ambience volumes (Settings > Audio).
+// Music, Sound effects, Voices and Ambience volumes (Options, Audio and language).
 //
 // Master volume scales the finished mix, where music and effects are one signal. These volumes act
 // earlier, inside the game's two sound engines, on top of the volumes the game sets itself (fades,
