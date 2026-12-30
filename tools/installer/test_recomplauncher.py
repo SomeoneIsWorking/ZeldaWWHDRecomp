@@ -160,6 +160,18 @@ class ManifestTest(unittest.TestCase):
         self.assertIn(product["name"] + ".exe", programs)
         self.assertTrue(programs[0].startswith(product["package"]))
 
+    def test_the_launcher_offers_to_delete_only_a_copied_game(self):
+        """folders.game is what the launcher takes for a whole copy; it then offers to delete the player's own file."""
+        def counts(data):
+            return any("if" not in place or os.path.exists(place["if"].replace("{data}", data))
+                       for place in self.manifest["folders"]["game"])
+        with tempfile.TemporaryDirectory() as data:
+            os.makedirs(os.path.join(data, "game", "code"))
+            open(os.path.join(data, "game", "content.txt"), "w").close()  # the disc image is read where it is
+            self.assertFalse(counts(data))
+            os.makedirs(os.path.join(data, "game", "content"))
+            self.assertTrue(counts(data))
+
 
 if __name__ == "__main__":
     unittest.main()

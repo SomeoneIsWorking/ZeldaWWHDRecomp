@@ -4,6 +4,17 @@ What changed in each update. Downloads and the same notes per release:
 [Releases](https://github.com/SomeoneIsWorking/ZeldaWWHDRecomp/releases). The sections up to v0.6.2 are the releases of
 [ZeldaWWHDRecomp](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp), which v1.0.0 is built on.
 
+## v1.3.1
+
+### Changed
+- **No message sends the player to the Wii U GamePad** for the maps, the item screen or a touch, where one picture shows
+  everything. In English, French and Spanish.
+
+### Fixed
+- **RecompLauncher no longer offers to delete a disc image or archive the game reads.** Free Up Space still offers a
+  game folder that setup copied. By Zacharias Xenakis (Xarishark).
+- The mod page no longer says that a mod's live options need a restart.
+
 ## v1.3.0
 
 ### New
@@ -33,10 +44,6 @@ What changed in each update. Downloads and the same notes per release:
 - **The language changes at once**, without a restart: **Audio and language › Language**.
 - **Familiar names.** The options are called what PC games call them: Anti-aliasing, Aspect ratio, HUD, Text speed.
 - **The options in French, German, Italian and Spanish**, in the game's language.
-
-### Fixed
-- **RecompLauncher no longer offers to delete a disc image or archive the game reads.** Free Up Space still offers a
-  game folder that setup copied.
 
 ## v1.2.0
 
