@@ -10,7 +10,7 @@ Current focus: S003, options in the game's own menu (plan 0002).
 | S004 | Faster doors, climbing, sliding, pushing, running and sailing, each by an amount | partial | plan 0002; sliding down a slope is proven in `traversal_runtime_test`, not seen in play | G002 |
 | S005 | No GamePad placeholder on the TV screen | verified | issue 0003 | G001 |
 | S006 | Setup step and data folder for RecompLauncher | partial | plan 0004; both v1.1.0 packages set up and played by their `recomplauncher.json`; not tried in the launcher itself | G003 |
-| S007 | Published packages for Linux and Windows | verified | release v1.3.0; Windows seen under Wine, not on Windows itself | G003 |
+| S007 | Published packages for Linux and Windows | verified | release v1.3.1; Windows seen under Wine at v1.3.0, not on Windows itself | G003 |
 | S009 | Published packages for macOS, Android and ARM | missing | see Releases below | G003 |
 | S010 | Shaders ready before play | verified | plan 0007, release v1.1.0; Windows seen under Wine; places the sweep does not reach still compile in play | G001 |
 | S011 | The game is read from the disc image or archive, no second copy | verified | plan 0010, release v1.2.0; compared and played from the image on Fedora and the Ally, both installs without a copy; Windows seen under Wine | G003 |
