@@ -1,5 +1,8 @@
 # GamePad screen modes
 
+One screen (`oneScreen` in settings.ini) is on by default: the game plays on the GamePad's picture alone, and its menus fill
+the window. It is off with a saved `window` or `pip` view, the Pro Controller or a second screen. The modes below are for then.
+
 Choose a mode in Display → GamePad screen (or set `WWHD_DRC_MODE` for one launch):
 
 | Mode | Behavior |

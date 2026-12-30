@@ -2,8 +2,8 @@
 // One screen (handheld) mode: the runtime (rules and the why: one_screen.h).
 //
 // Option: oneScreen in settings.ini (WWHD_ONE_SCREEN=0/1 for tests, not saved); read once at start, a change
-// applies at the next start. Default: on for Android unless the player chose the Pro Controller there
-// before (proController=1), off elsewhere.
+// applies at the next start. Default: on, unless the player chose the Pro Controller
+// (proController=1) or another view (drcMode) before, or a second screen shows the GamePad picture.
 //
 // The game's parts, re-checked in our build (USA addresses; GD() / the hooks list map the European build):
 // - hdInputManager (singleton *101F5088) +0x1D0 the screen mode; its setter 02618094 (this, mode); its setup
@@ -58,17 +58,13 @@ bool start_choice() {
     if (const char* e = getenv("WWHD_ONE_SCREEN"); e && *e) return atoi(e) != 0;
     std::string v;
     const bool saved = hostui::get("oneScreen", v) && !v.empty();
-    std::string pro;
-#ifdef __ANDROID__
-    const bool android = true;
-#else
-    const bool android = false;
-#endif
+    std::string pro, view;
+    const bool chose_view = hostui::get("drcMode", view) && (view == "window" || view == "pip");
     // a dual-screen handheld: the second screen already shows the GamePad picture (one_screen.h)
     const bool second = one_screen::second_screen_in_use(gfx::g_second_display_present.load(), gfx::g_second_display_available.load(),
                                                          gfx::drc_screen_off());
-    if (!saved && android && second) LOG("[one-screen] a second screen shows the GamePad picture: off by default");
-    return one_screen::start_on(saved, saved && atoi(v.c_str()) != 0, android, hostui::get("proController", pro) && pro == "1",
+    if (!saved && second) LOG("[one-screen] a second screen shows the GamePad picture: off by default");
+    return one_screen::start_on(saved, saved && atoi(v.c_str()) != 0, chose_view, hostui::get("proController", pro) && pro == "1",
                                 second);
 }
 bool enabled_at_start() {

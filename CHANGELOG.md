@@ -7,6 +7,8 @@ What changed in each update. Downloads and the same notes per release:
 ## v1.3.1
 
 ### Changed
+- **One screen is the default.** The items, the sea chart and the maps fill the picture, instead of a small GamePad picture
+  in the corner. A separate GamePad window or the small picture chosen before stays.
 - **No message sends the player to the Wii U GamePad** for the maps, the item screen or a touch, where one picture shows
   everything. In English, French and Spanish.
 

@@ -19,8 +19,8 @@
 //   the map, the bottles); in play, a finger landing on no on-screen control follows the touch style (the
 //   floating sticks, the swipe camera) and the talks by touch, as on the TV picture.
 //
-// Defaults (user decision 2026-10-28): on for Android, unless the player chose the Pro Controller before; an
-// option on the Steam Deck and on desktops, off there. Decided at start (the game's screen mode is set while
+// Defaults (user decision 2026-12-30): on everywhere, unless the player chose the Pro Controller or a view with the
+// GamePad picture beside the game's (its own window, the small picture) before. Decided at start (the game's screen mode is set while
 // it starts); the old setup (the Pro Controller, or the GamePad with the game's own behaviour) stays.
 // A device with a second screen in use for the GamePad picture (a dual-screen handheld such as the AYN Thor:
 // the Android Presentation display, GamePadDisplay.java) already has both pictures: off there by default, so
@@ -35,12 +35,13 @@
 namespace one_screen {
 
 // second_screen: a second physical screen shows the GamePad picture at start (second_screen_in_use)
-inline bool default_on(bool android, bool chose_pro_controller, bool second_screen) {
-    return android && !chose_pro_controller && !second_screen;
+// chose_view: a saved view that shows the GamePad picture beside the TV one
+inline bool default_on(bool chose_view, bool chose_pro_controller, bool second_screen) {
+    return !chose_view && !chose_pro_controller && !second_screen;
 }
 // the start choice: the player's saved oneScreen (saved_set: the key holds 0 or 1) wins over the default
-inline bool start_on(bool saved_set, bool saved_on, bool android, bool chose_pro_controller, bool second_screen) {
-    return saved_set ? saved_on : default_on(android, chose_pro_controller, second_screen);
+inline bool start_on(bool saved_set, bool saved_on, bool chose_view, bool chose_pro_controller, bool second_screen) {
+    return saved_set ? saved_on : default_on(chose_view, chose_pro_controller, second_screen);
 }
 // a second screen counts while it is there (seen when the activity started, or published by the display host)
 // and the player has not switched the GamePad screen off on it (#222: then the device is one screen again)
