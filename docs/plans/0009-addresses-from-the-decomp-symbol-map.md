@@ -1,7 +1,7 @@
 ---
 id: 0009
 title: Addresses from the decompilation, not written by hand
-status: planned
+status: done
 created: 2026-12-23
 ---
 
@@ -24,13 +24,8 @@ addresses generated from there.
 
 No new generator is needed: `tools/guestmod/regenerate_sdk.py` already writes `runtime/guest/include/wwhd/functions.h`
 (`WWHD_ADDR_*`) and `data.h` from the decompilation. Most hand-written addresses are ZeldaWWHDRecomp's own and stay as they
-are. This version's, in order:
+are.
 
-1. `runtime/src/mods/cutscene_skip.cpp` and `runtime/src/interp.cpp`: the game info, the demo, the frame queue and the draw
-   methods. 027F9994, 027F9A10, 027F9A7C, 027F9AC0, 027F55FC and 028766CC are named in the decompilation but missing from
-   `functions.h`: either the generator learns their form, or they become named constants beside their use.
-2. `runtime/src/mods/traversal.cpp`: only the pushing hooks (02379308, 023AA7A4) are this version's.
-3. `tools/recomp/hooks.txt` and `hooks_traversal.txt` are read by the recompiler and keep plain addresses; a test compares
-   this version's lines with `functions.h`.
-
-To settle first: `functions.h` was made from another revision of the decompilation (47e1dbc) than the one pinned.
+Settled on 2026-12-30: this version's own (about twenty) are named constants or commented at their one use, and every one of them is
+in the decompilation. A generated header for them would stand beside ZeldaWWHDRecomp's 170 literals of the same globals and
+conflict with each merge, so none is made.

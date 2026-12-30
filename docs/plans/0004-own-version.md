@@ -1,7 +1,7 @@
 ---
 id: 0004
 title: Release this fork as its own version
-status: in-progress
+status: done
 created: 2026-12-22
 ---
 
@@ -35,4 +35,4 @@ Decided by the user on 2026-12-22 (Fedora): this fork is released as a version o
   the AppImage unpacked, and the Windows zip under Wine with the user name Łukasz. The AppImage opens its window after 2 s.
 - The analyzer pass over what changed since v0.6.2 left no finding on this version's own lines; 202 are in ZeldaWWHDRecomp's.
 - v1.0.0 passes RecompLauncher's setup check for both systems (reported by the coordinator, who submits the listing).
-- Open: the listing itself, and a run in the launcher.
+- Published since then up to v1.3.1. The listing is the coordinator's; a run in the launcher itself is open in S006.

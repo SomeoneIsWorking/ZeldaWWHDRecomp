@@ -1,7 +1,7 @@
 ---
 id: 0002
 title: Options in the game's own menus, and Xbox buttons everywhere
-status: in-progress
+status: done
 created: 2026-12-22
 ---
 
@@ -151,7 +151,8 @@ Designs are shown as frames, one at a time; the first comes with the list of ver
   the sword on X, B's item on B, *Back* on B in the item screen, the telescope, the Picto Box and first person, X
   cancelling a boomerang aimed with B, and dialog text naming the buttons that work in play. With Xbox pads connected
   and no controls file, Automatic picks it.
-- Not seen yet: the boat and carrying (the early test save has no boat), and Medli and Makar.
+- 2026-12-30, seen in the boat with Xbox pictures: *Set Sail* on B, *Get Out* on A, *Cruise* on RT. Carrying, Medli and Makar are
+  not seen (S002).
 - Open: the item screen labels B's slot X, because B is *Back* there. It is what works on that screen, but the item is
   used with B afterwards.
 

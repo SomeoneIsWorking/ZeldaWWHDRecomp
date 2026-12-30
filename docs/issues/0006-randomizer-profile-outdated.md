@@ -1,7 +1,7 @@
 ---
 id: 0006
 title: The randomizer profiles do not match this fork's hooks
-status: open
+status: wontfix
 symptom: setup refuses every randomized game since v1.3.0; test_randomizer_compat.py fails on the hook digest
 tags: [randomizer, hooks]
 created: 2026-12-22

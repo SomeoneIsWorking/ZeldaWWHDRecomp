@@ -1,7 +1,7 @@
 ---
 id: 0005
 title: Send features to ZeldaWWHDRecomp as pull requests
-status: in-progress
+status: done
 created: 2026-12-22
 ---
 
@@ -24,3 +24,5 @@ Decided by the user on 2026-12-22 (Fedora): what other players would want goes u
   state watched and skipped. The reviewers make the European and Japanese randomizer profiles and test the decomp build
   and macOS.
   The reply went out the same day, with the user's word; waiting for their answer and for them to start their checks.
+- 2026-12-24: #1130 is merged; it came out in ZeldaWWHDRecomp v0.6.3 as a hold on **+**. Nothing is open there. Candidates for the
+  next one: the minimap, the live language, the faster sliding. A new one gets a plan of its own once the user has picked it.

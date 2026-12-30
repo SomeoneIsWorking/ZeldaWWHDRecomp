@@ -1,7 +1,7 @@
 ---
 id: 0001
 title: Skip cutscenes for real
-status: in-progress
+status: done
 created: 2026-12-22
 ---
 
@@ -85,7 +85,6 @@ In the last one Link faces another way only because the watching run pressed A a
 - 2026-12-23: the first six scenes of the table end in the same state with the story notebook and four example code mods
   loaded too.
 
-Still to do:
-
-- a plain yes/no question, and conducting the Wind Waker inside an event, seen in the game;
-- the time of the longest scene (the sister) with the present build;
+Published in v1.3.0. A question or a choice stops the skip, and the held button stays out of the game until it is let go
+(`cutscene_skip.h` `skippable`, `takes_button`), so it answers nothing. That, conducting inside an event and the music were not
+looked at in the running game (S001).
